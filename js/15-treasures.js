@@ -322,35 +322,38 @@ function chestRollItem(rarity,existingNames=[]){
  if(existingNames.includes(item.name)){const base=item.name;item.name=chestDistinctName(()=>base+' '+chestPick(CHEST_PLAIN_TITLES),existingNames);}
  return {id:itemId(),type:'item',item};
 }
+// Todas as gerações de baús lendários, padrão ou personalizados, têm
+// a mesma chance de conceder UMA das 12 armas únicas ainda disponíveis.
+// A chance é sorteada uma única vez por baú, independentemente da capacidade.
+const CHEST_UNIQUE_CHANCE=0.03;
 function chestRandomize(chest){
  const standard=chestPresetRules(chest);
  const guarantees=standard?standard.guarantee:chest.guarantee;
- const needed=Array.isArray(guarantees)?guarantees.slice(0,chest.capacity):[];
  const isLegendary=chest.rarity==='Lendário';
- // Qualquer baú lendário garante uma recompensa lendária normal.
- // O Grande 3 mantém separadamente sua chance de 3% da única.
- if(isLegendary){
+ // O sorteio da única não depende do tamanho, da arte, de sourcePreset ou
+ // de configurações antigas de legendChance salvas em baús personalizados.
+ const unique=isLegendary && Math.random()<CHEST_UNIQUE_CHANCE?chestLegend(chest):null;
+ // Reservar espaço para a única ANTES de preencher as recompensas normais:
+ // baús de capacidade 1 também podem encontrar uma única. Se houver espaço,
+ // a garantia de pelo menos uma lendária normal continua valendo.
+ const regularSlots=Math.max(0,chest.capacity-(unique?1:0));
+ const needed=Array.isArray(guarantees)?guarantees.slice(0,regularSlots):[];
+ if(isLegendary && regularSlots>0){
    if(!needed.includes('Lendário'))needed.unshift('Lendário');
-   if(needed.length>chest.capacity)needed.length=chest.capacity;
+   if(needed.length>regularSlots)needed.length=regularSlots;
  }
- const uniqueHit=standard?.sourcePreset===9 && Math.random()<(standard.legendChance||.03);
  const drops=[];
  const usedNames=()=>drops.filter(d=>d.type==='item').map(d=>d.item.name);
- for(const rarity of needed){
-   drops.push(chestRollItem(rarity,usedNames()));
- }
- if(uniqueHit && drops.length<chest.capacity){
-   const unique=chestLegend(chest);
-   if(unique)drops.push({id:itemId(),type:'item',item:unique});
- }
+ for(const rarity of needed) drops.push(chestRollItem(rarity,usedNames()));
+ if(unique)drops.push({id:itemId(),type:'item',item:unique});
  const choices=isLegendary?['Raro','Épico','Lendário']:
    RARITIES.slice(0,Math.min(4,RARITIES.indexOf(chest.rarity))+1);
  while(drops.length<chest.capacity){
    if(Math.random()<.23)drops.push(chestSack(chest.size));
    else drops.push(chestRollItem(chestPick(choices),usedNames()));
  }
- // O sorteio das 12 únicas só ocorre no baú padrão Grande 3, jamais
- // por escolha manual, seleção de catálogo ou promoção aleatória de item.
+ // As armas únicas nunca são escolhidas pelo mestre nem copiadas dos modelos.
+ // chestLegend respeita o registro permanente de únicas já encontradas.
  chest.contents=drops.sort(()=>Math.random()-.5);
  return chest;
 }
