@@ -202,7 +202,7 @@ function chestApplyPresetRules(chest,preset){
  chest.maxRarity=preset.maxRarity;chest.legendChance=preset.legendChance||0;
  chest.image=preset.image;
 }
-function chestNew(){return {id:itemId(),name:'',size:'Pequeno',rarity:'Comum',capacity:1,image:CHEST_PRESETS[0].image,contents:[],guarantee:[],sourcePreset:0};}
+function chestNew(){return {id:itemId(),name:'',size:'Pequeno',rarity:'Comum',capacity:1,image:CHEST_PRESETS[0].image,contents:[],guarantee:[],sourcePreset:0,security:chestSecurityDefaults()};}
 // 100 bronzes = 1 prata; 100 pratas = 1 ouro (regra já usada no Bregathyel).
 const CHEST_SACK_MAX_GOLD={Pequeno:20,Médio:80,Grande:120};
 function chestSack(size){
@@ -394,11 +394,13 @@ function chestEditorDraw(){
     <label>Raridade<select id="chestRarity">${options(RARITIES,d.rarity)}</select></label>
     <label>Tamanho<select id="chestSize">${options(['Pequeno','Médio','Grande'],d.size)}</select></label>
     <label>Quantidade de espaços<input id="chestCapacity" type="number" min="1" max="30" value="${d.capacity}"></label></div></div>
+    ${chestSecurityEditorMarkup(d)}
     <h3>Escolher uma das nove artes</h3><p class="lib-help">No baú novo, a arte selecionada aplica as regras do modelo correspondente (raridade, espaços e recompensas mínimas). Você pode personalizar esses campos depois. Num baú existente, a troca de arte não altera seus itens.</p><div class="chest-art-grid">${gallery.map((art,i)=>`<button type="button" class="${selectedImg===art?'selected':''}" data-chest-art="${i}" title="${esc(CHEST_PRESETS[i].name)}"><img src="${esc(art)}" alt="${esc(CHEST_PRESETS[i].name)}"></button>`).join('')}</div>
     <div class="chest-loot-head"><div><h3>Conteúdo (${current.length}/${d.capacity})</h3><small>Sacos de moedas também ocupam espaço. O mestre pode ajustar as recompensas antes de salvar.</small></div><button type="button" data-chest-generate>🎲 Gerar conteúdo aleatório</button></div>
     <div class="chest-loot-items">${current.map(chestDropMarkup).join('')||'<p class="empty-note">Baú vazio. Adicione recompensas ou use a geração aleatória.</p>'}</div>
     <div class="chest-add-row"><label>Equipamentos padrão e criados<select id="chestEquipmentChoice"><option value="">Selecione o equipamento…</option>${available.map(x=>`<option value="${esc(x.key)}">${esc(x.item.name)} · ${esc(x.origin)} · ${esc(x.item.rarity)}</option>`).join('')}</select></label><button type="button" data-chest-add-item>+ Item</button><label>Saco de moedas<select id="chestSackChoice"><option value="random">Aleatório do tamanho do baú</option>${chestSackList().map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(moneyText(x.coins))}</option>`).join('')}</select></label><button type="button" data-chest-add-sack>+ Saco de moedas</button></div>
     <p id="chestEditorMsg" role="status"></p><div class="chest-editor-actions"><button type="button" data-chest-cancel>Cancelar</button>${chestEditingId?'<button type="button" class="lib-editor-danger" data-chest-delete>Excluir</button>':''}<button type="button" class="lib-primary" data-chest-save>Salvar baú</button></div>`;
+  chestSecurityUpdateControls(chestDialog);
 }
 function chestSyncForm(){
   if(!chestDraft)return;
@@ -407,12 +409,13 @@ function chestSyncForm(){
   if(rarity)chestDraft.rarity=rarity.value;
   if(size)chestDraft.size=size.value;
   if(cap)chestDraft.capacity=Math.max(1,Math.min(30,Math.trunc(Number(cap.value)||1)));
+  chestSecuritySync(chestDraft,chestDialog);
 }
 // Os baús personalizados abrem em modo de consulta; os padrões ainda abrem o editor.
 function chestOpenPreview(chest){
   const drops=Array.isArray(chest.contents)?chest.contents:[];
   chestDialog.innerHTML=`<div class="chest-editor-head"><h2>${esc(chest.name)}</h2><button type="button" data-chest-close>✕ Fechar</button></div>
-    <div class="chest-preview-summary"><img src="${esc(chestArt(chest))}" alt="Arte do baú"><div><p><strong>Raridade:</strong> ${esc(chest.rarity)}</p><p><strong>Tamanho:</strong> ${esc(chest.size)}</p><p><strong>Espaços:</strong> ${drops.length}/${Number(chest.capacity)||drops.length}</p></div></div>
+    <div class="chest-preview-summary"><img src="${esc(chestArt(chest))}" alt="Arte do baú"><div><p><strong>Raridade:</strong> ${esc(chest.rarity)}</p><p><strong>Tamanho:</strong> ${esc(chest.size)}</p><p><strong>Espaços:</strong> ${drops.length}/${Number(chest.capacity)||drops.length}</p><p><strong>Segurança:</strong> ${esc(chestSecurityDescription(chest))}</p></div></div>
     <h3>Itens do baú</h3><div class="chest-preview-drops">${drops.map(drop=>`<div class="chest-drop ${chestDropUnique(drop)?'chest-unique-drop':''}"><img src="${esc(chestDropArt(drop))}" alt=""><div><strong>${esc(chestDropName(drop))}</strong><small>${esc(drop.type==='sack'?'Saco de moedas':`${drop.item?.category||'Item'} · ${drop.item?.rarity||'Comum'}`)}</small></div></div>`).join('')||'<p class="empty-note">Este baú está vazio.</p>'}</div>
     <p id="chestEditorMsg" role="status"></p><div class="chest-editor-actions"><button type="button" data-chest-preview-edit="${esc(chest.id)}">Editar</button><button type="button" class="lib-primary" data-chest-preview-deliver="${esc(chest.id)}" title="Transfere este baú para a carroça e o remove dos baús cadastrados">Entregar</button></div>`;
   if(!chestDialog.open)chestDialog.showModal();
@@ -433,6 +436,8 @@ function chestSave(){
   if(!d.name){chestMsg('Informe um nome para o baú.');return;}
   if(d.contents.length>d.capacity){chestMsg('Há mais itens do que espaços disponíveis.');return;}
   if(!RARITIES.includes(d.rarity)||!['Pequeno','Médio','Grande'].includes(d.size)){chestMsg('Raridade ou tamanho inválido.');return;}
+  if(!chestSecurityValid(d.security)){chestMsg('Tranca, armadilha ou dano inválidos. Confira as CDs (1–50) e o dano em dados (ex.: 2d6).');return;}
+  d.securityStatus={unlocked:false,disarmed:false,triggered:false,opened:false};
   const prev=chestList().slice(),next=prev.slice(),i=next.findIndex(x=>x.id===chestEditingId);
   const clean=cloneItem(d);clean.id=i>=0?next[i].id:itemId();
   if(i>=0)next[i]=clean;else next.push(clean);
@@ -441,6 +446,9 @@ function chestSave(){
   try{chestRememberLegendaries([clean]);Store.save();chestDialog.close();libSource=false;libDraw();}
   catch(e){state.contentLibraries.chests=prev;state.legendaryTreasuresFound=previousFound;chestMsg('Erro ao salvar. Verifique espaço de armazenamento.');}
 }
+chestDialog.addEventListener('change',e=>{
+ if(['chestLockEnabled','chestTrapEnabled','chestForceEnabled'].includes(e.target.id))chestSecurityUpdateControls(chestDialog);
+});
 chestDialog.addEventListener('input',e=>{
  // Se o mestre personalizou raridade, tamanho ou vagas, as garantias antigas
  // não podem ficar escondidas e influenciar os próximos sorteios.
@@ -559,11 +567,12 @@ libDialog.addEventListener('change',async e=>{
    for(const v of data.entries){
      if(!v||typeof v.name!=='string'||!v.name.trim()||v.name.length>120||!RARITIES.includes(v.rarity)||!['Pequeno','Médio','Grande'].includes(v.size)||!Number.isInteger(v.capacity)||v.capacity<1||v.capacity>30||!Array.isArray(v.contents)||v.contents.length>v.capacity)throw Error('Baú inválido no arquivo.');
      if(typeof v.image!=='string'||(v.image&&!safeArt(v.image)))throw Error('Imagem de baú inválida.');
+     if(v.security!==undefined&&!chestSecurityValid(v.security))throw Error('Tranca ou armadilha inválida.');
      for(const entry of v.contents){
        if(entry.type==='sack'){if(!['Pequeno','Médio','Grande'].includes(entry.size)||!Array.isArray(entry.coins)||entry.coins.length!==3||!entry.coins.every(n=>Number.isSafeInteger(n)&&n>=0)||chestCoinValue(entry.coins)>CHEST_SACK_MAX_GOLD[entry.size]*10000)throw Error('Saco de moedas inválido ou acima do limite.');}
        else if(entry.type==='item'){libValidate('equipment',entry.item);}else throw Error('Conteúdo desconhecido.');
      }
-     const chest=cloneItem(v);if(!chest.id||known.has(chest.id))chest.id=itemId();known.add(chest.id);old.push(chest);count++;
+     const chest=cloneItem(v);chest.securityStatus={unlocked:false,disarmed:false,triggered:false,opened:false};if(!chest.id||known.has(chest.id))chest.id=itemId();known.add(chest.id);old.push(chest);count++;
    }
    const before=chestList().slice();state.contentLibraries.chests=old;
    try{Store.save();}catch(err){state.contentLibraries.chests=before;throw Error('Não foi possível salvar a importação.');}

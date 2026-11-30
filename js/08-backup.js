@@ -110,7 +110,7 @@ async function compactPortrait(src) {
 }
 
 function backupPayload() {
-    return { schema: 'bregathiel-campaign-1', version: APP_VERSION, createdAt: new Date().toISOString(), campaign: JSON.parse(packState(state)) };
+    return { schema: 'bregathiel-campaign-1', version: APP_VERSION, name: campaignName(), createdAt: new Date().toISOString(), campaign: JSON.parse(packState(state)) };
 }
 
 async function downloadJSON(data, name) {
@@ -137,7 +137,9 @@ function validateCampaign(doc) {
     };
     if (doc?.schema !== 'bregathiel-campaign-1')
         bad('use um backup completo do Bregathyel.');
+    if (doc.name !== undefined && (typeof doc.name !== 'string' || doc.name.length > 120)) bad('nome da campanha.');
     const s = cloneItem(doc.campaign);
+    if(s && s.campaignName===undefined && typeof doc.name==='string')s.campaignName=doc.name;
     if (!s || !Array.isArray(s.characters) || !Number.isInteger(s.active) || s.active < 0 || s.active >= Math.max(1, s.characters.length))
         bad('personagens ou seleção.');
     const id = v => typeof v === 'string' && /^[\w-]{1,150}$/.test(v);
@@ -213,6 +215,7 @@ function validateCampaign(doc) {
         }
     }
     walk(s);
+    if (s.campaignName !== undefined && (typeof s.campaignName !== 'string' || s.campaignName.length > 120 || /[<>]/.test(s.campaignName))) bad('nome da campanha.');
     s.dark = s.dark !== false;
     s.volume = clamp(number(s.volume ?? 70), 0, 100);
     s.character = s.characters[s.active] || { ...fresh(), name: '', photo: '' };
@@ -245,8 +248,15 @@ async function restoreCampaign(doc) {
 function backupOpen() {
     const d = restDialogMake('backupDialog');
     const stamp = () => new Date().toISOString().slice(0, 10);
-    d.innerHTML = `<h2>Backup completo</h2><p>Proteja todos os personagens, o Bestiário, o Mercado, os equipamentos, as magias o diário, as missões e a batalha em andamento em um único arquivo JSON.</p><p><small>O armazenamento do navegador depende do perfil e do endereço do aplicativo. Guarde uma cópia fora do navegador antes de atualizar.</small></p>${Store.blocked ? '<p>Não foi possível ler os dados originais. Eles não serão sobrescritos automaticamente.</p><button id="backupRaw">Exportar dados originais</button>' : ''}<div style="display:grid;gap:9px"><button id="backupExport">Exportar campanha</button><button id="backupRestore">Restaurar campanha</button><input id="backupFile" type="file" accept=".json,application/json" hidden><button id="backupCancel">Fechar</button></div><p id="backupError" role="alert"></p>`;
-    $('backupExport').onclick = () => downloadJSON(backupPayload(), 'Bregathyel_campanha_' + stamp() + '.json');
+    d.innerHTML = `<h2>Backup completo</h2><label class="campaign-backup-name">Nome da campanha<input id="campaignNameField" maxlength="120" value="${esc(campaignName())}" placeholder="Nome da aventura"></label><button type="button" id="campaignNameSave">Salvar nome</button><p>Proteja todos os personagens, o Bestiário, o Mercado, os equipamentos, as magias o diário, as missões e a batalha em andamento em um único arquivo JSON.</p><p><small>O armazenamento do navegador depende do perfil e do endereço do aplicativo. Guarde uma cópia fora do navegador antes de atualizar.</small></p>${Store.blocked ? '<p>Não foi possível ler os dados originais. Eles não serão sobrescritos automaticamente.</p><button id="backupRaw">Exportar dados originais</button>' : ''}<div style="display:grid;gap:9px"><button id="backupExport">Exportar campanha</button><button id="backupRestore">Restaurar campanha</button><input id="backupFile" type="file" accept=".json,application/json" hidden><button id="backupCancel">Fechar</button></div><p id="backupError" role="alert"></p>`;
+    $('campaignNameSave').onclick = async () => {
+        try { await campaignRename($('campaignNameField').value); toast('Nome da campanha salvo.'); }
+        catch(e) { $('backupError').textContent=e.message||'Não foi possível salvar.'; }
+    };
+    $('backupExport').onclick = async () => {
+        try { await campaignRename($('campaignNameField').value); await downloadJSON(backupPayload(), campaignBackupFilename()); }
+        catch(e) { $('backupError').textContent=e.message||'Não foi possível exportar.'; }
+    };
     if ($('backupRaw'))
         $('backupRaw').onclick = () => {
             try {

@@ -165,6 +165,7 @@ function caravanPutItemInChest(source,chestSlot){
         toast('O baú está indisponível. Repare a carroça se o espaço estiver bloqueado.');return false;
     }
     const chest=destination.chest;
+    if(chestSecurityNeedsAttention(chest)){toast('Abra ou destranque este baú antes de guardar itens.');return false;}
     if(!chest||!Array.isArray(chest.contents)){toast('Conteúdo do baú inválido.');return false;}
     const capacity=Number(chest.capacity);
     if(!Number.isInteger(capacity)||capacity<1||capacity>30){toast('A capacidade deste baú é inválida.');return false;}
@@ -218,6 +219,7 @@ function caravanSlotMenu(i){
     if(caravanSlotBlocked(i)){toast('Espaço bloqueado. Repare a carroça para acessar o conteúdo.');return;}
     const entry=caravanInit().slots[i];if(!entry)return;
     if(entry.kind==='chest'){
+        if(chestSecurityNeedsAttention(entry.chest)){chestSecurityOpenDialog(i);return;}
         const chest=entry.chest,drops=Array.isArray(chest.contents)?chest.contents:[];
         const count=drops.length,cap=Math.max(count,Math.max(1,Number(chest.capacity)||1));
         // Os espaços livres continuam visíveis. Esvaziar nunca restaura itens do modelo.
@@ -226,7 +228,11 @@ function caravanSlotMenu(i){
             return drop?`<div class="cv-chest-drop ${chestDropUnique(drop)?'cv-unique-drop':''}"><img src="${esc(chestDropArt(drop))}" alt=""><div><strong>${esc(chestDropName(drop))}</strong><small>${esc(drop.type==='sack'?'Saco de moedas':drop.item?.rarity||'Item')} · espaço ${k+1}/${cap}</small></div><button type="button" data-cv-take-drop="${i}" data-cv-drop-index="${k}" title="Retirar este item para a mochila">Retirar</button></div>`:
                 `<div class="cv-chest-drop cv-chest-empty"><span aria-hidden="true">＋</span><small>Espaço ${k+1} livre</small></div>`;
         }).join('')}</div>`;
-        caravanDialogOpen(`<h2>${esc(chest.name)}</h2><div class="cv-dialog-item"><img src="${esc(chestArt(chest))}" alt=""><div><strong>${esc(chest.rarity)} · ${cap} espaços</strong><small>${count}/${cap} ocupado(s) — arraste itens da mochila ou da carroça sobre este baú para guardar.</small></div></div>${content}<div class="cv-dialog-actions"><button type="button" class="cv-delete-chest" data-cv-delete-chest="${i}">Excluir baú</button></div>`);
+        // O mestre ainda pode acionar uma armadilha manual mesmo depois de abrir.
+        const sec=chestSecurityConfig(chest),st=chestSecurityStatus(chest);
+        const trigger=sec.trap&&sec.trapTrigger==='manual'&&!st.triggered&&!st.disarmed
+          ?`<label class="cv-security-actor">Personagem exposto à armadilha<select id="cvChestActor">${(state.characters||[]).map(p=>`<option value="${esc(p.marketId)}">${esc(p.name||'Personagem')}</option>`).join('')}</select></label><div class="cv-security-buttons"><button type="button" data-cv-security-action="trap" data-cv-security-slot="${i}">⚠️ Acionar armadilha (mestre)</button></div>`:'';
+        caravanDialogOpen(`<h2>${esc(chest.name)}</h2><div class="cv-dialog-item"><img src="${esc(chestArt(chest))}" alt=""><div><strong>${esc(chest.rarity)} · ${cap} espaços</strong><small>${count}/${cap} ocupado(s) — arraste itens da mochila ou da carroça sobre este baú para guardar.</small></div></div>${trigger}${content}<div class="cv-dialog-actions"><button type="button" class="cv-delete-chest" data-cv-delete-chest="${i}">Excluir baú</button></div>`);
         return;
     }
     const x=entry.item;
@@ -246,6 +252,7 @@ async function caravanDeleteChest(i){
 function caravanTakeChestDrop(i,k){
     if(caravanSlotBlocked(i))return;
     const entry=caravanInit().slots[i];if(entry?.kind!=='chest'||!Array.isArray(entry.chest.contents))return;
+    if(chestSecurityNeedsAttention(entry.chest)){toast('Baú trancado ou ainda não aberto.');return;}
     const drop=entry.chest.contents[k];if(!drop)return;
     const item=drop.type==='sack'?chestSackEquipment(drop):drop.type==='item'?cloneItem(drop.item):null;
     if(!item){toast('Recompensa inválida.');return;}
@@ -360,9 +367,10 @@ document.addEventListener('click',e=>{
         return;
     }
     if(!caravanDialog.open)return;
-    const btn=e.target.closest('[data-cv-close],[data-cv-take-drop],[data-cv-delete-chest],[data-cv-health-adjust],[data-cv-health-save]');
+    const btn=e.target.closest('[data-cv-close],[data-cv-take-drop],[data-cv-delete-chest],[data-cv-health-adjust],[data-cv-health-save],[data-cv-security-action]');
     if(!btn||!caravanDialog.contains(btn))return;
     if(btn.hasAttribute('data-cv-close')){caravanDialog.close();return;}
+    if(btn.hasAttribute('data-cv-security-action')){void chestSecurityAction(Number(btn.dataset.cvSecuritySlot),btn.dataset.cvSecurityAction);return;}
     if(btn.hasAttribute('data-cv-delete-chest')){void caravanDeleteChest(Number(btn.dataset.cvDeleteChest));return;}
     if(btn.hasAttribute('data-cv-take-drop')){caravanTakeChestDrop(Number(btn.dataset.cvTakeDrop),Number(btn.dataset.cvDropIndex));return;}
     if(btn.hasAttribute('data-cv-health-adjust')){const el=caravanDialog.querySelector('#cvHealthValue');el.value=clamp(Number(el.value)+Number(btn.dataset.cvHealthAdjust),0,100);caravanHealthPreview();return;}
