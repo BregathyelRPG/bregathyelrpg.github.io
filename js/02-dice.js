@@ -1487,6 +1487,9 @@ function animateTable(now) {
         powerDiceDone();
     if (!active && pendingPotion)
         finishPotion();
+    // Trancas, armadilhas e arrombamentos usam a mesma mesa visual da Arena.
+    if (!active && typeof chestSecurityDiceDone === 'function')
+        chestSecurityDiceDone();
     if (active)
         tableFrame = requestAnimationFrame(animateTable);
 }

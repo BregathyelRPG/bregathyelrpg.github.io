@@ -3,7 +3,7 @@
 // ==============================================================================
 // NÚCLEO — constantes, regras de atributos, estado e armazenamento
 // ==============================================================================
-const APP_VERSION = '1.1.13';
+const APP_VERSION = '1.1.15';
 const appVersionLabel = document.getElementById('appVersion');
 if (appVersionLabel)
     appVersionLabel.textContent = 'Bregathyel · v' + APP_VERSION;
@@ -796,6 +796,9 @@ function action(a) {
             break;
         case 'backup':
             backupOpen();
+            break;
+        case 'new-campaign':
+            campaignNewOpen();
             break;
         case 'incidents':
             guardIncidents();
