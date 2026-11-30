@@ -1,0 +1,115 @@
+/* Bregathyel v1.1.1 — faixa compacta de itens dentro da arte e interface sem textos excedentes */
+#tabs .cv-top-title{align-self:center;color:#ddb77a;font:600 12px Georgia,serif;white-space:nowrap;margin-left:5px}
+#tabs:has([data-caravan-level]){flex-wrap:wrap;row-gap:5px}
+#tabs .market-top-control[data-caravan-level]{min-width:66px}
+#tabs .cv-integrity-control{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.cv-integrity-meter{display:inline-block;height:6px;width:58px;background:#28160e;border-radius:8px;overflow:hidden;border:1px solid #93734b}
+.cv-integrity-meter i{display:block;height:100%;background:linear-gradient(90deg,#ab4c36,#d6a85f,#79b67a);transition:width .25s}
+.cv-layout{align-items:start;gap:15px}
+.cv-layout>section{min-width:0}
+.cv-layout .cv-col-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;margin-bottom:7px;min-height:30px}
+.cv-layout .cv-col-heading .bag-heading{margin:0}
+.cv-layout .cv-col-heading>small{font-size:11px;color:#d5b783}
+.cv-layout .cv-player-bag{margin-top:0}
+.cv-layout .cv-player-bag .bag-slot{cursor:default;touch-action:none}
+.cv-layout .cv-player-bag .bag-slot:disabled{cursor:default;opacity:.7}
+.cv-stage{position:relative;isolation:isolate;overflow:hidden;border:2px solid #b88648;border-radius:10px;background:#24180f;height:clamp(375px,34vw,520px);box-shadow:inset 0 0 0 1px #dcb4753b,0 4px 20px #000a}
+.cv-scene-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;pointer-events:none;user-select:none}
+.cv-stage:after{content:"";position:absolute;inset:58% 0 0;background:linear-gradient(transparent,#1209051b 45%,#140a0698 100%);pointer-events:none;z-index:0}
+.cv-scene-title{position:absolute;z-index:1;left:12px;top:12px;padding:7px 11px;border:1px solid #c3955d;background:#1b100bc4;border-radius:8px;text-shadow:0 1px 2px #000;color:#ffedc9;font:700 clamp(13px,1.1vw,18px) Georgia,serif}
+.cv-scene-storage{position:absolute;z-index:2;bottom:10px;left:10px;right:10px;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 3px;border-radius:9px;background:#1c100b80;box-shadow:0 3px 14px #0005;backdrop-filter:blur(2px)}
+.cv-strip{display:flex;justify-content:center;align-items:center;gap:5px;flex:1;min-width:0}
+.cv-strip .cv-item-slot{width:clamp(30px,3.5vw,49px);height:clamp(34px,4vw,53px);flex:1 1 0;max-width:49px;min-width:0;padding:2px;position:relative;display:grid;place-items:center;border:1px solid #9b774b;border-radius:6px;background:linear-gradient(150deg,#352217cb,#160d0ce0);box-shadow:0 2px 5px #0009,inset 0 1px #ffffff12;cursor:default;touch-action:none;overflow:hidden}
+.cv-strip .cv-item-slot.occupied{border-color:var(--rar,#b79865);box-shadow:0 0 7px color-mix(in srgb,var(--rar,#bc925a) 35%,transparent),0 2px 5px #000b}
+.cv-strip .cv-item-slot:hover,.cv-strip .cv-item-slot:focus-visible{outline:1px solid #f4d29a;outline-offset:1px}
+.cv-strip .cv-item-slot .item-art{display:block;width:95%;height:95%;object-fit:contain;filter:drop-shadow(0 1px 2px #000b);pointer-events:none}
+.cv-chest-badge{position:absolute;left:1px;bottom:0;font:700 8px system-ui,sans-serif;color:#ffdfab;text-shadow:0 1px #000}
+.cv-strip .item-qty{position:absolute;top:0;right:0;font-size:9px;pointer-events:none}
+.cv-empty-mark{font:400 20px Georgia,serif;color:#bc9b6d7d}
+.cv-page-arrow{flex:0 0 22px;border:none;background:#120c0973;color:#f6dfb9;font:32px Georgia,serif;height:46px;padding:0;cursor:pointer;border-radius:5px;transition:background .15s,opacity .15s}
+.cv-page-arrow:hover{background:#4f3223bb}
+.cv-page-arrow:disabled{opacity:.2;cursor:default}
+.cv-slide-next{animation:cvFromRight .24s ease both}.cv-slide-prev{animation:cvFromLeft .24s ease both}
+@keyframes cvFromRight{from{opacity:.45;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+@keyframes cvFromLeft{from{opacity:.45;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+.cv-pending{color:#ffd086!important}
+.cv-drop-hover{outline:2px solid #e6bb73!important;outline-offset:1px;box-shadow:0 0 12px #e9b75a88!important}
+.cv-dragging{opacity:.43}
+.cv-drag-ghost{position:fixed!important;z-index:100000;pointer-events:none!important;width:54px!important;height:54px!important;transform:translate(-50%,-50%);opacity:.9;box-shadow:0 5px 16px #0009!important}
+#caravanDialog{width:min(92vw,520px);max-height:90vh;overflow:auto;background:linear-gradient(155deg,#302216,#170f0a);border:2px solid #bc945a;border-radius:12px;color:#f3dfb7;padding:20px;box-shadow:0 10px 45px #000b}
+#caravanDialog::backdrop{background:#000a}
+#caravanDialog h2{font:700 22px Georgia,serif;color:#f5ddb0;margin:0 0 12px}
+#caravanDialog p{font-size:13px;line-height:1.5;color:#d5c29e}
+.cv-dialog-item{display:flex;align-items:center;gap:14px;background:#1b130c;border:1px solid #89683b;padding:10px;border-radius:9px;min-width:0}
+.cv-dialog-item>.item-art,.cv-dialog-item>img{height:86px;width:90px;flex:0 0 90px;object-fit:contain}
+.cv-dialog-item>div{min-width:0;display:grid;gap:5px;overflow-wrap:anywhere}
+.cv-dialog-item small{color:#bca27d;line-height:1.4}
+.cv-dialog-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.cv-dialog-actions button,.cv-chest-drop button,.cv-restore{background:linear-gradient(#79552d,#482c19);color:#ffe7b8;border:1px solid #be9258;border-radius:7px;padding:7px 11px;cursor:pointer}
+.cv-dialog-actions button:hover,.cv-chest-drop button:hover{background:#976d37}
+.cv-chest-contents{display:grid;gap:6px;margin-top:13px;max-height:45vh;overflow-y:auto}
+.cv-chest-drop{display:flex;align-items:center;gap:9px;background:#22150e;border:1px solid #785938;border-radius:7px;padding:6px 8px}
+.cv-chest-drop img{width:46px;height:46px;object-fit:contain;flex:0 0 46px}
+.cv-chest-drop>div{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px}
+.cv-chest-drop small{font-size:10px;color:#c9aa78}
+.cv-chest-drop button{font-size:11px}
+.cv-health-track{background:#271710;height:15px;border:1px solid #ab8551;border-radius:10px;overflow:hidden}
+.cv-health-track span{display:block;height:100%;background:linear-gradient(90deg,#ab4c36,#d6a85f,#79b67a)}
+.cv-health-value{text-align:center;color:#f0d6a5!important;font-size:17px!important;margin:6px!important}
+.cv-health-label{display:flex;justify-content:space-between;align-items:center;color:#dfc498;font-size:13px;gap:8px}
+.cv-health-label input{max-width:100px;background:#150e0a;color:#f3dfb7;border:1px solid #9a7546;padding:6px;border-radius:5px}
+@media(max-width:900px){.cv-strip{gap:3px}.cv-scene-storage{left:6px;right:6px;gap:3px}.cv-strip .cv-item-slot{height:clamp(30px,4.1vw,46px)}}
+@media(max-width:730px){.cv-layout{display:grid;grid-template-columns:1fr;gap:18px}.cv-stage{height:clamp(340px,85vw,485px)}.cv-strip .cv-item-slot{height:48px;max-width:55px;width:auto}.cv-layout .cv-player-bag{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:420px){.cv-stage{height:355px}.cv-scene-storage{bottom:6px}.cv-strip .cv-item-slot{height:46px}.cv-layout .cv-player-bag{grid-template-columns:repeat(6,minmax(0,1fr))}.cv-page-arrow{font-size:27px;flex-basis:19px}#tabs .cv-top-title{width:100%;margin-top:6px}}
+@media(prefers-reduced-motion:reduce){.cv-slide-next,.cv-slide-prev{animation:none}}
+
+/* v1.1.4 — imagens não ultrapassam o quadrado nem durante o arraste. */
+.cv-layout .cv-player-bag > .bag-slot,
+.cv-strip > .cv-item-slot{position:relative;overflow:hidden;min-width:0;min-height:0;isolation:isolate}
+.cv-layout .cv-player-bag > .bag-slot > img.item-art,
+.cv-strip > .cv-item-slot > img.item-art,
+.cv-drag-ghost > img.item-art{
+  position:absolute!important;top:5%!important;left:5%!important;
+  width:90%!important;height:90%!important;
+  max-width:90%!important;max-height:90%!important;
+  min-width:0!important;min-height:0!important;
+  object-fit:contain!important;transform:none!important;margin:0!important;
+  pointer-events:none!important;
+}
+.cv-drag-ghost{overflow:hidden!important;display:grid!important;place-items:center!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important}
+.cv-strip > .cv-item-slot.cv-slot-blocked{background:#0c0909b5;border:1px dashed #79624c;box-shadow:inset 0 0 8px #0504049c;opacity:.85;cursor:not-allowed}
+.cv-strip > .cv-item-slot.cv-slot-blocked .cv-locked-mark{width:16px;height:16px;color:#bc9876;opacity:.60}
+#tabs .cv-integrity-control small{font-size:10px;color:#e9bb86}
+.cv-integrity-summary{font-size:13px!important;text-align:center;color:#e7c28d!important}
+.cv-integrity-help{font-size:12px!important;color:#cbb696!important}
+
+/* v1.1.7: somente o mestre decide a entrega dos baús e espaços danificados ficam inativos. */
+.cv-layout .cv-player-bag > .bag-slot,
+.cv-layout .cv-player-bag > .bag-slot:hover,
+.cv-strip > .cv-item-slot,
+.cv-strip > .cv-item-slot:hover{cursor:default!important}
+.cv-strip > .cv-item-slot.cv-slot-blocked,
+.cv-strip > .cv-item-slot.cv-slot-blocked.occupied{position:relative;background:#120f10df;border-color:#665b5c;opacity:.92;cursor:default!important;box-shadow:inset 0 0 13px #000c}
+.cv-strip > .cv-item-slot.cv-slot-blocked img.item-art,
+.cv-strip > .cv-item-slot.cv-slot-blocked .cv-chest-badge,
+.cv-strip > .cv-item-slot.cv-slot-blocked .item-qty{filter:grayscale(1)!important;opacity:.52}
+.cv-strip > .cv-item-slot.cv-slot-blocked .cv-locked-mark{position:absolute;z-index:5;top:calc(50% - 9px);left:calc(50% - 9px);width:18px;height:18px;padding:2px;border-radius:4px;color:#e0e0e0;background:#111a;filter:grayscale(1);opacity:.9}
+
+/* v1.1.8 — slots internos e exclusão consciente de baús. */
+#caravanDialog .cv-chest-contents{display:grid;grid-template-columns:1fr;gap:7px;max-height:43vh;overflow-y:auto;padding:7px 4px}
+#caravanDialog .cv-chest-empty{min-height:55px;border-style:dashed;background:#18100dd1;color:#c2a77d;opacity:.78;display:flex;justify-content:center;gap:8px}
+#caravanDialog .cv-chest-empty span{font-size:23px;line-height:1}
+#caravanDialog .cv-chest-empty small{font-size:12px}
+#caravanDialog .cv-delete-chest{background:linear-gradient(#7e2929,#461917);border-color:#d26558;color:#ffe6db}
+#caravanDialog .cv-delete-chest:hover{background:#943a2c}
+#caravanDialog .cv-chest-drop.cv-unique-drop{position:relative;border:2px solid #f5d77a;background:linear-gradient(100deg,#493418,#32213f,#4c310d);box-shadow:0 0 12px #f9d06ea1,inset 0 0 12px #ffd76b55;animation:bregUniquePulse 2.4s ease-in-out infinite}
+#caravanDialog .cv-chest-drop.cv-unique-drop::after{content:'✦';position:absolute;right:7px;top:-9px;font-size:20px;color:#fff3a6;text-shadow:0 0 11px #ffd15e;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#caravanDialog .cv-chest-drop.cv-unique-drop{animation:none}}
+
+/* v1.1.10 — saco físico reutilizável dentro da mochila. */
+#itemDialog .sack-wallet-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+#itemDialog .sack-wallet-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#eed3a2}
+#itemDialog .sack-wallet-fields input{box-sizing:border-box;min-width:0;width:100%;background:#1d130e;border:1px solid #ac8753;color:#ffebc9;border-radius:6px;padding:8px;font-size:15px}
+#itemDialog .sack-wallet-help{font-size:12px;color:#cfb68d}
+#itemDialog .sack-wallet-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#itemDialog .sack-wallet-delete{background:#6b2926;border-color:#b75a4e;color:#ffe7df}

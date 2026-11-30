@@ -9021,3 +9021,231 @@ header > img {
 
 /* v1.0.1 — controles de balanceamento do Bestiário */
 .beast-balance-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:9px 0 14px}.beast-balance-tools small{flex:1;min-width:190px;opacity:.8}
+
+/* v1.0.3 — catálogo de armas por tipo e artes opcionais em todos os cadastros */
+#itemDialog .baglib-type-tabs {display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:4px 2px 10px;margin-bottom:8px;border-bottom:1px solid #755a38;}
+#itemDialog .baglib-type-tabs button {flex:0 0 auto;border:1px solid #78603e;background:#2c2119;color:#e1cba7;border-radius:25px;padding:7px 12px;font-size:12px;white-space:nowrap;}
+#itemDialog .baglib-type-tabs button.selected {background:#896031;border-color:#dfb877;color:#fff4d8;font-weight:700;}
+#itemDialog .baglib-empty{grid-column:1/-1;text-align:center;padding:18px;color:#cfb98c;}
+#itemDialog .item-art-selector{margin:10px 0 16px;border:1px solid #756040;border-radius:10px;padding:12px;background:#261d16;}
+#itemDialog .item-art-title{display:block;font-size:13px;font-weight:700;margin-bottom:9px;color:#eecb90;}
+#itemDialog .item-art-current{display:flex;align-items:center;flex-wrap:wrap;gap:13px;}
+#itemDialog .item-art-current #itemPreview {display:block;width:90px;height:90px;object-fit:contain;padding:7px;background:#1b1512;border:1px solid #715939;border-radius:9px;margin:0;}
+#itemDialog .item-art-current #itemPreview[hidden]{display:none;}
+#itemDialog .item-art-choices{display:flex;align-items:center;flex-wrap:wrap;gap:9px;flex:1;}
+#itemDialog .item-art-choices .upload-art{min-width:135px;max-width:none;display:block;padding:8px;}
+#itemDialog .item-art-choices [data-item-open-arts]{background:#6d4d27;color:#fff2d5;border:1px solid #b58d4c;}
+#itemDialog .item-art-choices button{font-size:12px;min-height:38px;}
+#itemDialog .item-art-library[hidden]{display:none!important;}
+#itemDialog .item-art-library{padding:12px 4px 2px;border-top:1px solid #755a38;margin-top:12px;}
+#itemDialog .item-art-library p{margin:0 4px 9px;font-size:12px;color:#ddc39b;}
+#itemDialog .item-art-library .art-picker{max-height:265px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(95px,1fr));gap:8px;padding:5px;}
+#itemDialog .item-art-library [data-art]{width:100%;max-width:none;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;overflow-wrap:anywhere;font-size:11px;}
+#itemDialog .item-art-library [data-art] img{width:54px;height:54px;object-fit:contain;}
+body.light #itemDialog .item-art-selector{background:#e8d2a9;}
+body.light #itemDialog .item-art-current #itemPreview{background:#f3e3c7;}
+body.light #itemDialog .baglib-type-tabs button{background:#e2c898;color:#46321a;}
+body.light #itemDialog .baglib-type-tabs button.selected{background:#ad8046;color:#fff;}
+@media(max-width:520px){#itemDialog .item-art-current #itemPreview{width:76px;height:76px;}#itemDialog .item-art-choices .upload-art{min-width:115px;}#itemDialog .item-art-library .art-picker{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+/* Padronização do seletor de artes no cadastro de mercadores */
+#marketDialog .market-art-select{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0;}
+#marketDialog .market-art-select .market-face{width:100px;height:100px;object-fit:cover;border-radius:9px;border:1px solid #9c7a44;margin:0;}
+#marketDialog .market-art-actions{display:flex;flex:1;min-width:185px;flex-direction:column;align-items:stretch;gap:7px;}
+#marketDialog .market-art-actions label{font-size:12px;}
+#marketDialog .market-art-library[hidden]{display:none!important;}
+#marketDialog .market-art-library{border:1px solid #80613b;border-radius:10px;padding:11px;margin:9px 0;background:#292016;}
+#marketDialog .market-art-library p{font-size:12px;margin:0 0 9px;color:#e6cca0;}
+#marketDialog .market-art-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;max-height:280px;overflow-y:auto;}
+#marketDialog .market-art-grid button{display:flex;flex-direction:column;gap:4px;align-items:center;padding:6px 3px;font-size:11px;overflow-wrap:anywhere;min-width:0;}
+#marketDialog .market-art-grid img{width:75px;height:64px;object-fit:contain;}
+/* Seletores das outras bibliotecas: a arte só é vista ao escolher, com rolagem interna. */
+#skillDialog .skill-art-picker,
+#spellDialog .skill-art-picker,
+#beastDialog .beast-grid {
+  max-height: min(44vh,360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+}
+
+/* v1.0.4 — ordenar modelos sem perder a rolagem dos tipos */
+#itemDialog .baglib-sort-wrap {position:relative;display:flex;justify-content:flex-end;margin:0 0 10px;}
+#itemDialog .baglib-sort-toggle {max-width:100%;font-size:12px;border:1px solid #9b7847;background:#36261a;color:#f8d9a6;padding:8px 12px;border-radius:8px;}
+#itemDialog .baglib-sort-options {position:absolute;right:0;top:calc(100% + 4px);z-index:8;width:min(290px,100%);padding:6px;display:flex;flex-direction:column;gap:4px;border:1px solid #947145;border-radius:9px;background:#221a16;box-shadow:0 9px 28px #000b;}
+#itemDialog .baglib-sort-options[hidden]{display:none!important;}
+#itemDialog .baglib-sort-options button{text-align:left;padding:9px 10px;font-size:12px;white-space:normal;}
+#itemDialog .baglib-sort-options button.selected{background:#815b33;color:#ffe6b5;}
+body.light #itemDialog .baglib-sort-options{background:#f0e0c8;}
+
+/* Modal único de artes: escolha rápida, sem estender ou substituir os formulários. */
+#existingArtDialog {width:min(810px,94vw);height:min(710px,88dvh);max-height:88dvh;max-width:94vw;box-sizing:border-box;padding:0;border:2px solid #a6804c;border-radius:13px;background:#241c17;color:#f5dfb8;box-shadow:0 15px 60px #000d;overflow:hidden;flex-direction:column;}
+#existingArtDialog[open]{display:flex;}
+#existingArtDialog::backdrop{background:#07060bba;}
+#existingArtDialog .existing-art-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px 11px;border-bottom:1px solid #735634;}
+#existingArtDialog .existing-art-head h2{margin:0 0 4px;font-size:20px;color:#f1cb8a;}
+#existingArtDialog .existing-art-head small{color:#c6b091;}
+#existingArtDialog button{font:inherit;cursor:pointer;}
+#existingArtDialog [data-existing-art-close]{border:1px solid #8b6b43;background:#47301e;color:#ffe7bd;border-radius:7px;padding:7px 13px;}
+#existingArtDialog .existing-art-search{display:flex;flex-direction:column;gap:5px;padding:10px 18px;font-size:12px;color:#e4ceaf;}
+#existingArtDialog .existing-art-search input{font:inherit;padding:11px 12px;width:100%;min-width:0;box-sizing:border-box;border:1px solid #8b6b43;border-radius:8px;background:#17120f;color:#fff3d8;}
+#existingArtDialog .existing-art-grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));align-content:start;gap:10px;padding:10px 16px 16px;}
+#existingArtDialog .existing-art-grid button{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;min-height:125px;padding:10px 5px;border:1px solid #765b39;border-radius:9px;background:#30241d;color:#f1d8aa;overflow-wrap:anywhere;}
+#existingArtDialog .existing-art-grid button:hover,#existingArtDialog .existing-art-grid button:focus-visible{border-color:#edbf77;background:#493222;}
+#existingArtDialog .existing-art-grid button[hidden]{display:none!important;}
+#existingArtDialog .existing-art-grid img{width:86px;height:86px;max-width:100%;object-fit:contain;}
+#existingArtDialog .existing-art-grid span{font-size:11px;text-align:center;line-height:1.3;}
+#existingArtDialog .existing-art-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid #735634;}
+@media(max-width:520px){#existingArtDialog {width:96vw;max-width:96vw;height:88dvh;}#existingArtDialog .existing-art-head{padding:12px;}#existingArtDialog .existing-art-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px;}#existingArtDialog .existing-art-grid button{min-height:110px;padding:8px 3px;}#existingArtDialog .existing-art-grid img{width:70px;height:70px;}#existingArtDialog .existing-art-search{padding:8px 12px;}}
+body.light #existingArtDialog{background:#f3e5ce;color:#442d1c;}
+body.light #existingArtDialog .existing-art-grid button{background:#e4d0ac;color:#422a18;}
+body.light #existingArtDialog .existing-art-search input{background:#fff6e8;color:#322111;}
+
+
+/* v1.0.7 — enchant em nuvem nas armas lendárias ÚNICAS, somente equipadas */
+.unique-enchant{position:relative;display:inline-block;flex:none;width:96%;height:96%;isolation:isolate;overflow:visible;pointer-events:none;vertical-align:middle}
+.unique-enchant>.item-art,.unique-enchant>canvas{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;pointer-events:none}
+.unique-enchant>.item-art{z-index:2;opacity:1!important;filter:none!important}
+.unique-enchant>.unique-mist-behind{z-index:1}
+.unique-enchant>.unique-mist-front{z-index:3}
+.prepared-row .unique-enchant{width:46px;height:46px;min-width:46px;max-width:46px}
+.prepared-row>.unique-enchant+div{flex:1;min-width:0}
+.item-heading>.unique-enchant{height:94px;width:94px;min-width:94px}
+.equipment .slot>.unique-enchant{width:100%;height:100%}
+@media(max-width:520px){.item-heading>.unique-enchant{height:74px;width:74px;min-width:74px}}
+@media(prefers-reduced-motion:reduce){.unique-enchant>.unique-mist-behind,.unique-enchant>.unique-mist-front{opacity:.5}}
+
+/* v1.1.2 — itens altos (incluindo as lendárias únicas) nunca atravessam outros slots.
+   O enchant continua livre somente na mão equipada; a mochila não usa aura. */
+.inventory .bag .bag-slot,
+.cv-layout .cv-player-bag .bag-slot{
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  min-height:0;
+}
+.inventory .bag .bag-slot > img.item-art,
+.cv-layout .cv-player-bag .bag-slot > img.item-art{
+  position:absolute;
+  top:5%;
+  left:5%;
+  width:90%!important;
+  height:90%!important;
+  max-width:90%!important;
+  max-height:90%!important;
+  object-fit:contain;
+  margin:0;
+}
+
+
+/* v1.1.3 — correção do tamanho dos ícones também no inventário do Mercado.
+   A v1.1.2 estava limitada ao seletor .inventory e não alcançava .market-layout. */
+.market-layout .bag > .bag-slot {
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  min-height:0;
+}
+.market-layout .bag > .bag-slot > img.item-art {
+  position:absolute;
+  top:5%;left:5%;
+  width:90%!important;height:90%!important;
+  max-width:90%!important;max-height:90%!important;
+  object-fit:contain;margin:0;
+}
+/* Aplicar o mesmo limite aos produtos mostrados nos quadrados do Mercado. */
+.market-layout .market-grid .slot > img.item-art {
+  display:block;
+  position:absolute;
+  inset:5%;
+  width:90%!important;height:90%!important;
+  max-width:90%!important;max-height:90%!important;
+  object-fit:contain;
+  margin:0;
+}
+/* O slot virtual da segunda mão é apenas sinalização: sem segunda arma,
+   sem segunda aura e com a arte em cinza, inclusive após a regra geral
+   que mantém ícones do inventário coloridos. */
+.inventory .equipment .gear-slot.gear-ghost,
+.cv-layout .equipment .gear-slot.gear-ghost {
+  overflow:hidden;
+  --rar:#857d73!important;
+  border-color:#857d73!important;
+  box-shadow: inset 0 0 8px #0007!important;
+}
+.inventory .equipment .gear-slot.gear-ghost > img.item-art,
+.cv-layout .equipment .gear-slot.gear-ghost > img.item-art {
+  display:block;
+  width:85%!important;height:85%!important;
+  max-width:85%!important;max-height:85%!important;
+  object-fit:contain;
+  filter: grayscale(1) brightness(.88)!important;
+  opacity:.40!important;
+}
+.inventory .equipment .gear-slot.gear-ghost > .item-letter,
+.cv-layout .equipment .gear-slot.gear-ghost > .item-letter {
+  filter:grayscale(1)!important;
+  opacity:.40!important;
+}
+.inventory .equipment .gear-slot.gear-ghost .gear-ammo img {
+  filter:grayscale(1)!important;
+  opacity:.65!important;
+}
+
+/* v1.1.4 — mesmo limite visual em todas as miniaturas de inventário e comércio.
+   Não restringe a aura na mão equipada. */
+:is(.inventory,.market-layout,.cv-layout) .bag > .bag-slot > img.item-art,
+.market-layout .market-grid .slot > img.item-art,
+.market-layout .merchant-stock .slot > img.item-art,
+.market-layout .market-community-stock .slot > img.item-art{
+  position:absolute!important;inset:5% auto auto 5%!important;
+  width:90%!important;height:90%!important;max-width:90%!important;max-height:90%!important;
+  min-height:0!important;min-width:0!important;object-fit:contain!important;transform:none!important;
+}
+.market-layout .merchant-stock .slot,.market-layout .market-community-stock .slot{position:relative;overflow:hidden;}
+
+/* Abrange também miniaturas em slots de módulos adicionados no futuro. */
+.slot > img.item-art{width:90%!important;height:90%!important;max-width:90%!important;max-height:90%!important;min-width:0!important;min-height:0!important;object-fit:contain!important;}
+/* v1.1.11 — Histórico de adversários na ficha, preservando o contador antigo. */
+#killDialog{max-height:min(90vh,850px);overflow-y:auto}
+#killDialog .kill-history{text-align:left;border:1px solid #806342;background:#1b140db5;border-radius:9px;padding:10px;min-width:0}
+#killDialog .kill-history h3{font:700 15px Georgia,serif;color:#f4d59a;margin:0 0 8px}
+#killDialog .kill-history-list{max-height:225px;overflow:auto;display:grid;gap:5px}
+#killDialog .kill-history-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 5px;border-bottom:1px solid #80634280}
+#killDialog .kill-history-row:last-child{border-bottom:0}
+#killDialog .kill-history-row span{min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+#killDialog .kill-history-row strong{font-size:13px;font-weight:650}
+#killDialog .kill-history-row small{font-size:11px;color:#c5ac7e}
+#killDialog .kill-history-row b{white-space:nowrap;color:#efd396;font-size:12px}
+#killDialog .kill-history>small{display:block;margin-top:8px;font-size:11px}
+body.light #killDialog .kill-history{background:#fbf0d3;color:#4f3825;border-color:#c2a378}
+body.light #killDialog .kill-history h3,body.light #killDialog .kill-history-row b{color:#705020}
+
+/* v1.1.12 — armas preparadas na carta da Arena sem recortar artes altas. */
+#arenaDialog .tcg-icon[data-tcg="weapon"] img,
+#arenaDialog .tcg-icon[data-tcg="active-weapon"] img,
+#arenaDialog .tcg-icon[data-tcg="attack"] .item-art {
+  width:100%; height:100%; object-fit:contain; object-position:center;
+  box-sizing:border-box; padding:3px;
+}
+#arenaDialog .tcg-icon[data-tcg="weapon"] .item-art,
+#arenaDialog .tcg-icon[data-tcg="active-weapon"] .item-art {
+  max-width:100%;max-height:100%;
+}
+#arenaDialog .tcg-mini-art.tcg-consume-target,
+#arenaDialog .tcg-hero-art.tcg-consume-target {
+  outline:3px solid #5de98b;outline-offset:-3px;
+  box-shadow:0 0 15px #5de98b, inset 0 0 16px #4bdf8c88;
+}
+.tcg-consumable-ghost{position:fixed;z-index:999999;pointer-events:none;
+  width:68px;height:68px;transform:translate(-50%,-50%);display:grid;place-items:center;
+  background:#21180eea;border:2px solid #f1cf8a;border-radius:12px;
+  box-shadow:0 6px 24px #000a;}
+.tcg-consumable-ghost img{width:90%;height:90%;object-fit:contain;}
+#arenaDialog .tcg-icon[data-tcg="consume"]{touch-action:none;}

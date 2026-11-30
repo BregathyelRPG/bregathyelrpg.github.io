@@ -1,0 +1,76 @@
+/* Baús: acompanha a estética e os controles das bibliotecas existentes. */
+#chestEditorDialog{width:min(940px,96vw);max-height:90vh;overflow-y:auto;padding:clamp(14px,2vw,28px);color:var(--text,#efe5d0)}
+#chestEditorDialog .chest-editor-head,#chestEditorDialog .chest-loot-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#chestEditorDialog .chest-editor-main{display:grid;grid-template-columns:minmax(170px,260px) 1fr;gap:22px;align-items:start;margin:14px 0}
+#chestEditorDialog .chest-art-preview{text-align:center;border-radius:12px;background:rgba(100,76,39,.13);padding:12px}
+#chestEditorDialog .chest-art-preview img{display:block;width:100%;max-height:210px;object-fit:contain}
+#chestEditorDialog label{display:flex;flex-direction:column;gap:7px;font-size:.91rem}
+#chestEditorDialog .chest-form-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#chestEditorDialog input,#chestEditorDialog select{width:100%;min-width:0}
+#chestEditorDialog .chest-upload{margin-top:10px;align-items:center;cursor:pointer}
+#chestEditorDialog .chest-art-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin:8px 0 20px}
+#chestEditorDialog .chest-art-grid button{padding:3px;border:1px solid #665238;border-radius:8px;background:rgba(83,62,38,.18);min-width:0}
+#chestEditorDialog .chest-art-grid button.selected{outline:2px solid #e3bd7a}
+#chestEditorDialog .chest-art-grid img{width:100%;aspect-ratio:1;object-fit:contain}
+#chestEditorDialog .chest-loot-head small,#chestEditorDialog .chest-drop small{display:block;opacity:.75}
+#chestEditorDialog .chest-loot-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+#chestEditorDialog .chest-drop{border:1px solid rgba(176,141,82,.25);background:rgba(117,92,48,.11);border-radius:9px;display:flex;align-items:center;gap:10px;padding:9px;min-width:0}
+#chestEditorDialog .chest-drop img{height:57px;width:60px;object-fit:contain;flex-shrink:0}
+#chestEditorDialog .chest-drop>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#chestEditorDialog .chest-drop button{flex-shrink:0}
+#chestEditorDialog .chest-add-row{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+#chestEditorDialog .chest-add-row label{flex:1;min-width:185px}
+#chestEditorDialog .chest-editor-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#chestEditorDialog .lib-editor-danger{color:#ffbcbc}
+#chestEditorDialog #chestEditorMsg{min-height:1.2em}
+@media(max-width:650px){#chestEditorDialog .chest-editor-main{grid-template-columns:1fr}#chestEditorDialog .chest-art-preview img{max-height:175px}#chestEditorDialog .chest-form-fields{grid-template-columns:1fr 1fr}#chestEditorDialog .chest-art-grid{grid-template-columns:repeat(5,minmax(0,1fr))}#chestEditorDialog .chest-loot-items{grid-template-columns:1fr}}
+
+/* Seleção de arte permanece na própria janela de cadastro, sem uma segunda janela. */
+#contentLibraryDialog .lib-content-art img{object-fit:contain;padding:4px;box-sizing:border-box;}
+#chestEditorDialog .chest-art-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;}
+#chestEditorDialog .chest-art-grid button{min-height:100px;display:grid;place-items:center;}
+#chestEditorDialog .chest-art-grid img{width:100%;height:95px;object-fit:contain;}
+@media(max-width:650px){#chestEditorDialog .chest-art-grid{grid-template-columns:repeat(3,minmax(0,1fr));}#chestEditorDialog .chest-art-grid button{min-height:76px;}#chestEditorDialog .chest-art-grid img{height:72px;}}
+
+/* Bregathyel 1.0.8 — sacos e entrega para carroça futura */
+#contentLibraryDialog .chest-subnav{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 16px}
+#contentLibraryDialog .chest-subnav button{border:1px solid #856943;border-radius:9px;padding:8px 13px;background:rgba(67,45,23,.30);color:inherit}
+#contentLibraryDialog .chest-subnav button.selected{background:rgba(191,142,73,.26);border-color:#dcac65}
+#contentLibraryDialog .chest-pending-tile{cursor:default}
+#coinSackEditorDialog{width:min(720px,95vw);color:var(--text,#efe5d0);padding:22px;max-height:90vh;overflow:auto}
+#coinSackEditorDialog form label{display:flex;flex-direction:column;gap:6px;min-width:0}
+#coinSackEditorDialog input,#coinSackEditorDialog select{width:100%;min-width:0}
+#coinSackEditorDialog .sack-editor-layout{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:18px;align-items:center}
+#coinSackEditorDialog .sack-editor-layout img{width:100%;max-height:250px;object-fit:contain}
+#coinSackEditorDialog .sack-editor-layout>div{display:grid;gap:10px}
+#coinSackEditorDialog .sack-money-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#coinSackEditorDialog .chest-sack-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:16px}
+.bs-caravan-rewards{margin-top:18px}
+#chestEditorDialog .chest-add-row{align-items:end}
+@media(max-width:650px){#coinSackEditorDialog .sack-editor-layout{grid-template-columns:1fr}#coinSackEditorDialog .sack-editor-layout img{max-height:180px}}
+
+/* v1.1.7: consultar baú pronto antes de editar ou entregar. */
+#chestEditorDialog .chest-preview-summary{display:flex;align-items:center;gap:20px;padding:10px 0 16px}
+#chestEditorDialog .chest-preview-summary>img{width:190px;max-width:40%;height:165px;object-fit:contain;border:1px solid #81664866;background:#2c221b66;border-radius:10px}
+#chestEditorDialog .chest-preview-summary p{margin:7px 0}
+#chestEditorDialog .chest-preview-drops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:42vh;overflow:auto}
+#chestEditorDialog .chest-preview-drops .chest-drop{min-height:65px}
+#contentLibraryDialog .chest-pending-tile .chest-pending-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:8px}
+#contentLibraryDialog .chest-pending-actions button{padding:6px 12px;border-radius:7px;border:1px solid #a88b61;cursor:pointer;min-height:33px}
+#contentLibraryDialog .chest-pending-actions .lib-editor-danger{background:#502521;color:#ffd4cf}
+@media(max-width:650px){#chestEditorDialog .chest-preview-drops{grid-template-columns:1fr}#chestEditorDialog .chest-preview-summary>img{width:135px;height:135px}}
+
+/* v1.1.8 — a descoberta de uma das doze lendárias únicas destaca seu espaço. */
+#chestEditorDialog .chest-drop.chest-unique-drop{position:relative;isolation:isolate;overflow:visible;border:2px solid #f7d77a;background:linear-gradient(115deg,#462e12e0,#39203fca,#49320ecc);box-shadow:0 0 12px #f5d35fbb,inset 0 0 13px #ffd96f45;animation:bregUniquePulse 2.4s ease-in-out infinite}
+#chestEditorDialog .chest-drop.chest-unique-drop::after{content:'✦';position:absolute;top:-11px;right:-6px;color:#fff4af;text-shadow:0 0 8px #ffc132,0 0 18px #ffd15e;font-size:21px;pointer-events:none}
+@keyframes bregUniquePulse{0%,100%{box-shadow:0 0 9px #f5d35f90,inset 0 0 11px #ffd96f35}50%{box-shadow:0 0 20px #fff2a9,inset 0 0 20px #ffd96f75}}
+@media(prefers-reduced-motion:reduce){#chestEditorDialog .chest-drop.chest-unique-drop{animation:none}}
+
+/* v1.1.9 — Sacos de moedas: visualizar primeiro, editar ou entregar. */
+#coinSackEditorDialog .chest-editor-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#coinSackEditorDialog .sack-preview-summary{display:flex;align-items:center;gap:20px;padding:14px 0}
+#coinSackEditorDialog .sack-preview-summary>img{width:190px;max-width:40%;height:170px;object-fit:contain;border:1px solid #81664866;background:#2c221b66;border-radius:10px}
+#coinSackEditorDialog .sack-preview-summary p{margin:7px 0}
+#coinSackEditorDialog #sackPreviewMsg{min-height:1.2em}
+@media(max-width:650px){#coinSackEditorDialog .sack-preview-summary>img{width:125px;height:125px}}
+#coinSackEditorDialog .chest-editor-head button[data-sack-close]{border:1px solid #a86262;border-radius:8px;background:rgba(112,36,36,.20);color:#ffc2c2;padding:8px 12px}
