@@ -74,3 +74,19 @@
 #coinSackEditorDialog #sackPreviewMsg{min-height:1.2em}
 @media(max-width:650px){#coinSackEditorDialog .sack-preview-summary>img{width:125px;height:125px}}
 #coinSackEditorDialog .chest-editor-head button[data-sack-close]{border:1px solid #a86262;border-radius:8px;background:rgba(112,36,36,.20);color:#ffc2c2;padding:8px 12px}
+
+/* v1.1.14 — trancas, armadilhas e testes de abertura */
+#chestEditorDialog .chest-security-fields{border:1px solid #8e7149aa;border-radius:12px;margin:18px 0;padding:15px;display:grid;gap:10px}
+#chestEditorDialog .chest-security-fields legend{padding:0 8px;font-weight:700}
+#chestEditorDialog .chest-security-toggle{display:flex;flex-direction:row;align-items:center;gap:10px;font-weight:700}
+#chestEditorDialog .chest-security-toggle input{width:19px;height:19px;min-width:19px;accent-color:#cba46b}
+#chestEditorDialog .chest-security-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#chestEditorDialog .chest-security-grid[hidden],#chestEditorDialog .chest-security-force[hidden]{display:none}
+#chestEditorDialog .chest-security-force{margin-top:6px;border-left:3px solid #9c7146;padding:8px 0 8px 13px;display:grid;gap:8px}
+#caravanDialog .cv-security-note{font-size:.91rem;line-height:1.55;border:1px solid #9c714671;border-radius:10px;background:#40302044;padding:12px;margin:12px 0}
+#caravanDialog .cv-security-actor{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+#caravanDialog .cv-security-actor select{width:100%}
+#caravanDialog .cv-security-buttons{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+#caravanDialog .cv-security-buttons button{flex:1 1 155px}
+#caravanDialog .cv-security-last{color:#f2d092;white-space:normal;line-height:1.4}
+@media(max-width:650px){#chestEditorDialog .chest-security-grid{grid-template-columns:1fr}}
