@@ -3,7 +3,7 @@
 // ==============================================================================
 // NÚCLEO — constantes, regras de atributos, estado e armazenamento
 // ==============================================================================
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.1.13';
 const appVersionLabel = document.getElementById('appVersion');
 if (appVersionLabel)
     appVersionLabel.textContent = 'Bregathyel · v' + APP_VERSION;
@@ -14,7 +14,7 @@ const Rules = {
     mod: n => n > 19 ? 4 + Math.floor((n - 19) / 5) : Math.floor((n - 10) / 2), capacity: c => Math.min(40, 10 + c.level - 1 + Math.floor(Math.max(0, effectiveAttrs(c)[0] - 8) / 4)), maxHP: c => Math.max(1, 10 + effectiveAttrs(c)[2] + equipmentBonus(c, "PV máximos")), maxMP: c => Math.max(0, 10 + Math.floor((Rules.mod(effectiveAttrs(c)[3]) + Rules.mod(effectiveAttrs(c)[4])) / 2) + equipmentBonus(c, "PM máximos"))
 };
 const fresh = () => ({
-    name: 'Aelarion', race: 'Elfo', class: 'Arqueiro', subclass: '', level: 1, attrs: [12, 16, 12, 10, 14, 8], initialAttrs: [12, 16, 12, 10, 14, 8], hp: 22, mp: 11, xp: 0, movement: 9, coins: [0, 0, 0], kills: 0, sex: 'Macho', photo: ''
+    name: 'Aelarion', race: 'Elfo', class: 'Arqueiro', subclass: '', level: 1, attrs: [12, 16, 12, 10, 14, 8], initialAttrs: [12, 16, 12, 10, 14, 8], hp: 22, mp: 11, xp: 0, movement: 9, coins: [0, 0, 0], kills: 0, killHistory: [], sex: 'Macho', photo: ''
 });
 
 const CHARACTER_CONDITION_ART = {

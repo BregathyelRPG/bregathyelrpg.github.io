@@ -79,8 +79,9 @@ function tcgPanel(x, a) {
     const spellsFront = sp.slice(0, 5).map((s, i) => tcgPower(x, s, 'spell', i));
     const weaponInfo = w ? `<small class="tcg-resource-info">${esc(w.name)}${w.ammo?.enabled ? ' · ' + esc(w.ammo.name) + ': ' + w.ammo.current + '/' + w.ammo.max : ''}${w.charges?.enabled ? ' · Cargas: ' + w.charges.current + '/' + w.charges.max : ''}</small>` : '';
     const front = `<div class="tcg-face front" aria-hidden="${tcgFace !== 'front'}"><button type="button" class="tcg-hero-art" data-tcg="flip" aria-label="Virar carta"><img class="tcg-hero-fill" src="${d.image}" alt="" aria-hidden="true"><img class="tcg-hero-portrait" src="${d.image}" alt="Retrato de ${esc(d.name)}"><div class="tcg-identity"><strong>${esc(d.name)}</strong><small>${esc(p ? [p.race, p.class, p.subclass].filter(Boolean).join(' · ') : 'Criatura do Bestiário')}</small></div><div class="tcg-ca-shield" tabindex="0" data-info="${esc(arenaCADetail(x, d))}" aria-label="Detalhar CA"><small>CA</small><b>${d.ca}</b></div><div class="tcg-hero-level"><small>NV.</small><b>${d.level}</b></div><i class="tcg-flip-mark">↻</i></button>${arenaCompactBar(x, d, 'hp')}${arenaCompactBar(x, d, 'mp')}<div class="tcg-stats"><span>INI <b>${sign(d.initiative)}</b></span><span>Desloc. <b>${d.movement} m</b></span></div><div class="tcg-cond"><button data-arena="conditions" data-id="${esc(x.id)}">Condições +</button>${arenaConditionStrip(x, true)}</div>${weaponInfo}<h3>Ataque e habilidades</h3>${tcgPaged([...attack.slice(0, 1), ...frontSkills.map((s, i) => tcgPower(x, s, 'skill', sk.indexOf(s)))], 'front', 10)}<h3>Magias preparadas</h3><div class="tcg-icons">${spellsFront.join('') || `<small class="tcg-empty">${p && !can ? 'Arma ativa sem conjuração.' : 'Nenhuma magia disponível.'}</small>`}</div></div>`;
-    const weapons = p ? [...(w ? [tcgIcon({ markup: imageMarkup(w), label: w.name, action: 'active-weapon', active: true, detail: tcgItemInfo(w) })] : []), ...reserves(p).map((r, i) => tcgIcon({ markup: imageMarkup(r), label: r.name, action: 'weapon', index: i, detail: tcgItemInfo(r) }))] : [];
-    const cons = p ? bag(p).map((item, i) => ({ item, i })).filter(v => v.item?.category === 'Consumíveis' && v.item.quantity > 0).map((v, i) => tcgIcon({ markup: imageMarkup(v.item), label: v.item.name, action: 'consume', index: i, count: '×' + v.item.quantity, detail: tcgItemInfo(v.item) })) : [];
+    const aux = p && offhandWeapon(p);
+    const weapons = p ? [...(w ? [tcgIcon({ markup: imageMarkup(w), label: w.name, action: 'active-weapon', active: true, detail: tcgItemInfo(w) })] : []), ...(aux ? [tcgIcon({ markup: imageMarkup(aux), label: aux.name, action: 'weapon', index: 'offhand', status: '2ª mão', detail: tcgItemInfo(aux) })] : []), ...reserves(p).map((r, i) => tcgIcon({ markup: imageMarkup(r), label: r.name, action: 'weapon', index: i, detail: tcgItemInfo(r) }))] : [];
+    const cons = p ? arenaConsumableItems(p).map((v, i) => tcgIcon({ markup: imageMarkup(v.item), label: v.item.name, action: 'consume', index: i, count: '×' + v.item.quantity, detail: tcgItemInfo(v.item) })) : [];
     const more = [...attack.slice(1), ...extra.map((s, i) => tcgPower(x, s, 'skill', sk.indexOf(s))), ...sp.slice(5).map((s, i) => tcgPower(x, s, 'spell', i + 5))];
     const buffs = (x.powerBuffs || x.buffs || []);
     const back = `<div class="tcg-face back" aria-hidden="${tcgFace !== 'back'}"><button class="tcg-back-logo" data-tcg="flip" aria-label="Voltar à frente"><img src="${TCG_LOGO}" alt="Bregathyel"><span>◆</span><small>↻</small></button><h3>${p ? 'Habilidades extras' : 'Ações extras'}</h3>${tcgPaged(more, 'extra', 10)}${p && sk.length ? '<button class="tcg-favorite-button" data-tcg="favorites">Organizar favoritas</button>' : ''}${p ? `<h3>Armas preparadas</h3>${tcgPaged(weapons, 'weapons', 5)}<h3>Consumíveis</h3>${tcgPaged(cons, 'cons', 5)}` : ''}<h3>Efeitos ativos</h3><div class="tcg-cond">${arenaConditionStrip(x, true)}${powerBuffs(x).map(b => `<span class="tcg-effect">${esc(b.kind)} ${sign(number(b.amount))}${b.remaining == null ? '' : ' · ' + b.remaining + 't'}</span>`).join('')}${sk.filter(s => passiveIsOn(x, s)).map(s => `<span class="tcg-effect" data-info="${esc(s.name)}">${esc(s.name)}</span>`).join('')}</div></div>`;
@@ -184,7 +185,7 @@ arenaDialog.addEventListener('click', e => {
         arenaConsumablesOpen(a, i);
     else if (action === 'weapon') {
         const p = arenaPlayer(x);
-        if (p && switchPrepared(p, i)) {
+        if (p && switchPrepared(p, b.dataset.index === 'offhand' ? 'offhand' : i)) {
             arenaLog(a, `${p.name} equipou ${activeWeapon(p).name}.`);
             arenaSave();
         }
@@ -609,3 +610,69 @@ document.addEventListener('close', () => {
 arenaDialog.addEventListener('close', fxReset);
 // Bibliotecas compartilháveis — modelos independentes das fichas.
 
+
+// v1.1.12 — Consumíveis no verso da carta podem ser arrastados ao retrato
+// de um aliado (miniaturas da Arena). A animação de cura é emitida por powerHeal.
+let tcgConsumableDrag=null,tcgConsumableSuppress=0;
+function tcgConsumableDropTarget(x,y,source,cons){
+    const el=document.elementFromPoint(x,y)?.closest('.tcg-mini-art,.tcg-hero-art');
+    if(!el)return null;
+    const panel=el.closest('[data-combatant]');
+    const a=arenaState();
+    const target=panel?a?.participants?.find(t=>t.id===panel.dataset.combatant):
+        el.matches('.tcg-hero-art')?a?.participants?.find(t=>t.id===tcgSelected):null;
+    if(!target||!source||target.side!==source.side)return null;
+    const type=cons?.type;
+    if(!['Restaurar PV','Restaurar PM'].includes(type))return null;
+    const d=arenaData(target),key=type==='Restaurar PV'?'hp':'mp';
+    return d[key]<(key==='hp'?d.maxHP:d.maxMP)?{element:el,target}:null;
+}
+function tcgClearConsumableDrag(){
+    const d=tcgConsumableDrag;
+    if(!d)return;
+    d.ghost?.remove();
+    arenaDialog.querySelectorAll('.tcg-consume-target').forEach(e=>e.classList.remove('tcg-consume-target'));
+    tcgConsumableDrag=null;
+}
+arenaDialog.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!e.isPrimary||tcgConsumableDrag)return;
+    const b=e.target.closest('.tcg-icon[data-tcg="consume"]');
+    const a=arenaState(),source=a&&arenaCurrent(a),p=source?.kind==='player'&&arenaPlayer(source);
+    if(!b||!p||!conditionCanAct(a,source)||powerRun||$('diceDialog').open)return;
+    const v=arenaConsumableItems(p)[Number(b.dataset.index)];
+    if(!v||!['Restaurar PV','Restaurar PM'].includes(usableConsumableEffect(v.item)?.type))return;
+    tcgConsumableDrag={id:e.pointerId,x:e.clientX,y:e.clientY,a,source,slot:v.i,itemId:v.item.id,
+        cons:usableConsumableEffect(v.item),begun:false,ghost:null};
+},true);
+window.addEventListener('pointermove',e=>{
+    const d=tcgConsumableDrag;
+    if(!d||d.id!==e.pointerId)return;
+    if(!d.begun){
+        if(Math.hypot(d.x-e.clientX,d.y-e.clientY)<7)return;
+        d.begun=true;
+        const item=bag(arenaPlayer(d.source))[d.slot];
+        d.ghost=document.createElement('div');d.ghost.className='tcg-consumable-ghost';
+        d.ghost.innerHTML=imageMarkup(item);document.body.append(d.ghost);
+        tcgConsumableSuppress=Date.now()+750;
+    }
+    e.preventDefault();
+    d.ghost.style.left=e.clientX+'px';d.ghost.style.top=e.clientY+'px';
+    arenaDialog.querySelectorAll('.tcg-consume-target').forEach(el=>el.classList.remove('tcg-consume-target'));
+    tcgConsumableDropTarget(e.clientX,e.clientY,d.source,d.cons)?.element.classList.add('tcg-consume-target');
+},{passive:false});
+window.addEventListener('pointerup',e=>{
+    const d=tcgConsumableDrag;
+    if(!d||d.id!==e.pointerId)return;
+    const target=d.begun?tcgConsumableDropTarget(e.clientX,e.clientY,d.source,d.cons):null;
+    if(d.begun)tcgConsumableSuppress=Date.now()+500;
+    tcgClearConsumableDrag();
+    if(target&&arenaState()===d.a&&arenaCurrent(d.a)===d.source){
+        void arenaConsume(d.a,d.source,target.target,d.slot,d.itemId);
+    }
+});
+window.addEventListener('pointercancel',e=>{if(tcgConsumableDrag?.id===e.pointerId)tcgClearConsumableDrag();});
+arenaDialog.addEventListener('click',e=>{
+    if(Date.now()<tcgConsumableSuppress&&e.target.closest('[data-tcg="consume"]')){
+        e.preventDefault();e.stopImmediatePropagation();
+    }
+},true);

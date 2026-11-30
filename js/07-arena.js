@@ -175,7 +175,7 @@ function arenaAdd(a, players, beasts) {
     for (const { p, side } of players)
         if (!a.participants.some(x => x.playerId === p.marketId))
             list.push(arenaInitiative({
-                id: itemId(), kind: 'player', playerId: p.marketId, name: p.name, side, conditions: cloneItem(p.restState?.conditions || []), cooldowns: { ...p.restState?.cooldowns }, cooldownUnits: { ...p.restState?.cooldownUnits }
+                id: itemId(), kind: 'player', playerId: p.marketId, name: p.name, side, conditions: cloneItem(p.restState?.conditions || []), cooldowns: { ...p.restState?.cooldowns }, cooldownUnits: { ...p.restState?.cooldownUnits },powerBuffs:cloneItem(p.restState?.potionBuffs||[])
             }));
     for (const { b, count, side } of beasts) {
         for (let i = 0; i < count; i++) {
@@ -842,7 +842,7 @@ function arenaAttackFinishDamage(r) {
         arenaLog(r.a, `${d.name} foi derrotado por ${arenaData(r.x).name}.`);
         if (r.x.kind === 'player' && r.x.side !== r.t.side) {
             const p = arenaPlayer(r.x);
-            p.kills = killCount(p) + 1;
+            recordArenaDefeat(p,r.t);
             playResourceSound('kill');
         }
     }
@@ -1311,7 +1311,7 @@ function effectCredit(a, source, target, before, after) {
     if (source?.kind === 'player' && source.side !== target.side) {
         const p = arenaPlayer(source);
         if (p) {
-            p.kills = killCount(p) + 1;
+            recordArenaDefeat(p,target);
             playResourceSound('kill');
         }
     }
@@ -1446,10 +1446,10 @@ function powerWeaponOpen(a) {
     const x = arenaCurrent(a), p = x?.kind === 'player' ? arenaPlayer(x) : null;
     if (!p || !conditionCanAct(a, x))
         return;
-    powerDialog.innerHTML = `<h2>Trocar arma — ${esc(p.name)}</h2><p>Ativa: ${esc(activeWeapon(p)?.name || 'Nenhuma')}</p><div class="power-tiles">${reserves(p).map((w, i) => `<button data-weapon-choice="${i}">${imageMarkup(w)}<span>${esc(w.name)}</span></button>`).join('')}</div><button data-weapon-close>Fechar</button>`;
+    powerDialog.innerHTML = `<h2>Trocar arma — ${esc(p.name)}</h2><p>Ativa: ${esc(activeWeapon(p)?.name || 'Nenhuma')}</p><div class="power-tiles">${offhandWeapon(p) ? `<button data-weapon-choice="offhand">${imageMarkup(offhandWeapon(p))}<span>${esc(offhandWeapon(p).name)} · Mão auxiliar</span></button>` : ''}${reserves(p).map((w, i) => `<button data-weapon-choice="${i}">${imageMarkup(w)}<span>${esc(w.name)}</span></button>`).join('')}</div><button data-weapon-close>Fechar</button>`;
     powerDialog.querySelector('[data-weapon-close]').onclick = () => powerDialog.close();
     powerDialog.querySelectorAll('[data-weapon-choice]').forEach(b => b.onclick = () => {
-        if (arenaState() === a && arenaCurrent(a) === x && switchPrepared(p, +b.dataset.weaponChoice)) {
+        if (arenaState() === a && arenaCurrent(a) === x && switchPrepared(p, b.dataset.weaponChoice === 'offhand' ? 'offhand' : +b.dataset.weaponChoice)) {
             arenaLog(a, `${p.name} equipou ${activeWeapon(p).name}.`);
             powerDialog.close();
             arenaSave();
@@ -1865,8 +1865,14 @@ function powerExpire(a, x) {
 }
 
 function powerStartTurn(x) {
-    for (const b of powerBuffs(x))
+    const a=arenaState();
+    for (const b of powerBuffs(x)) {
+        // Regeneração cura no início de cada turno próprio, nunca a cada rodada
+        // ou a cada renderização. A duração diminui no fim do turno.
+        if(a&&b.potionRegen&&b.remaining>0&&arenaAlive(x))
+            powerHeal(a,x,b.regenResource==='PM'?'mp':'hp',Math.max(0,number(b.amount)));
         b.tick = true;
+    }
 }
 
 // v0.8.2: habilidades contínuas, reações por evento e consumíveis na Arena.
@@ -2207,12 +2213,15 @@ document.addEventListener('close', autoPromptLater, true);
 // ==============================================================================
 // ARENA — consumíveis e desfecho da batalha
 // ==============================================================================
+function arenaConsumableItems(p){
+    return bag(p).map((item,i)=>({item,i})).filter(v=>usableConsumableItem(v.item));
+}
 function arenaConsumablesOpen(a, preselected = null) {
     const x = arenaCurrent(a), p = x?.kind === 'player' ? arenaPlayer(x) : null;
     if (!p || !conditionCanAct(a, x) || powerRun)
         return;
     arenaPreviewHide();
-    const items = bag(p).map((item, i) => ({ item, i })).filter(v => v.item?.category === 'Consumíveis' && v.item.quantity > 0);
+    const items = arenaConsumableItems(p);
     if (!items.length)
         return toast('Nenhum consumível na mochila.');
     let selected = items[preselected ?? 0] || items[0];
@@ -2221,7 +2230,7 @@ function arenaConsumablesOpen(a, preselected = null) {
     if (preselected !== null)
         f.querySelector('.power-tiles').hidden = true;
     function draw() {
-        const c = selected.item.consumption || {}, type = c.type || 'Narrativo';
+        const c = usableConsumableEffect(selected.item)||{}, type = c.type || 'Narrativo';
         f.querySelectorAll('[data-consumable]').forEach((b, i) => b.classList.toggle('selected', items[i] === selected));
         $('consumableFields').innerHTML = `<h3>${esc(selected.item.name)}</h3><p>${esc(itemDetails(selected.item))}</p><label>Quem recebe?<select name="target">${a.participants.filter(t => t.side === x.side && (arenaAlive(t) || type === 'Restaurar PV')).map(t => `<option value="${esc(t.id)}" ${t === x ? 'selected' : ''}>${esc(arenaData(t).name)} · PV ${arenaData(t).hp}/${arenaData(t).maxHP} · PM ${arenaData(t).mp}/${arenaData(t).maxMP}</option>`).join('')}</select></label><div id="arenaCleanseChoices"></div>`;
         function drawCleanse() {
@@ -2251,8 +2260,8 @@ function arenaConsumablesOpen(a, preselected = null) {
         const t = a.participants.find(t => t.id === f.elements.target.value);
         if (!t || t.side !== x.side || arenaState() !== a || arenaCurrent(a) !== x || !conditionCanAct(a, x))
             return;
-        if (['Remover condições', 'Remover condição'].includes(selected.item.consumption?.type) &&
-            !consumableCureTargets(selected.item, t.conditions).length) {
+        if (['Remover condições', 'Remover condição'].includes(usableConsumableEffect(selected.item)?.type) &&
+            !consumableCureTargets(selected.item, t.conditions).length && !(selected.item.consumption?.extraEffects||[]).length) {
             $('consumableError').textContent = 'O alvo não possui condições que essa poção possa curar.';
             return;
         }
@@ -2267,14 +2276,19 @@ async function arenaConsume(a, x, t, index, id) {
     const p = arenaPlayer(x), item = bag(p)[index];
     if (!item || item.id !== id || !item.quantity || powerRun || $('diceDialog').open || !conditionCanAct(a, x) || t.side !== x.side)
         return;
-    const cons = item.consumption || {}, type = cons.type || 'Narrativo';
+    const cons = usableConsumableEffect(item)||{}, type = cons.type || 'Narrativo';
     if (!arenaAlive(t) && type !== 'Restaurar PV')
         return;
     const restore = type === 'Restaurar PV' || type === 'Restaurar PM';
+    // Consumíveis de recuperação não são gastos caso o alvo esteja completo.
+    if(restore){
+        const d=arenaData(t),key=type==='Restaurar PV'?'hp':'mp';
+        if(d[key]>= (key==='hp'?d.maxHP:d.maxMP))return toast('O personagem já está com '+(key==='hp'?'PV':'PM')+' completos.');
+    }
     const dice = restore ? powerDiceArray(cons.amount) : [];
     const rollRequired = restore && dice.length > 0;
     const curedKinds = consumableCureTargets(item, t.conditions);
-    if (['Remover condições', 'Remover condição'].includes(type) && !curedKinds.length)
+    if (['Remover condições', 'Remover condição'].includes(type) && !curedKinds.length && !(cons.extraEffects||[]).length)
         return toast('O alvo não possui condições que essa poção possa curar.');
     if (rollRequired) {
         openRoll();
@@ -2316,6 +2330,27 @@ async function arenaConsume(a, x, t, index, id) {
             powerPutBuff(a, x, t, item, 'consumível', { durationMode: clockUnit(cons.durationUnit), duration: Math.max(1, number(cons.duration)) }, { bonusKind: cons.bonusKind, amount: number(cons.bonusAmount) });
         else if (type === 'Narrativo')
             arenaLog(a, `${item.description || 'Efeito narrativo a critério do mestre'}.`);
+        // Uma poção combina seu efeito principal com os efeitos extras de
+        // raridade, sem mudar os efeitos das poções tradicionais.
+        for(const e of (Array.isArray(cons.extraEffects)?cons.extraEffects:[])){
+            const duration=Math.max(1,Math.min(5,Math.floor(number(e.duration)||1)));
+            const amount=Math.max(0,Math.min(10,Math.floor(number(e.amount)||0)));
+            if(e.kind==='regen'&&['PV','PM'].includes(e.resource)&&amount){
+                t.powerBuffs ??=[];
+                t.powerBuffs=t.powerBuffs.filter(b=>!(b.potionRegen&&b.regenResource===e.resource));
+                t.powerBuffs.push({key:'potion:regen:'+e.resource,source:x.id,power:'potion:regeneration',kind:'Regeneração de '+e.resource,
+                    amount,regenResource:e.resource,remaining:duration,durationUnit:'Turnos próprios',roundApplied:number(a.round),tick:false,potionRegen:true});
+                arenaLog(a,`${arenaData(t).name}: regeneração de ${amount} ${e.resource} por ${duration} turno(s) — ${item.name}.`);
+            }else if(e.kind==='buff'&&BONUS_KINDS.includes(e.bonusKind)&&amount){
+                powerPutBuff(a,x,t,item,'consumível',{durationMode:'Turnos próprios',duration},{bonusKind:e.bonusKind,amount});
+                const applied=powerBuffs(t).find(b=>b.power===powerKey('consumível',item)&&b.kind===e.bonusKind);
+                if(applied)applied.potionBonus=true;
+            }else if(e.kind==='cleanse'){
+                const extras=consumableCureTargets({consumption:{type:'Remover condições',conditionCount:e.count||1}},t.conditions);
+                for(const kind of extras)conditionRemove(a,t,kind,'removido por '+item.name);
+                if(extras.length)playResourceSound('cleanse');
+            }
+        }
         if (rollRequired)
             arenaAttackSummary(`${item.name} — consumido.`);
         persist();
@@ -2443,7 +2478,8 @@ function restSaveEncounter(a) {
             v.tick = false;
             v.roundApplied = 0;
         }
-        p.restState = { conditions, cooldowns: { ...x.cooldowns }, cooldownUnits: { ...x.cooldownUnits } };
+        p.restState = { conditions, cooldowns: { ...x.cooldowns }, cooldownUnits: { ...x.cooldownUnits },
+            potionBuffs:cloneItem(powerBuffs(x).filter(b=>(b.potionBonus||b.potionRegen)&&(!Number.isFinite(b.remaining)||b.remaining>0)).map(b=>({...b,tick:false,roundApplied:0}))) };
     }
 }
 

@@ -235,7 +235,7 @@ function beastRead() {
 
 function beastForm() {
     const x = beastDraft;
-    beastDialog.innerHTML = `<form id="beastForm"><h2>${bestiary().some(b => b.id === x.id) ? 'Editar' : 'Cadastrar'} criatura</h2><div class="beast-heading"><img id="beastPreview" src="${beastImage(x)}" alt="Retrato"><div>${field('Nome', 'name', x.name, 'text', 'required maxlength="120"')}<button type="button" data-beast-art>Escolher retrato</button><label>Foto personalizada<input id="beastUpload" type="file" accept="image/*"></label></div></div><div class="beast-fields">${[['Nível', 'level', 1], ['PV máximo', 'hp', 1], ['PM máximo', 'mp', 0], ['CA', 'ca', 0], ['Iniciativa (bônus)', 'initiative', null], ['Deslocamento (m)', 'movement', 0]].map(([l, k, m]) => field(l, k, x[k], 'number', `required step="1" ${m === null ? '' : 'min="' + m + '"'}`)).join('')}</div><div class="beast-balance-tools"><button type="button" data-beast-balance>Balancear para este nível</button><small>Recalcula PV, PM, CA, atributos, ataques, magias e habilidades (dano, cura, defesa e custos) somente nesta cópia. Confira os valores antes de salvar.</small></div><h3>Atributos</h3><div class="beast-fields">${names.map((n, i) => field(n, 'a' + i, x.attrs[i], 'number', 'required min="1" step="1"')).join('')}</div><label>Descrição<textarea name="description" rows="2">${esc(x.description)}</textarea></label>${`<section class="beast-section"><div class="beast-top"><h3>Equipamentos e consumíveis (${(x.equipment || []).length})</h3><button type="button" data-beast-equipment-add>+ Adicionar modelo</button></div>${(x.equipment || []).map((a,i) => `<div class="beast-entry"><span>${esc(a.name)} · ${esc(a.category)}</span><button type="button" data-beast-equipment-remove="${i}">Remover</button></div>`).join('') || '<small>Nenhum cadastrado.</small>'}</section>`}${[['Ataques', 'attacks', 'attack'], ['Habilidades', 'learnedSkills', 'skill'], ['Magias', 'learnedSpells', 'spell']].map(([label, key, kind]) => `<section class="beast-section"><div class="beast-top"><h3>${label} (${x[key].length})</h3><button type="button" data-beast-add="${kind}">+ Adicionar</button></div>${x[key].map((a, i) => `<div class="beast-entry ${kind !== 'attack' ? 'beast-power-entry' : ''}" ${kind !== 'attack' ? `data-beast-preview-kind="${kind}" data-index="${i}"` : ''}><span>${esc(a.name)}${kind === 'attack' ? ` · ${sign(a.hitBonus)} acerto · ${esc(diceText(a.dice))} dano` : ''}</span><button type="button" data-beast-action="${kind}" data-index="${i}">Editar</button><button type="button" data-beast-remove="${kind}" data-index="${i}">Remover</button></div>`).join('') || '<small>Nenhum cadastrado.</small>'}</section>`).join('')}<p id="beastError" role="alert"></p><div class="beast-bottom"><button type="submit">Salvar criatura</button>${bestiary().some(b => b.id === x.id) ? '<button type="button" data-beast-duplicate>Duplicar</button><button type="button" data-beast-delete>Excluir</button>' : ''}<button type="button" data-beast-back>Cancelar</button></div></form>`;
+    beastDialog.innerHTML = `<form id="beastForm"><h2>${bestiary().some(b => b.id === x.id) ? 'Editar' : 'Cadastrar'} criatura</h2><div class="beast-heading"><img id="beastPreview" src="${beastImage(x)}" alt="Retrato"><div>${field('Nome', 'name', x.name, 'text', 'required maxlength="120"')}<button type="button" data-beast-art>Usar arte já existente</button><label>Enviar imagem<input id="beastUpload" type="file" accept="image/*"></label></div></div><div class="beast-fields">${[['Nível', 'level', 1], ['PV máximo', 'hp', 1], ['PM máximo', 'mp', 0], ['CA', 'ca', 0], ['Iniciativa (bônus)', 'initiative', null], ['Deslocamento (m)', 'movement', 0]].map(([l, k, m]) => field(l, k, x[k], 'number', `required step="1" ${m === null ? '' : 'min="' + m + '"'}`)).join('')}</div><div class="beast-balance-tools"><button type="button" data-beast-balance>Balancear para este nível</button><small>Recalcula PV, PM, CA, atributos, ataques, magias e habilidades (dano, cura, defesa e custos) somente nesta cópia. Confira os valores antes de salvar.</small></div><h3>Atributos</h3><div class="beast-fields">${names.map((n, i) => field(n, 'a' + i, x.attrs[i], 'number', 'required min="1" step="1"')).join('')}</div><label>Descrição<textarea name="description" rows="2">${esc(x.description)}</textarea></label>${`<section class="beast-section"><div class="beast-top"><h3>Equipamentos e consumíveis (${(x.equipment || []).length})</h3><button type="button" data-beast-equipment-add>+ Adicionar modelo</button></div>${(x.equipment || []).map((a,i) => `<div class="beast-entry"><span>${esc(a.name)} · ${esc(a.category)}</span><button type="button" data-beast-equipment-remove="${i}">Remover</button></div>`).join('') || '<small>Nenhum cadastrado.</small>'}</section>`}${[['Ataques', 'attacks', 'attack'], ['Habilidades', 'learnedSkills', 'skill'], ['Magias', 'learnedSpells', 'spell']].map(([label, key, kind]) => `<section class="beast-section"><div class="beast-top"><h3>${label} (${x[key].length})</h3><button type="button" data-beast-add="${kind}">+ Adicionar</button></div>${x[key].map((a, i) => `<div class="beast-entry ${kind !== 'attack' ? 'beast-power-entry' : ''}" ${kind !== 'attack' ? `data-beast-preview-kind="${kind}" data-index="${i}"` : ''}><span>${esc(a.name)}${kind === 'attack' ? ` · ${sign(a.hitBonus)} acerto · ${esc(diceText(a.dice))} dano` : ''}</span><button type="button" data-beast-action="${kind}" data-index="${i}">Editar</button><button type="button" data-beast-remove="${kind}" data-index="${i}">Remover</button></div>`).join('') || '<small>Nenhum cadastrado.</small>'}</section>`).join('')}<p id="beastError" role="alert"></p><div class="beast-bottom"><button type="submit">Salvar criatura</button>${bestiary().some(b => b.id === x.id) ? '<button type="button" data-beast-duplicate>Duplicar</button><button type="button" data-beast-delete>Excluir</button>' : ''}<button type="button" data-beast-back>Cancelar</button></div></form>`;
 }
 
 
@@ -425,20 +425,15 @@ beastDialog.addEventListener('click', async (e) => {
         return;
     }
     if (has('beastArt')) {
-        beastRead();
-        beastDialog.innerHTML = `<h2>Escolher retrato da criatura</h2><div class="beast-grid">${Object.entries(BEAST_ART).map(([n, img]) => `<button class="beast-tile" data-beast-art-choice="${esc(n)}"><img src="${img}" alt="">${esc(n)}</button>`).join('')}</div><button data-beast-art-back>Voltar</button>`;
-        return;
-    }
-    if (d.beastArtChoice) {
-        beastDraft.art = d.beastArtChoice;
-        beastDraft.image = '';
-        if (!beastDraft.name)
-            beastDraft.name = d.beastArtChoice;
-        beastForm();
-        return;
-    }
-    if (has('beastArtBack')) {
-        beastForm();
+        openExistingArtPicker('Escolher arte da criatura', Object.entries(BEAST_ART).map(([name,src])=>({name,src})), name => {
+            if (!$('beastForm')) return;
+            beastDraft.art = name;
+            beastDraft.image = '';
+            const preview = $('beastPreview');
+            if (preview) preview.src = beastImage(beastDraft);
+            const nameField = $('beastForm').elements.name;
+            if (!nameField.value.trim()) nameField.value = name;
+        });
         return;
     }
     if (has('beastEquipmentAdd')) {

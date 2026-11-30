@@ -2,7 +2,7 @@
 // BIBLIOTECAS DE CONTEÚDO
 // ==============================================================================
 const LIB_INFO = {
-    bestiary: ['Bestiário', 'Bestiario.json'], equipment: ['Equipamentos', 'Equipamentos.json'], skills: ['Habilidades', 'Habilidades.json'], spells: ['Magias', 'Magias.json'], market: ['Mercado', 'Mercado.json']
+    chests: ['Baús', 'Baus.json'], bestiary: ['Bestiário', 'Bestiario.json'], equipment: ['Equipamentos', 'Equipamentos.json'], skills: ['Habilidades', 'Habilidades.json'], spells: ['Magias', 'Magias.json'], market: ['Mercado', 'Mercado.json']
 };
 let libKind = 'bestiary', libQuery = '', libSource = false, libItemEditing = false, libItemId = null;
 const libDialog = restDialogMake('contentLibraryDialog');
@@ -320,7 +320,7 @@ function libDescription(k, x) {
 // os pertences das fichas nem os estoques dos mercadores.
 function libSources(k) {
     if (k === 'market') return [{x: {name:'Região comercial padrão',merchants:market().npcs.filter(fixedMerchant)}, origin:'Modelo padrão (cópia independente)'}];
-    const originals = k === 'equipment' ? BAG_BASIC_MODELS
+    const originals = k === 'equipment' ? BAG_BASIC_MODELS.filter(x=>!isHiddenLegendaryTreasure(x))
         : k === 'skills' ? SKILL_LIBRARY
         : k === 'spells' ? SPELL_LIBRARY : beastStandardModels();
     return originals.map(x => ({ x, origin: 'Modelo padrão' }));
@@ -411,7 +411,7 @@ function libRows() {
     host.className = 'lib-content-grid';
     libShownSources = libSource ? libSources(k) : [];
     const rows = libSource ? libShownSources.map((v, i) => ({ ...v, index: i })) : libList(k).map(x => ({ x }));
-    host.innerHTML = rows.filter(({ x, origin }) => (x.name + ' ' + (origin || '') + ' ' + (x.category || '') + (k === 'market' ? ' ' + x.merchants.map(n => n.name).join(' ') : '')).toLocaleLowerCase('pt-BR').includes(query))
+    host.innerHTML = rows.filter(({x})=>k!=='equipment'||!isHiddenLegendaryTreasure(x)).filter(({ x, origin }) => (x.name + ' ' + (origin || '') + ' ' + (x.category || '') + (k === 'market' ? ' ' + x.merchants.map(n => n.name).join(' ') : '')).toLocaleLowerCase('pt-BR').includes(query))
       .map(({x, origin, index}) => libTile(k, x, origin, index)).join('') || `<p class="empty-note">${libSource ? 'Nenhum modelo padrão disponível.' : 'Nenhum conteúdo encontrado.'}</p>`;
 }
 
@@ -426,6 +426,7 @@ function libraryOpen(k = libKind) {
 
 function libDraw() {
     const k = libKind;
+    if (k === 'chests') return chestLibraryDraw();
     libDialog.dataset.category = k;
     libDialog.innerHTML = `<div class="lib-page-head"><div><h2>Bestiário e bibliotecas</h2><p class="lib-help">Gerencie criaturas, equipamentos, habilidades, magias e regiões comerciais em um único lugar.</p></div><button type="button" data-lib-close aria-label="Fechar biblioteca">✕ Fechar</button></div>
     <nav class="lib-tabs" aria-label="Categorias da biblioteca">${Object.entries(LIB_INFO).map(([id, v]) => `<button type="button" data-lib-tab="${id}" aria-pressed="${k === id}" class="${k === id ? 'selected' : ''}">${v[0]} <small>${libList(id).length}</small></button>`).join('')}</nav>

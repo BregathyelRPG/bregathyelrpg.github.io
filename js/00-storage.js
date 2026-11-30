@@ -127,7 +127,7 @@ function createBregathyelStore(legacyKey) {
 }
 
 // Somente caminhos gerados na distribuição oficial podem ser tratados como arte fixa.
-const BREG_ASSET_RE = /^assets\/images\/[a-f0-9]{24}\.(?:png|webp|jpe?g|svg)$/;
+const BREG_ASSET_RE = /^assets\/images\/(?:[a-f0-9]{24}\.(?:png|webp|jpe?g|svg)|v108_saco_(?:pequeno|medio|grande)_inteiro\.png)$/;
 function isBundledAsset(src) { return typeof src === 'string' && BREG_ASSET_RE.test(src); }
 const bregAssetCache = new Map();
 async function embedBundledAssets(jsonString) {

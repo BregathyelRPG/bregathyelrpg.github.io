@@ -5,6 +5,13 @@ const merchantTypes = ['Ferreiro', 'Alquimista', 'Armeiro', 'Mercador arcano', '
 const merchantPortraits = { "Ferreiro": "assets/images/82619d40a6ae69dd44f0bacb.webp", "Alquimista": "assets/images/4e4d81e935de45532316fb87.webp", "Mercador arcano": "assets/images/f8f24ea90d3f8f437d65f687.webp", "Comerciante geral": "assets/images/54314e24b4aa531ff53439b2.webp" };
 const moneyNames = ['Ouro', 'Prata', 'Bronze'];
 merchantPortraits.Armeiro = bregMerchantArt['Filippa Uffberth'];
+// Retratos já existentes do Mercado com caminhos exportáveis e seguros.
+const MERCHANT_EXISTING_ARTS = Object.freeze({
+    'Massamune': 'assets/images/decd5004f950bc0cb4549973.webp',
+    'Hyn Paracelso': 'assets/images/a7e03f003e2dfaad41df6573.webp',
+    'Filippa Uffberth': 'assets/images/a8558709c964125ab3e69b3d.webp',
+    'Elson Vespúcio': 'assets/images/76d067cb6dd748697f020169.webp'
+});
 function marketInit() {
     state.market ||= { npcs: [], listings: [], history: [], incidents: [] };
     const m = state.market;
@@ -508,7 +515,7 @@ function marketSeedDefaults() {
         if (Store.ready && !Store.blocked) Store.save();
     }
     if (m.defaultStockV0910) return;
-    const models = [...BAG_BASIC_MODELS, ...libList('equipment')];
+    const models = [...BAG_BASIC_MODELS, ...libList('equipment')].filter(x=>!isHiddenLegendaryTreasure(x));
     let seeded = 0;
     for (const n of m.npcs) {
         if (!fixedMerchant(n)) continue;
@@ -622,7 +629,7 @@ function cancelListing(id) {
 function merchantForm(n = null) {
     if (fixedMerchant(n)) return marketMoneyEdit(n.id);
     const t = n?.type || merchantTypes[0];
-    mkOpen(`<h2>${n ? 'Editar' : 'Novo'} comerciante</h2><form id="marketMerchant" data-id="${n?.id || ''}">${selectField('Região', 'region', market().regions, n?.region || marketRegion)}${selectField('Aparência padrão', 'type', merchantTypes, t)}${field('Nome', 'name', n?.name || t, 'text', 'required maxlength="120"')}<label>Retrato personalizado<input type="file" accept="image/*" name="photo"></label><img class="market-face" id="marketPortrait" src="${safeArt(n?.photo) || merchantPortraits[t]}"><button type="button" data-mk="reset-photo">Usar retrato padrão</button>${moneyFields('cash', coinsOf(n || {}))}${guardFields(n)}<button type="submit">Salvar comerciante</button>${n && !fixedMerchant(n) ? `<button type="button" class="market-danger" data-mk="npc-delete" data-id="${esc(n.id)}">Excluir comerciante</button>` : ''}</form>${mkBack}`);
+    mkOpen(`<h2>${n ? 'Editar' : 'Novo'} comerciante</h2><form id="marketMerchant" data-id="${n?.id || ''}">${selectField('Região', 'region', market().regions, n?.region || marketRegion)}${selectField('Aparência padrão', 'type', merchantTypes, t)}${field('Nome', 'name', n?.name || t, 'text', 'required maxlength="120"')}<div class="market-art-select"><img class="market-face" id="marketPortrait" src="${safeArt(n?.photo) || merchantPortraits[t]}" alt="Retrato do comerciante"><div class="market-art-actions"><label>Enviar imagem<input type="file" accept="image/*" name="photo"></label><button type="button" data-mk="choose-photo">Usar arte já existente</button><button type="button" data-mk="reset-photo">Usar retrato padrão</button></div></div></div>${moneyFields('cash', coinsOf(n || {}))}${guardFields(n)}<button type="submit">Salvar comerciante</button>${n && !fixedMerchant(n) ? `<button type="button" class="market-danger" data-mk="npc-delete" data-id="${esc(n.id)}">Excluir comerciante</button>` : ''}</form>${mkBack}`);
     marketDialog.dataset.photo = n?.photo || '';
 }
 
@@ -1049,6 +1056,17 @@ function marketAction(b) {
         return merchantForm(n);
     if (a === 'npc-open')
         return merchantOpen(id);
+    if (a === 'choose-photo') {
+        const portraits = Object.entries({...merchantPortraits,...MERCHANT_EXISTING_ARTS})
+            .filter(([,src]) => safeArt(src))
+            .map(([name,src]) => ({name,src,value:src}));
+        openExistingArtPicker('Escolher retrato do comerciante', portraits, src => {
+            if (!$('marketMerchant')) return;
+            marketDialog.dataset.photo = src;
+            $('marketPortrait').src = src;
+        });
+        return;
+    }
     if (a === 'reset-photo') {
         marketDialog.dataset.photo = '';
         $('marketPortrait').src = merchantPortraits[$('marketMerchant').elements.type.value];
@@ -1161,6 +1179,29 @@ function killCount(p) {
     return Number.isSafeInteger(n) && n >= 0 ? n : 0;
 }
 
+// Registros por personagem. Os totais antigos permanecem, sem atribuir
+// retroativamente nome ou nível a abates não identificados.
+function killHistoryOf(p){
+    if(!Array.isArray(p.killHistory))p.killHistory=[];
+    return p.killHistory;
+}
+function recordArenaDefeat(p,target){
+    if(!p||!target)return;
+    const opponent=arenaData(target);
+    const name=String(opponent?.name||'Inimigo').trim().slice(0,120)||'Inimigo';
+    const level=Math.max(1,Math.trunc(Number(opponent?.level)||1));
+    const list=killHistoryOf(p),entry=list.find(r=>r.name===name&&r.level===level);
+    if(entry)entry.count=Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Number(entry.count)||0)+1);
+    else list.push({name,level,count:1});
+    p.kills=killCount(p)+1;
+}
+function killHistoryMarkup(p){
+    const rows=killHistoryOf(p).filter(r=>r&&typeof r.name==='string'&&Number.isSafeInteger(r.level)&&r.level>0&&Number.isSafeInteger(r.count)&&r.count>0)
+      .sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'pt-BR')||a.level-b.level);
+    const known=rows.reduce((n,r)=>n+r.count,0);
+    const legacy=Math.max(0,killCount(p)-known);
+    return `<section class="kill-history" aria-label="Histórico de inimigos derrotados"><h3>Histórico da Arena</h3>${rows.length?`<div class="kill-history-list">${rows.map(r=>`<div class="kill-history-row"><span><strong>${esc(r.name)}</strong><small>Nível ${r.level}</small></span><b>${r.count} ${r.count===1?'derrotado':'derrotados'}</b></div>`).join('')}</div>`:'<p>As próximas derrotas na Arena aparecerão aqui com nome e nível.</p>'}${legacy?`<small>${legacy} abate(s) do contador sem nome/nível registrados (anteriores ou ajustes manuais).</small>`:''}</section>`;
+}
 function manageKills() {
     const p = c();
     if (!state.characters.includes(p))
@@ -1169,13 +1210,15 @@ function manageKills() {
     if (dlg.open)
         return;
     const src = $('killsControl').querySelector('img').src;
-    dlg.innerHTML = `<form id="killForm"><h2>Inimigos derrotados</h2><img class="kill-preview" src="${src}" alt=""><small>Total de abates</small><strong class="kill-current" aria-live="polite">${killCount(p)}</strong><label>Quantidade<input name="amount" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" value="1" required></label><div class="kill-controls"><button type="button" data-kill-change="1">+ Adicionar</button><button type="button" data-kill-change="-1">− Retirar</button></div><small id="killFeedback" aria-live="polite"></small><button type="button" id="killClose">Fechar</button></form>`;
+    dlg.innerHTML = `<form id="killForm"><h2>Inimigos derrotados</h2><img class="kill-preview" src="${src}" alt=""><small>Total de abates</small><strong class="kill-current" aria-live="polite">${killCount(p)}</strong>${killHistoryMarkup(p)}<label>Quantidade<input name="amount" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" value="1" required></label><div class="kill-controls"><button type="button" data-kill-change="1">+ Adicionar</button><button type="button" data-kill-change="-1">− Retirar</button></div><small id="killFeedback" aria-live="polite"></small><button type="button" id="killClose">Fechar</button></form>`;
     const f = $('killForm'), input = f.elements.amount, notify = $('killFeedback');
     const refresh = () => {
         const v = Number(input.value), n = killCount(p), valid = input.value !== '' && Number.isSafeInteger(v) && v > 0;
         f.querySelector('[data-kill-change="1"]').disabled = !valid || !Number.isSafeInteger(n + v);
         f.querySelector('[data-kill-change="-1"]').disabled = !valid || v > n;
         f.querySelector('.kill-current').textContent = n;
+        const history=f.querySelector('.kill-history');
+        if(history)history.outerHTML=killHistoryMarkup(p);
     };
     input.oninput = refresh;
     f.onsubmit = e => e.preventDefault();

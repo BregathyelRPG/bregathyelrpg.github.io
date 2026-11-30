@@ -147,6 +147,8 @@ function validateCampaign(doc) {
         if (!p || typeof p.name !== 'string' || !id(p.marketId) || ids.has(p.marketId) || !Array.isArray(p.attrs) || p.attrs.length !== 6 || !p.attrs.every(Number.isSafeInteger) || !validNum(p.hp) || !validNum(p.mp) || !validNum(p.level) || p.level < 1 || !validNum(p.xp) || !validMoney(p.coins) || !validNum(p.kills) || !Number.isFinite(p.movement))
             bad('ficha de personagem.');
         ids.add(p.marketId);
+        if(p.killHistory!==undefined&&(!Array.isArray(p.killHistory)||p.killHistory.length>20000||p.killHistory.some(r=>!r||typeof r.name!=='string'||!r.name.trim()||r.name.length>120||!Number.isSafeInteger(r.level)||r.level<1||!Number.isSafeInteger(r.count)||r.count<1)))
+            bad('histórico de inimigos derrotados.');
         for (const [k, max] of [['bagSlots', 40], ['equipmentSlots', 9], ['preparedWeapons', 40], ['learnedSkills', 10000], ['learnedSpells', 10000]])
             if (p[k] !== undefined && (!Array.isArray(p[k]) || p[k].length > max))
                 bad('lista ' + k + '.');
