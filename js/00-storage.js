@@ -2,6 +2,27 @@
 // O JSON permanece idêntico ao da 0.9.0; imagens da campanha continuam
 // no estado exportável, enquanto o estado é salvo inteiro no IndexedDB.
 'use strict';
+const AUTOSAVE_INTERVAL_MS = 5 * 60 * 1000;
+
+function showLastCampaignSave(savedAt) {
+    const indicator = document.getElementById('lastCampaignSave');
+    if (!indicator || !Number.isFinite(savedAt) || savedAt <= 0) return;
+    const date = new Date(savedAt);
+    if (Number.isNaN(date.getTime())) return;
+    indicator.dateTime = date.toISOString();
+    indicator.title = date.toLocaleString('pt-BR');
+    indicator.textContent = 'Último save: ' + date.toLocaleTimeString('pt-BR', {
+        hour: '2-digit', minute: '2-digit'
+    });
+    indicator.hidden = false;
+}
+
+function readCampaignSaveTimestamp(loaded) {
+    if (!loaded) return loaded;
+    showLastCampaignSave(loaded.localSavedAt);
+    delete loaded.localSavedAt;
+    return loaded;
+}
 function createBregathyelStore(legacyKey) {
     const store = {
         key: legacyKey, blocked: false, backend: 'pending', db: null,
@@ -32,13 +53,13 @@ function createBregathyelStore(legacyKey) {
                     } catch (err) { throw Error('O banco existente contém dados inválidos. A versão antiga foi preservada.'); }
                     this.blocked = false;
                     this.ready = true;
-                    return parsed;
+                    return readCampaignSaveTimestamp(parsed);
                 }
                 if (fallback && !this.blocked) {
                     await this.writeDB(legacyRaw); // só considerar migrado após confirmação
                 }
                 this.ready = true;
-                return fallback;
+                return readCampaignSaveTimestamp(fallback);
             } catch (err) {
                 if (this.db) {
                     this.db.close(); this.db = null;
@@ -48,7 +69,7 @@ function createBregathyelStore(legacyKey) {
                 // O navegador pode não fornecer IndexedDB (privacidade, file:// etc).
                 this.backend = 'localStorage';
                 this.ready = true;
-                return fallback;
+                return readCampaignSaveTimestamp(fallback);
             }
         },
         openDatabase() {
@@ -83,28 +104,51 @@ function createBregathyelStore(legacyKey) {
                 tx.onabort = () => reject(tx.error || Error('Gravação interrompida'));
             });
         },
+        startAutosave() {
+            window.setInterval(async () => {
+                if (!this.ready || this.blocked || this.writing) return;
+                try {
+                    await this.save();
+                } catch (err) {
+                    if (this.lastError !== err) this.reportSaveError(err);
+                }
+            }, AUTOSAVE_INTERVAL_MS);
+        },
+        reportSaveError(err) {
+            this.lastError = err;
+            const status = document.getElementById('storageStatus');
+            if (status) { status.hidden = false; status.textContent = 'Erro ao salvar — exporte um backup'; }
+            if (typeof toast === 'function') toast('Falha ao salvar no dispositivo. Exporte um backup antes de fechar a página.');
+        },
+        confirmSave(savedAt) {
+            if (this.lastError) {
+                const status = document.getElementById('storageStatus');
+                if (status) status.hidden = true;
+            }
+            this.lastError = null;
+            showLastCampaignSave(savedAt);
+        },
         save() {
             if (this.blocked || !this.ready) throw Error('Dados protegidos ou ainda não carregados.');
-            const snapshot = packState(state);
+            const savedAt = Date.now();
+            const snapshot = packState({ ...state, localSavedAt: savedAt });
             if (this.backend === 'localStorage') {
                 localStorage.setItem(this.key, snapshot);
+                this.confirmSave(savedAt);
                 return Promise.resolve();
             }
-            this.pending = snapshot; // coalescer alterações feitas durante a mesma gravação
+            this.pending = { snapshot, savedAt }; // coalescer alterações feitas durante a mesma gravação
             if (!this.writing) {
                 this.writing = Promise.resolve().then(async () => {
                     while (this.pending !== null) {
-                        const raw = this.pending;
+                        const pending = this.pending;
                         this.pending = null;
-                        await this.writeDB(raw);
+                        await this.writeDB(pending.snapshot);
+                        this.confirmSave(pending.savedAt);
                     }
-                    this.lastError = null;
                 }).catch(err => {
-                    this.lastError = err;
                     this.pending = null;
-                    const status = document.getElementById('storageStatus');
-                    if (status) { status.hidden = false; status.textContent = 'Erro ao salvar — exporte um backup'; }
-                    if (typeof toast === 'function') toast('Falha ao salvar no dispositivo. Exporte um backup antes de fechar a página.');
+                    this.reportSaveError(err);
                     throw err;
                 }).finally(() => {
                     this.writing = null;

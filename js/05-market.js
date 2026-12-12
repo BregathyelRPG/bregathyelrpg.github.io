@@ -26,7 +26,7 @@ function marketInit() {
         for (const [name,type] of defaults) {
             if (!m.npcs.some(x => x.name === name))
                 m.npcs.push({id:itemId(),name,type,region:'Padrão',photo:'',
-                    stock:Array(9).fill(null), prices:{},coins:[1000,0,0],guards:[],guardRefs:[]});
+                    stock:Array(9).fill(null), prices:{},coins:MARKET_START_CASH[name].slice(),guards:[],guardRefs:[]});
         }
         m.defaultsV098 = true;
         if (Store.ready && !Store.blocked) Store.save();
@@ -445,6 +445,20 @@ function marketSeedGuardsV0946(m) {
 function marketSeedDefaults() {
     const m = market();
     marketSeedGuardsV0946(m);
+    // v1.1.17: recupera o saldo inicial dos quatro comerciantes padrão
+    // quando todos foram gravados novamente com o valor genérico de 1000 ouros.
+    // Migração independente do marcador de estoque antigo; não toca em saldos
+    // personalizados nem em comerciantes cadastrados pelo mestre.
+    if (!m.balancedMerchantCashV1117) {
+        const defaults = FIXED_MERCHANTS.map(name => m.npcs.find(n => n.name === name && (n.region || 'Padrão') === 'Padrão'));
+        if (defaults.every(Boolean)) {
+            if (defaults.every(n => coinTotal(coinsOf(n)) === 10000000n)) {
+                for (const n of defaults) n.coins = MARKET_START_CASH[n.name].slice();
+            }
+            m.balancedMerchantCashV1117 = true;
+            if (Store.ready && !Store.blocked) Store.save();
+        }
+    }
     // v0.9.45: atualiza somente os quatro mercadores originais, uma única vez.
     // Não altera mercadores criados/copiados, anúncios, mochilas ou transações.
     if (!m.defaultEightGoodsV0945) {

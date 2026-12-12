@@ -264,6 +264,7 @@ async function bootBregathyel() {
             catch (e) { toast('Não foi possível salvar a atualização dos equipamentos antigos.'); }
         }
         render();
+        Store.startAutosave();
     } catch (err) {
         if (indicator) { indicator.hidden = false; indicator.textContent = 'Falha na abertura do banco local'; }
         toast('Não foi possível abrir os dados da campanha. Abra Backup completo para recuperar os dados originais.');
