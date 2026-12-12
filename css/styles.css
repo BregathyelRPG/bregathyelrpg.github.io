@@ -57,6 +57,11 @@ header img {
   max-width: 40%;
   object-fit: contain;
 }
+#lastCampaignSave {
+  color: #dbc9a5;
+  font: 11px system-ui, sans-serif;
+  white-space: nowrap;
+}
 nav {
   margin-left: auto;
   display: flex;
