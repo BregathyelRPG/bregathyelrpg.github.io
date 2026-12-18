@@ -1,3 +1,4 @@
+
 // Bregathyel 1.0.9 — Baús, sacos independentes e recompensas variadas.
 'use strict';
 const TREASURE_ASSETS = Object.freeze({"abraco_da_floresta": "assets/images/9557af5c66ed4943a85c857e.png", "bau_1": "assets/images/01d70f241902da866f0c8777.png", "bau_2": "assets/images/f0d4fcd87f506c4636afba6b.png", "bau_3": "assets/images/5797f3f4f605e547eefd5c79.png", "bau_4": "assets/images/652c1e6e182e0b8c38a8e925.png", "bau_5": "assets/images/9dc4941962b02c3c27ec8625.png", "bau_6": "assets/images/bea0adcaad8f23d14a851dc9.png", "bau_7": "assets/images/9d45854fab7ea27ca8986b29.png", "bau_8": "assets/images/fcf52dc574edbc1d6945b3e5.png", "bau_9": "assets/images/39b9c684b995fea8ab5324e8.png", "cajado_do_eclipse": "assets/images/1dbc423cd1eaa6029a5147a0.png", "coracao_da_tempestade": "assets/images/5e7d4ac46596739423778d22.png", "furia_dos_ancestrais": "assets/images/8d526bf30636637f67b7d974.png", "juramento_eterno": "assets/images/dff5c1f8df1ff58e66debceb.png", "luz_da_redencao": "assets/images/9c2da38b8b39a008427fccc2.png", "matadora_de_dragoes": "assets/images/6273acc606b75d7624c37488.png", "olho_do_infinito": "assets/images/19d9568b46d3bfc5fba1cf31.png", "pacto_do_abismo": "assets/images/76fa0519754ee16a7e5b0689.png", "punhos_do_trovao": "assets/images/3dc8ea3f1bf094151b27295c.png", "saco_grande": "assets/images/v108_saco_grande_inteiro.png", "saco_medio": "assets/images/v108_saco_medio_inteiro.png", "saco_pequeno": "assets/images/v108_saco_pequeno_inteiro.png", "ultima_cancao": "assets/images/c646a74d426f5fd1c1501e10.png", "ultimo_sussurro": "assets/images/9d3a75723af3c07ef0cc77ae.png"});
@@ -178,7 +179,19 @@ function chestPendingList(){return Array.isArray(state.pendingCaravanChests)?sta
 // Os modelos padrão são consultados sem copiá-los para Equipamentos.
 function chestEquipmentCatalog(){
  const entries=[...BAG_BASIC_MODELS.map(x=>({key:'basic:'+x.id,item:x,origin:'Padrão'})),...libList('equipment').map(x=>({key:'custom:'+x.id,item:x,origin:'Criado'}))];
- return entries.filter(x=>chestEligibleEquipment(x.item)).sort((a,b)=>a.item.name.localeCompare(b.item.name,'pt-BR'));
+ return entries.filter(x=>chestEligibleEquipment(x.item)&&!forgeRule(x.item)).sort((a,b)=>a.item.name.localeCompare(b.item.name,'pt-BR')).concat(chestMaterials89());
+}
+function chestMaterials89(){
+ const entries=[],seen=new Set();
+ for(const [origin,list] of [['Criado',forgeModels()],['Padrão',forgeStandard86()],['Equipamento',libList('equipment').filter(forgeRule)]]){
+   for(const item of list){
+     if(!forgeRule(item)||!tiers86.includes(item.rarity))continue;
+     const key=modelNameKey(item.name)+'|'+item.rarity;
+     if(seen.has(key))continue;
+     seen.add(key);entries.push({key:'forge:'+origin+':'+item.id,item,origin:'Forja · '+origin});
+   }
+ }
+ return entries;
 }
 // A ficha recebe um saco físico; abrir o saco depois credita as moedas à carteira.
 function chestSackEquipment(source){
@@ -219,13 +232,39 @@ function chestEligibleEquipment(x){
  if(!x||!CATEGORIES.includes(x.category)||isHiddenLegendaryTreasure(x)||isDecorativeQuiverV0935(x))return false;
  const n=String(x.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
  return !( (['Consumíveis','Utilidades'].includes(x.category)&&/\b(pao|carne|racao|alimento|comida|queijo|bife|fruta|maca|peixe|sopa|bolo)\b/.test(n))
-    || x.category==='Consumíveis'&&x.consumption?.type==='Narrativo');
+    );
 }
 
-function chestLootSources(){
+// A edição manual também aceita objetos de história. O sorteio exige uso mecânico.
+function chestRandomSource(x,rarity){
+ if(forgeRule(x)){
+   if(!tiers86.includes(rarity)||x.rarity!==rarity)return false;
+   const f=x.forgeRule;
+   return gemRule815(f)||f.service==='smith'||(f.service==='armor'&&!!f.kind&&Number(f.value)>0)||
+      (f.service==='magic'&&f.spell?.type==='Ofensiva'&&f.spell.base?.effects?.some(e=>e.kind==='Dano independente'));
+ }
+ if(!chestEligibleEquipment(x)||x.rarity==='Lendário'||!RARITIES.includes(x.rarity))return false;
+ const magic=['Raro','Épico','Lendário'].includes(rarity);
+ switch(x.category){
+   case 'Utilidades':return false;
+   case 'Consumíveis': {
+     const c=x.consumption;
+     if(c?.type==='Bônus temporário')return !!c.bonusKind && Number(c.bonusAmount)>0;
+     if(c?.type==='Aplicar condição')return !!c.condition;
+     return ['Restaurar PV','Restaurar PM','Remover condição','Remover condições'].includes(c?.type);
+   }
+   case 'Armas':return x.basicAttack!==false || !!x.spellEnabled;
+   case 'Acessórios':return magic || (x.bonuses||[]).some(b=>b.kind && Number(b.value)>0);
+   case 'Armaduras':case 'Escudos':return magic || Number(x.ca)>0;
+   default:return false;
+ }
+}
+function chestLootSources(rarity){
  const custom=libList('equipment');
  const basic=BAG_BASIC_MODELS;
- return [...basic,...custom].filter(x=>chestEligibleEquipment(x) && x.rarity!=='Lendário');
+ const pool=[...basic,...custom].filter(x=>!forgeRule(x)&&chestRandomSource(x,rarity));
+ if(tiers86.includes(rarity))pool.push(...chestMaterials89().map(entry=>entry.item).filter(x=>chestRandomSource(x,rarity)));
+ return pool;
 }
 const chestReservedLegendKeys=new Set();
 function chestForbidLegendKeys(excluding){
@@ -237,6 +276,7 @@ function chestForbidLegendKeys(excluding){
  for(const chest of [...chestList(),...chestPendingList(),...wagonChests])if(chest.id!==excluding?.id)for(const drop of chest.contents||[])if(drop.item?.legendaryKey)taken.add(drop.item.legendaryKey);
  for(const slot of stored)if(slot.kind==='item'&&slot.item?.legendaryKey)taken.add(slot.item.legendaryKey);
  for(const p of state.characters||[]){for(const list of [p.bagSlots||[],p.equipmentSlots||[],p.preparedWeapons||[]])for(const item of list)if(item?.legendaryKey)taken.add(item.legendaryKey);}
+ for(const org of state.realm?.orgs||[])for(const lot of org.warehouse39?.slots||[])if(lot?.item.legendaryKey)taken.add(lot.item.legendaryKey);
  for(const listing of state.market?.listings||[])if(listing.item?.legendaryKey)taken.add(listing.item.legendaryKey);
  for(const seller of state.market?.npcs||[])for(const item of seller.stock||[])if(item?.legendaryKey)taken.add(item.legendaryKey);
  return taken;
@@ -279,7 +319,7 @@ function chestCreateEnhanced(source,rarity,existingNames=[]){
      x.name=chestDistinctName(()=>source.name+' '+chestPick(CHEST_NAME_TITLES),existingNames);
    }
  }else if(x.category==='Acessórios'){
-   x.bonuses=[];x.effects=[];
+   x.effects=[];
    if(magic){
      const attribute=chestPick(['Constituição','Inteligência','Sabedoria','Força','Destreza','Carisma']);
      x.bonuses=[{kind:attribute,value:rarity==='Lendário'?2:rarity==='Épico'?2:1}];
@@ -305,19 +345,17 @@ function chestCreateEnhanced(source,rarity,existingNames=[]){
    }
    const extraText=x.consumption.extraEffects.map(chestPotionEffectText).filter(Boolean);
    if(extraText.length)x.description=(x.description||'')+' Efeitos adicionais: '+extraText.join('; ')+'.';
- }else if(magic){
-   // Utilidades não possuem motor de bônus de combate; sua raridade serve ao
-   // conteúdo do baú, nome exclusivo e utilização narrativa pelo mestre.
-   x.name=chestDistinctName(()=>source.name+' '+chestPick(CHEST_NAME_TITLES),existingNames);
-   if(rarity==='Lendário')x.description=(x.description||'')+' Artefato utilitário lendário; sua função narrativa é definida pelo mestre.';
+
  }
- x.description=(x.description||'')+' Recompensa '+rarity.toLowerCase()+' gerada aleatoriamente.';
+
  return x;
 }
 function chestRollItem(rarity,existingNames=[]){
- const candidates=chestLootSources().filter(x=>RARITIES.indexOf(x.rarity)<=RARITIES.indexOf(rarity));
+ const candidates=chestLootSources(rarity).filter(x=>RARITIES.indexOf(x.rarity)<=RARITIES.indexOf(rarity));
  if(!candidates.length)throw Error('Não há equipamentos na biblioteca ou modelos padrão disponíveis.');
- const x=chestPick(candidates);
+ const fresh=candidates.filter(x=>!forgeRule(x)||!existingNames.includes(x.name));
+ const x=chestPick(fresh.length?fresh:candidates);
+ if(forgeRule(x))return {id:itemId(),type:'item',item:{...libTemplate('equipment',x),id:itemId()}};
  const item=chestCreateEnhanced(x,rarity,existingNames);
  if(existingNames.includes(item.name)){const base=item.name;item.name=chestDistinctName(()=>base+' '+chestPick(CHEST_PLAIN_TITLES),existingNames);}
  return {id:itemId(),type:'item',item};
@@ -325,7 +363,7 @@ function chestRollItem(rarity,existingNames=[]){
 // Todas as gerações de baús lendários, padrão ou personalizados, têm
 // a mesma chance de conceder UMA das 12 armas únicas ainda disponíveis.
 // A chance é sorteada uma única vez por baú, independentemente da capacidade.
-const CHEST_UNIQUE_CHANCE=0.03;
+const CHEST_UNIQUE_CHANCE=0.05;
 function chestRandomize(chest){
  const standard=chestPresetRules(chest);
  const guarantees=standard?standard.guarantee:chest.guarantee;
@@ -360,27 +398,27 @@ function chestRandomize(chest){
 function chestArt(chest){return safeArt(chest.image)||CHEST_PRESETS[(chest.sourcePreset||1)-1]?.image||CHEST_PRESETS[0].image;}
 function chestDropArt(drop){return drop.type==='sack'?CHEST_SIZE_ART[drop.size]:itemArt(drop.item);}
 function chestDropUnique(drop){return drop?.type==='item'&&isHiddenLegendaryTreasure(drop.item);}
-function chestDropName(drop){return drop.type==='sack'?drop.name+(drop.coins?' · '+drop.coins.map((n,i)=>n+' '+['ouro','prata','bronze'][i]).join(', '):''):drop.item?.name||'Item';}
+function chestDropName(drop){return drop.type==='sack'?drop.name+(drop.coins?' · '+drop.coins.map((n,i)=>n+' '+['ouro','prata','bronze'][i]).join(', '):''):itemName813(drop.item)||'Item';}
 function chestDropMarkup(drop,index){return `<div class="chest-drop ${chestDropUnique(drop)?'chest-unique-drop':''}" data-drop-index="${index}"><img src="${esc(chestDropArt(drop))}" alt=""><div><strong>${esc(chestDropName(drop))}</strong><small>${esc(drop.type==='sack'?'Moedas · 1 espaço':drop.item.category+' · '+drop.item.rarity+' · 1 espaço')}</small></div><button type="button" data-chest-remove="${index}" aria-label="Remover recompensa">✕</button></div>`;}
 let chestDraft=null, chestEditingId=null, chestView='chests', chestRulesCustomized=false;
 let sackEditingId=null;
 const sackDialog=restDialogMake('coinSackEditorDialog');
 const chestDialog=restDialogMake('chestEditorDialog');
-function chestTabBar(){return `<nav class="lib-tabs" aria-label="Categorias da biblioteca">${Object.entries(LIB_INFO).map(([k,v])=>`<button type="button" data-lib-tab="${k}" aria-pressed="${libKind===k}" class="${libKind===k?'selected':''}">${v[0]} <small>${libList(k).length}</small></button>`).join('')}</nav>`;}
+function chestTabBar(){return `<nav class="lib-tabs" aria-label="Categorias da biblioteca">${Object.entries(LIB_INFO).sort((a,b)=>a[1][0].localeCompare(b[1][0],'pt-BR')).map(([k,v])=>`<button type="button" data-lib-tab="${k}" aria-pressed="${libKind===k}" class="${libKind===k?'selected':''}">${v[0]} <small>${libList(k).length}</small></button>`).join('')}</nav>`;}
 function chestSubnav(){return `<div class="chest-subnav"><button type="button" data-chest-view="chests" class="${chestView==='chests'?'selected':''}">Baús</button><button type="button" data-chest-view="sacks" class="${chestView==='sacks'?'selected':''}">Sacos de moedas (${chestSackList().length})</button><button type="button" data-chest-view="pending" class="${chestView==='pending'?'selected':''}">Para a carroça (${chestPendingList().length})</button></div>`;}
 function chestLibraryDraw(){
   const presets=libSource,search=libQuery.toLocaleLowerCase('pt-BR'),entries=presets?CHEST_PRESETS:chestList();
   if(chestView==='sacks'){
     const sacks=chestSackList().filter(x=>x.name.toLocaleLowerCase('pt-BR').includes(search));
-    libDialog.innerHTML=`<div class="lib-page-head"><div><h2>Bestiário e bibliotecas</h2><p class="lib-help">Sacos com ouro, prata e bronze definidos pelo mestre.</p></div><button type="button" data-lib-close>✕ Fechar</button></div>${chestTabBar()}${chestSubnav()}<div class="lib-toolbar"><button type="button" class="lib-primary" data-sack-new>+ Criar saco de moedas</button><button type="button" data-chest-return>← Voltar aos baús</button></div><input id="chestSearch" type="search" placeholder="Pesquisar sacos" value="${esc(libQuery)}"><p id="chestMessage" role="status"></p><div class="lib-content-grid">${sacks.map(x=>`<button type="button" class="lib-content-tile" data-sack-open="${esc(x.id)}"><span class="lib-content-art"><img src="${esc(CHEST_SIZE_ART[x.size])}" alt=""></span><span class="lib-content-name">${esc(x.name)}</span><span class="lib-origin">${esc(x.size)} · ${esc(moneyText(x.coins))}</span></button>`).join('')||'<p class="empty-note">Nenhum saco criado.</p>'}</div>`;
+    libDialog.innerHTML=`<div class="lib-page-head"><div><h2>Bibliotecas</h2></div><button type="button" data-lib-close>✕ Fechar</button></div>${chestTabBar()}${chestSubnav()}<div class="lib-toolbar"><button type="button" class="lib-primary" data-sack-new>+ Criar saco de moedas</button><button type="button" data-chest-return>← Voltar aos baús</button></div><input id="chestSearch" type="search" placeholder="Pesquisar sacos" value="${esc(libQuery)}"><p id="chestMessage" role="status"></p><div class="lib-content-grid">${sacks.map(x=>`<button type="button" class="lib-content-tile" data-sack-open="${esc(x.id)}"><span class="lib-content-art"><img src="${esc(CHEST_SIZE_ART[x.size])}" alt=""></span><span class="lib-content-name">${esc(x.name)}</span><span class="lib-origin">${esc(x.size)} · ${esc(moneyText(x.coins))}</span></button>`).join('')||'<p class="empty-note">Nenhum saco criado.</p>'}</div>`;
     return;
   }
   if(chestView==='pending'){
     const waiting=chestPendingList();
-    libDialog.innerHTML=`<div class="lib-page-head"><div><h2>Baús recebidos em batalhas</h2><p class="lib-help">Baús aguardando decisão do mestre. Nada é entregue automaticamente, mesmo quando há espaço na carroça.</p></div><button type="button" data-lib-close>✕ Fechar</button></div>${chestTabBar()}${chestSubnav()}<div class="lib-toolbar"><button type="button" data-chest-return>← Voltar aos baús</button></div><p id="chestMessage" role="status"></p><div class="lib-content-grid">${waiting.map(x=>`<div class="lib-content-tile chest-pending-tile"><span class="lib-content-art"><img src="${esc(chestArt(x))}" alt=""></span><span class="lib-content-name">${esc(x.name)}</span><span class="lib-origin">${esc(x.rarity)} · ${x.contents?.length||0} recompensa(s)</span><div class="chest-pending-actions"><button type="button" class="lib-primary" data-chest-pending-deliver="${esc(x.id)}">Entregar</button><button type="button" class="lib-editor-danger" data-chest-pending-delete="${esc(x.id)}">Excluir</button></div></div>`).join('')||'<p class="empty-note">Nenhum baú aguardando decisão do mestre.</p>'}</div>`;
+    libDialog.innerHTML=`<div class="lib-page-head"><div><h2>Baús recebidos em batalhas</h2><p class="lib-help">A entrega é manual, mesmo com espaço na carroça.</p></div><button type="button" data-lib-close>✕ Fechar</button></div>${chestTabBar()}${chestSubnav()}<div class="lib-toolbar"><button type="button" data-chest-return>← Voltar aos baús</button></div><p id="chestMessage" role="status"></p><div class="lib-content-grid">${waiting.map(x=>`<div class="lib-content-tile chest-pending-tile"><span class="lib-content-art"><img src="${esc(chestArt(x))}" alt=""></span><span class="lib-content-name">${esc(x.name)}</span><span class="lib-origin">${esc(x.rarity)} · ${x.contents?.length||0} recompensa(s)</span><div class="chest-pending-actions"><button type="button" class="lib-primary" data-chest-pending-deliver="${esc(x.id)}">${travelAllowed(4)?'Entregar':'Abrir'}</button><button type="button" class="lib-editor-danger" data-chest-pending-delete="${esc(x.id)}">Excluir</button></div></div>`).join('')||'<p class="empty-note">Nenhum baú aguardando decisão do mestre.</p>'}</div>`;
     return;
   }
-  libDialog.innerHTML=`<div class="lib-page-head"><div><h2>Bestiário e bibliotecas</h2><p class="lib-help">Crie baús, monte recompensas e escolha o momento de distribuí-las.</p></div><button type="button" data-lib-close>✕ Fechar</button></div>
+  libDialog.innerHTML=`<div class="lib-page-head"><div><h2>Bibliotecas</h2></div><button type="button" data-lib-close>✕ Fechar</button></div>
     ${chestTabBar()}${chestSubnav()}<div class="lib-toolbar"><button type="button" class="lib-primary" data-chest-new>+ Cadastrar baú</button><button type="button" data-chest-presets>${presets?'← Voltar à biblioteca':'Copiar modelos padrão'}</button><div class="lib-toolbar-files"><button type="button" data-chest-import>⇧ Importar JSON</button><button type="button" data-chest-export>⇩ Exportar JSON</button></div><input id="chestJsonFile" type="file" accept=".json,application/json" hidden></div>
     <input id="chestSearch" type="search" placeholder="Pesquisar baús" value="${esc(libQuery)}" aria-label="Pesquisar baús"><p id="chestMessage" role="status"></p>
     <div class="lib-content-grid">${entries.filter(x=>x.name.toLocaleLowerCase('pt-BR').includes(search)).map((x,i)=>`<button type="button" class="lib-content-tile" data-chest-open="${esc(x.id)}"><span class="lib-content-art"><img src="${esc(chestArt(x))}" alt="" loading="lazy"></span><span class="lib-content-name">${esc(x.name)}</span><span class="lib-origin">${esc(x.rarity)} · ${x.capacity} espaço(s)</span></button>`).join('')||'<p class="empty-note">Nenhum baú encontrado.</p>'}</div>`;
@@ -389,6 +427,10 @@ function chestEditorDraw(){
   const d=chestDraft;if(!d)return;
   const current=Array.isArray(d.contents)?d.contents:[];
   const available=chestEquipmentCatalog();
+  const options89=Object.entries({equipment:'Equipamentos e itens',...forgeTypes84}).map(([key,label])=>{
+    const entries=available.filter(x=>(forgeRule(x.item)?.service||'equipment')===key);
+    return entries.length?`<optgroup label="${esc(label)}">${entries.map(x=>`<option value="${esc(x.key)}">${esc(x.item.name)} · ${esc(x.item.rarity)} · ${esc(x.origin.replace('Forja · ',''))}</option>`).join('')}</optgroup>`:'';
+  }).join('');
   const gallery=[...CHEST_PRESETS.map(x=>x.image)];
   const selectedImg=chestArt(d);
   chestDialog.innerHTML=`<div class="chest-editor-head"><h2>${chestEditingId?'Editar baú':'Cadastrar baú'}</h2><button type="button" data-chest-close>✕ Fechar</button></div>
@@ -398,10 +440,10 @@ function chestEditorDraw(){
     <label>Tamanho<select id="chestSize">${options(['Pequeno','Médio','Grande'],d.size)}</select></label>
     <label>Quantidade de espaços<input id="chestCapacity" type="number" min="1" max="30" value="${d.capacity}"></label></div></div>
     ${chestSecurityEditorMarkup(d)}
-    <h3>Escolher uma das nove artes</h3><p class="lib-help">No baú novo, a arte selecionada aplica as regras do modelo correspondente (raridade, espaços e recompensas mínimas). Você pode personalizar esses campos depois. Num baú existente, a troca de arte não altera seus itens.</p><div class="chest-art-grid">${gallery.map((art,i)=>`<button type="button" class="${selectedImg===art?'selected':''}" data-chest-art="${i}" title="${esc(CHEST_PRESETS[i].name)}"><img src="${esc(art)}" alt="${esc(CHEST_PRESETS[i].name)}"></button>`).join('')}</div>
-    <div class="chest-loot-head"><div><h3>Conteúdo (${current.length}/${d.capacity})</h3><small>Sacos de moedas também ocupam espaço. O mestre pode ajustar as recompensas antes de salvar.</small></div><button type="button" data-chest-generate>🎲 Gerar conteúdo aleatório</button></div>
+    <h3>Escolher uma das nove artes</h3><p class="lib-help">Em baús novos, a arte define a raridade, os espaços e as recompensas mínimas. Trocar a arte de um baú salvo preserva os itens.</p><div class="chest-art-grid">${gallery.map((art,i)=>`<button type="button" class="${selectedImg===art?'selected':''}" data-chest-art="${i}" title="${esc(CHEST_PRESETS[i].name)}"><img src="${esc(art)}" alt="${esc(CHEST_PRESETS[i].name)}"></button>`).join('')}</div>
+    <div class="chest-loot-head"><div><h3>Conteúdo (${current.length}/${d.capacity})</h3><small>Cada saco de moedas ocupa um espaço.</small></div><button type="button" data-chest-generate>🎲 Gerar conteúdo aleatório</button></div>
     <div class="chest-loot-items">${current.map(chestDropMarkup).join('')||'<p class="empty-note">Baú vazio. Adicione recompensas ou use a geração aleatória.</p>'}</div>
-    <div class="chest-add-row"><label>Equipamentos padrão e criados<select id="chestEquipmentChoice"><option value="">Selecione o equipamento…</option>${available.map(x=>`<option value="${esc(x.key)}">${esc(x.item.name)} · ${esc(x.origin)} · ${esc(x.item.rarity)}</option>`).join('')}</select></label><button type="button" data-chest-add-item>+ Item</button><label>Saco de moedas<select id="chestSackChoice"><option value="random">Aleatório do tamanho do baú</option>${chestSackList().map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(moneyText(x.coins))}</option>`).join('')}</select></label><button type="button" data-chest-add-sack>+ Saco de moedas</button></div>
+    <div class="chest-add-row"><label>Equipamentos e forja<select id="chestEquipmentChoice"><option value="">Selecione um item…</option>${options89}</select></label><button type="button" data-chest-add-item>+ Item</button><label>Saco de moedas<select id="chestSackChoice"><option value="random">Aleatório do tamanho do baú</option>${chestSackList().map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(moneyText(x.coins))}</option>`).join('')}</select></label><button type="button" data-chest-add-sack>+ Saco de moedas</button></div>
     <p id="chestEditorMsg" role="status"></p><div class="chest-editor-actions"><button type="button" data-chest-cancel>Cancelar</button>${chestEditingId?'<button type="button" class="lib-editor-danger" data-chest-delete>Excluir</button>':''}<button type="button" class="lib-primary" data-chest-save>Salvar baú</button></div>`;
   chestSecurityUpdateControls(chestDialog);
 }
@@ -420,7 +462,7 @@ function chestOpenPreview(chest){
   chestDialog.innerHTML=`<div class="chest-editor-head"><h2>${esc(chest.name)}</h2><button type="button" data-chest-close>✕ Fechar</button></div>
     <div class="chest-preview-summary"><img src="${esc(chestArt(chest))}" alt="Arte do baú"><div><p><strong>Raridade:</strong> ${esc(chest.rarity)}</p><p><strong>Tamanho:</strong> ${esc(chest.size)}</p><p><strong>Espaços:</strong> ${drops.length}/${Number(chest.capacity)||drops.length}</p><p><strong>Segurança:</strong> ${esc(chestSecurityDescription(chest))}</p></div></div>
     <h3>Itens do baú</h3><div class="chest-preview-drops">${drops.map(drop=>`<div class="chest-drop ${chestDropUnique(drop)?'chest-unique-drop':''}"><img src="${esc(chestDropArt(drop))}" alt=""><div><strong>${esc(chestDropName(drop))}</strong><small>${esc(drop.type==='sack'?'Saco de moedas':`${drop.item?.category||'Item'} · ${drop.item?.rarity||'Comum'}`)}</small></div></div>`).join('')||'<p class="empty-note">Este baú está vazio.</p>'}</div>
-    <p id="chestEditorMsg" role="status"></p><div class="chest-editor-actions"><button type="button" data-chest-preview-edit="${esc(chest.id)}">Editar</button><button type="button" class="lib-primary" data-chest-preview-deliver="${esc(chest.id)}" title="Transfere este baú para a carroça e o remove dos baús cadastrados">Entregar</button></div>`;
+    <p id="chestEditorMsg" role="status"></p><div class="chest-editor-actions"><button type="button" data-chest-preview-edit="${esc(chest.id)}">Editar</button><button type="button" class="lib-primary" data-chest-preview-deliver="${esc(chest.id)}" >${travelAllowed(4)?'Entregar':'Abrir sem carroça'}</button></div>`;
   if(!chestDialog.open)chestDialog.showModal();
 }
 function chestOpenEditor(x){
@@ -446,7 +488,7 @@ function chestSave(){
   if(i>=0)next[i]=clean;else next.push(clean);
   state.contentLibraries.chests=next;
   const previousFound=state.legendaryTreasuresFound;
-  try{chestRememberLegendaries([clean]);Store.save();chestDialog.close();libSource=false;libDraw();}
+  try{chestRememberLegendaries([clean]);Store.save();if(document.querySelector('#realm form.close43')){chestDialog.dataset.saved47=clean.id;chestDialog.close();return}chestDialog.close();libSource=false;libDraw();}
   catch(e){state.contentLibraries.chests=prev;state.legendaryTreasuresFound=previousFound;chestMsg('Erro ao salvar. Verifique espaço de armazenamento.');}
 }
 chestDialog.addEventListener('change',e=>{
@@ -487,7 +529,7 @@ chestDialog.addEventListener('click',async e=>{
  }
  if('chestGenerate' in d){chestSyncForm();try{chestRandomize(chestDraft);chestEditorDraw();}catch(err){chestMsg(err.message);}return;}
  if('chestRemove' in d){chestSyncForm();chestDraft.contents.splice(Number(d.chestRemove),1);chestEditorDraw();return;}
- if('chestAddItem' in d){const id=chestDialog.querySelector('#chestEquipmentChoice')?.value;const found=chestEquipmentCatalog().find(x=>x.key===id);if(!found)return chestMsg('Selecione um equipamento padrão ou criado.');chestSyncForm();if(chestDraft.contents.length>=chestDraft.capacity)return chestMsg('O baú está cheio.');const item=libTemplate('equipment',found.item);item.id=itemId();chestDraft.contents.push({id:itemId(),type:'item',item});chestEditorDraw();return;}
+ if('chestAddItem' in d){const id=chestDialog.querySelector('#chestEquipmentChoice')?.value;const found=chestEquipmentCatalog().find(x=>x.key===id);if(!found)return chestMsg('Selecione um item.');chestSyncForm();if(chestDraft.contents.length>=chestDraft.capacity)return chestMsg('O baú está cheio.');const item=libTemplate('equipment',found.item);item.id=itemId();chestDraft.contents.push({id:itemId(),type:'item',item});chestEditorDraw();return;}
  if('chestAddSack' in d){const key=chestDialog.querySelector('#chestSackChoice')?.value;chestSyncForm();if(chestDraft.contents.length>=chestDraft.capacity)return chestMsg('O baú está cheio.');const chosen=chestSackList().find(x=>x.id===key);const sack=chosen?cloneItem(chosen):chestSack(chestDraft.size);sack.id=itemId();sack.image=CHEST_SIZE_ART[sack.size];chestDraft.contents.push(sack);chestEditorDraw();return;}
  if('chestSave' in d){chestSave();return;}
  if('chestDelete' in d){if(await openSiteDialog({title:'Excluir baú?',message:'Excluir este baú e as recompensas guardadas nele?',confirm:true,danger:true})!==true)return;
@@ -583,3 +625,4 @@ libDialog.addEventListener('change',async e=>{
  }catch(err){const n=libDialog.querySelector('#chestMessage');if(n)n.textContent=err.message||'Erro na importação.';}
  e.target.value='';
 });
+

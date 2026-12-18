@@ -1,3 +1,4 @@
+
 // ==============================================================================
 // MERCADO — carteira, anúncios, negociação e comércio
 // ==============================================================================
@@ -315,7 +316,7 @@ function exchangeMarket({ a, b, itemsA = [], itemsB = [], moneyA = [0, 0, 0], mo
 const marketDialog = document.createElement('dialog');
 marketDialog.id = 'marketDialog';
 document.body.append(marketDialog);
-let marketView = 'npcs', marketSearch = '', marketItemContext = null, tradeDraft = null, marketNpc = '', marketPage = 0;
+let marketView = 'npcs', marketItemContext = null, tradeDraft = null, marketNpc = '', marketPage = 0;
 let marketRegion = 'Padrão', marketSpeech = '', marketSpeechOwner = '';
 let marketSpeechTimer = null, marketSpeechVisible = false;
 const marketLastLines = new Map();
@@ -338,6 +339,32 @@ function marketSpeak(n, action = 'entry') {
 }
 
 // Falas no canto superior esquerdo, com leitura possível sobre janelas modais.
+function speechPosition83(area,bag,scene,vw,vh){
+ const side=bag&&scene&&scene.left>=bag.right-8&&bag.width>=230;
+ const right=side?Math.min(vw-12,bag.right-6):Math.min(vw-12,area.right-14);
+ const minX=Math.max(10,area.left+14,side?bag.left+4:0);
+ const width=Math.max(1,Math.min(side?370:320,right-minX));
+ const bottom=Math.max(12,vh-area.bottom+18,side?vh-bag.bottom+6:0);
+ return {left:Math.round(side?right-width:minX),bottom:Math.round(Math.min(bottom,vh*.55)),width:Math.floor(width),tail:side&&scene.bottom>0&&scene.top<vh&&scene.left+50<vw?'right':scene&&!side&&scene.top<vh*.6&&scene.bottom>0?'up':'none'};
+}
+function marketPlaceSpeech(){
+ if(!marketSpeechVisible)return;
+ const root=document.querySelector('#travelWindow .market-layout:not(.cv-layout)');
+ const area=root?travelWindow.getBoundingClientRect():{left:0,right:innerWidth,bottom:innerHeight};
+ const bag=root?.querySelector('.bag')?.getBoundingClientRect();
+ const scene=root?.querySelector('.merchant-scene[data-market-current]')?.getBoundingClientRect();
+ const p=speechPosition83(area,bag,scene,innerWidth,innerHeight);
+ for(const el of document.querySelectorAll('#merchantFloatingSpeech,#marketDialog .merchant-dialog-speech')){
+   el.style.left=p.left+'px';el.style.bottom=p.bottom+'px';el.style.width=p.width+'px';
+   el.dataset.tail=p.tail;
+ }
+}
+function scheduleMarketSpeech(){
+ if(marketSpeechVisible)requestAnimationFrame(marketPlaceSpeech);
+}
+travelWindow.addEventListener('scroll',scheduleMarketSpeech,{passive:true});
+window.addEventListener('resize',scheduleMarketSpeech);
+marketDialog.addEventListener('close',scheduleMarketSpeech);
 function marketShowSpeech(name, line) {
     const host = document.getElementById('merchantFloatingSpeech') || (() => {
         const el = document.createElement('div');
@@ -352,6 +379,7 @@ function marketShowSpeech(name, line) {
     host.innerHTML = html;
     host.hidden = false;
     marketSpeechVisible = true;
+    scheduleMarketSpeech();
     marketSyncModalSpeech();
     clearTimeout(marketSpeechTimer);
     marketSpeechTimer = setTimeout(() => {
@@ -373,6 +401,7 @@ function marketSyncModalSpeech() {
         marketDialog.append(overlay);
     }
     overlay.innerHTML = document.getElementById('merchantFloatingSpeech')?.innerHTML || '';
+    scheduleMarketSpeech();
 }
 function marketLeaveMerchant() {
     if (marketView !== 'npcs') return;
@@ -401,7 +430,7 @@ function mkClose() {
 
 const mkBack = '<button type="button" data-mk="close">Fechar</button>';
 function mkItem(x) {
-    return `<div class="market-item">${imageMarkup(x)}<div><strong style="color:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}">${esc(x.name)}${x.quantity > 1 ? ' ×' + x.quantity : ''}</strong><small>${esc(itemDetails(x))}</small></div></div>`;
+    return `<div class="market-item">${imageMarkup(x)}<div><strong style="color:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}">${esc(itemName813(x))}${x.quantity > 1 ? ' ×' + x.quantity : ''}</strong><small>${inscription813(itemDetails(x),x.forgeSpell?.name)}</small></div></div>`;
 }
 
 
@@ -555,7 +584,7 @@ function marketSeedDefaults() {
 function marketShelfLibrary(id, slot, category='Armas') {
     const tabs = CATEGORIES.map(k=>`<button type="button" data-mk="shelf-category" data-id="${esc(id)}" data-i="${slot}" data-category="${esc(k)}" class="${k===category?'selected':''}">${esc(k)}</button>`).join('');
     const models = bagLibEntries(category).filter(({item}) => !(item.category === 'Utilidades' && item.name === 'Aljava'));
-    mkOpen(`<h2>Biblioteca de itens · Estoque</h2><p>Escolha um modelo existente para expor na banca. O modelo original permanece intacto.</p><div class="baglib-tabs">${tabs}</div><div class="baglib-grid market-shelf-library">${models.map(({item},i)=>`<button type="button" class="baglib-tile" style="--rar:${RAR_COLORS[RARITIES.indexOf(item.rarity)] || RAR_COLORS[0]}" data-mk="shelf-pick" data-id="${esc(id)}" data-i="${slot}" data-category="${esc(category)}" data-model="${i}">${imageMarkup(item)}<span>${esc(item.name)}</span></button>`).join('')}</div>${mkBack}`);
+    mkOpen(`<h2>Biblioteca de itens · Estoque</h2><div class="baglib-tabs">${tabs}</div><div class="baglib-grid market-shelf-library">${models.map(({item},i)=>`<button type="button" class="baglib-tile" style="--rar:${RAR_COLORS[RARITIES.indexOf(item.rarity)] || RAR_COLORS[0]}" data-mk="shelf-pick" data-id="${esc(id)}" data-i="${slot}" data-category="${esc(category)}" data-model="${i}">${imageMarkup(item)}<span>${esc(item.name)}</span></button>`).join('')}</div>${mkBack}`);
 }
 function marketShelfPrice(x) {
     const nm = String(x.name || '').toLowerCase();
@@ -578,7 +607,7 @@ function marketPanel() {
     requestAnimationFrame(marketFitLayout);
     const m = market(), p = c(), key = marketKey(p), has = state.characters.includes(p), cap = Rules.capacity(p), b = bag(p);
     const own = m.listings.filter(x => x.owner === key);
-    const offers = m.listings.filter(x => x.owner !== key && (!marketSearch || (`${x.item.name} ${marketFind(x.owner)?.name || ''}`).toLowerCase().includes(marketSearch.toLowerCase())));
+    const offers = m.listings.filter(x => x.owner !== key);
     const pages = Math.max(1, Math.ceil((marketView === 'mine' ? Math.max(9, ...own.map(x => x.slot + 1)) : offers.length) / 9));
     marketPage = clamp(marketPage, 0, pages - 1);
     if (!m.regions.includes(marketRegion)) marketRegion = 'Padrão';
@@ -586,7 +615,7 @@ function marketPanel() {
     const n = regionNpcs.find(x => x.id === marketNpc) || regionNpcs[0];
     marketNpc = n?.id || '';
     if (marketView === 'npcs' && n && marketSpeechOwner !== n.id) marketSpeak(n,'entry');
-    const tile = (x, attrs, label) => `<button type="button" class="slot ${x ? 'occupied' : ''}" ${attrs} ${x ? `style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" aria-label="${esc(label || x.name)}"` : `aria-label="${esc(label || 'Espaço vazio')}"`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') + `<span class="market-slot-name">${esc(x.name)}</span>` : '<span class="market-empty">+</span>'}</button>`;
+    const tile = (x, attrs, label) => `<button type="button" class="slot ${x ? 'occupied' : ''}" ${attrs} ${x ? `style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" aria-label="${esc(label || itemName813(x))}"` : `aria-label="${esc(label || 'Espaço vazio')}"`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') + `<span class="market-slot-name">${esc(itemName813(x))}</span>` : '<span class="market-empty">+</span>'}</button>`;
     const ownTiles = Array.from({ length: 9 }, (_, i) => {
         const j = i + 9 * marketPage, l = own.find(x => x.slot === j);
         return l ? tile(l.item, `data-mk="listing-open" data-id="${esc(l.id)}" data-market-list="${esc(l.id)}"`, l.item.name) : tile(null, `data-mk="announce" data-market-drop data-list-slot="${j}" ${!has || j >= 9 ? 'disabled' : ''}`, 'Anunciar neste espaço');
@@ -595,19 +624,20 @@ function marketPanel() {
         const l = offers[i + 9 * marketPage];
         return l ? tile(l.item, `data-mk="listing-open" data-id="${esc(l.id)}" data-market-list="${esc(l.id)}"`, l.item.name) : tile(null, 'disabled', 'Sem oferta');
     }).join('');
-    return `<div class="market-layout"><section><h2 class="bag-heading">Mochila <small>${bagCount(p)} / ${cap}</small></h2><div class="bag">${b.map((x, i) => `<button type="button" class="slot bag-slot ${i >= cap ? 'locked' : ''} ${x ? 'occupied' : ''}" data-bag="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" aria-label="${esc(x.name)}"` : `disabled aria-label="${i >= cap ? 'Bloqueado' : 'Vazio'}"`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') : i >= cap ? '<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>' : ''}</button>`).join('')}</div><small class="market-caption">Somente itens da mochila podem ser negociados.</small></section><section>${marketView === 'mine'  ? `<div class="merchant-scene market-community-scene"><img class="merchant-shop-art" src="assets/images/market_announcements_v0949.webp" alt="Feira medieval com comerciantes e aventureiros negociando"><div class="market-grid market-community-stock">${ownTiles}</div></div><small class="market-caption">Clique em um espaço vazio para anunciar um item. Clique no item anunciado para cancelar e devolvê-lo à mochila. ${own.length}/9 anúncios.</small>` : marketView === 'offers' ? `<label>Pesquisar<input id="marketSearch" value="${esc(marketSearch)}" placeholder="Item ou vendedor"></label><div class="merchant-scene market-community-scene"><img class="merchant-shop-art" src="assets/images/market_offers_v0949.webp" alt="Dois aventureiros se cumprimentam enquanto trocam um pacote"><div class="market-grid market-community-stock">${offerTiles}</div></div><small class="market-caption">${offers.length} oferta(s) de outros personagens. Clique para negociar.</small>` : `<div class="merchant-showcase"><div class="merchant-selector"><span class="merchant-strip-title">Região:</span>${m.regions.map(r => `<button type="button" class="${r === marketRegion ? 'selected' : ''}" data-mk="region-select" data-region="${esc(r)}">${esc(r)}</button>`).join('')}<button type="button" data-mk="region-new" title="Nova região" aria-label="Criar região">+</button></div><div class="merchant-selector merchant-npc-tabs"><span class="merchant-strip-title">Comerciante:</span>${regionNpcs.map(x => `<button type="button" class="${x.id === n?.id ? 'selected' : ''}" data-mk="npc-select" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}${marketRegion !== 'Padrão' ? '<button type="button" data-mk="npc-new" title="Novo comerciante" aria-label="Novo comerciante">+</button>' : ''}</div>${n ? `<div class="merchant-scene" data-market-current="${esc(n.id)}"><img class="merchant-shop-art" loading="lazy" src="${safeArt(n.photo) || bregMerchantArt[n.name] || merchantPortraits[n.type] || merchantPortraits.Ferreiro}" alt="${esc('Loja de ' + n.name)}"><button type="button" class="merchant-scene-name" data-mk="npc-money" data-id="${esc(n.id)}" title="Editar moedas e guardas">${esc(n.name)} <small>· ${esc(moneyText(n.coins))}</small></button>${!fixedMerchant(n) ? `<button type="button" class="merchant-edit-corner" data-mk="npc-edit" data-id="${esc(n.id)}" title="Editar comerciante">✎</button>` : ''}<div class="merchant-speech" aria-live="polite">${esc(marketSpeechOwner === n.id ? marketSpeech : '')}</div><div class="market-grid merchant-stock">${Array.from({ length: 8 }, (_, i) => {
+    return `<div class="market-layout"><section><h2 class="bag-heading">Mochila <small>${bagCount(p)} / ${cap}</small></h2><div class="bag">${b.map((x, i) => `<button type="button" class="slot bag-slot ${i >= cap ? 'locked' : ''} ${x ? 'occupied' : ''}" data-bag="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" aria-label="${esc(itemName813(x))}"` : `disabled aria-label="${i >= cap ? 'Bloqueado' : 'Vazio'}"`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') : i >= cap ? '<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>' : ''}</button>`).join('')}</div><small class="market-caption">Somente itens da mochila podem ser negociados.</small></section><section>${marketView === 'mine'  ? `<div class="merchant-scene market-community-scene"><img class="merchant-shop-art" src="assets/images/market_announcements_v0949.webp" alt="Feira medieval com comerciantes e aventureiros negociando"><div class="market-grid market-community-stock">${ownTiles}</div></div><small class="market-caption">Clique em um espaço vazio para anunciar um item. Clique no item anunciado para cancelar e devolvê-lo à mochila. ${own.length}/9 anúncios.</small>` : marketView === 'offers' ? `<div class="merchant-scene market-community-scene"><img class="merchant-shop-art" src="assets/images/market_offers_v0949.webp" alt="Dois aventureiros se cumprimentam enquanto trocam um pacote"><div class="market-grid market-community-stock">${offerTiles}</div></div><small class="market-caption">${offers.length} oferta(s) de outros personagens. Clique para negociar.</small>` : `<div class="merchant-showcase"><div class="merchant-selector"><span class="merchant-strip-title">Região:</span>${m.regions.map(r => `<button type="button" class="${r === marketRegion ? 'selected' : ''}" data-mk="region-select" data-region="${esc(r)}">${esc(r)}</button>`).join('')}<button type="button" data-mk="region-new" title="Nova região" aria-label="Criar região">+</button></div><div class="merchant-selector merchant-npc-tabs"><span class="merchant-strip-title">Comerciante:</span>${regionNpcs.map(x => `<button type="button" class="${x.id === n?.id ? 'selected' : ''}" data-mk="npc-select" data-id="${esc(x.id)}">${esc(itemName813(x))}</button>`).join('')}${marketRegion !== 'Padrão' ? '<button type="button" data-mk="npc-new" title="Novo comerciante" aria-label="Novo comerciante">+</button>' : ''}</div>${n ? `<div class="merchant-scene" data-market-current="${esc(n.id)}"><img class="merchant-shop-art" loading="lazy" src="${safeArt(n.photo) || localArt(bregMerchantArt[n.name]) || merchantPortraits[n.type] || merchantPortraits.Ferreiro}" alt="${esc('Loja de ' + n.name)}"><button type="button" class="merchant-scene-name" data-mk="npc-money" data-id="${esc(n.id)}" title="Editar moedas e guardas">${esc(n.name)} <small>· ${esc(moneyText(n.coins))}</small></button>${forgeButton(n)}${!fixedMerchant(n) ? `<button type="button" class="merchant-edit-corner" data-mk="npc-edit" data-id="${esc(n.id)}" title="Editar comerciante">✎</button>` : ''}<div class="merchant-speech" aria-live="polite">${esc(marketSpeechOwner === n.id ? marketSpeech : '')}</div><div class="market-grid merchant-stock">${Array.from({ length: 8 }, (_, i) => {
         const x = n?.stock[i];
         return tile(x, `data-mk="${x ? 'npc-product' : 'npc-item'}" data-id="${esc(n.id)}" data-i="${i}" ${x ? `data-market-stock="${i}"` : ''}`, x?.name || 'Cadastrar produto');
     }).join('')}</div></div>` : `<div class="merchant-scene-empty">Nenhum comerciante nesta região. Use + para adicionar.</div>`}</div>`}${marketView === 'offers' && pages > 1 ? `<div class="market-offer-pager"><button type="button" data-mk="page-prev" ${marketPage === 0 ? 'disabled' : ''} aria-label="Página anterior" title="Página anterior">‹</button><button type="button" data-mk="page-next" ${marketPage === pages - 1 ? 'disabled' : ''} aria-label="Próxima página" title="Próxima página">›</button></div>` : ''}${m.incidents.some(i => i.status === 'pendente') ? `<button data-act="incidents">Confrontos pendentes (${m.incidents.filter(i => i.status === 'pendente').length})</button>` : ''}</section></div>`;
 }
 
 function announceForm(i = -1, slot = -1) {
+    if(!travelAllowed(3))return toast('Mercado bloqueado pelo mestre.');
     const p = c(), own = market().listings.filter(x => x.owner === marketKey(p));
     if (slot < 0)
         slot = Array.from({ length: 9 }, (_, j) => j).find(j => !own.some(x => x.slot === j)) ?? -1;
     if (slot < 0 || slot >= 9 || own.some(x => x.slot === slot))
         return toast('Os nove espaços de anúncios estão ocupados.');
-    const b = bag(), options = b.map((x, j) => x ? `<option value="${j}" ${i === j ? 'selected' : ''}>${esc(x.name)} ×${x.quantity}</option>` : '').join('');
+    const b = bag(), options = b.map((x, j) => x ? `<option value="${j}" ${i === j ? 'selected' : ''}>${esc(itemName813(x))} ×${x.quantity}</option>` : '').join('');
     if (!options)
         return toast('Nenhum item disponível na mochila.');
     mkOpen(`<h2>Anunciar item · espaço ${slot + 1}</h2><form id="marketAnnounce" data-list-slot="${slot}"><label>Item<select name="slot">${options}</select></label>${field('Quantidade', 'quantity', 1, 'number', 'min="1" step="1" required')}<div class="announce-qty-tools"><button type="button" data-qty-step="-1">−</button><button type="button" data-qty-step="1">+</button><button type="button" data-qty-max>Máx.</button><small id="announceAvailable"></small></div><p class="form-error" id="announceError" role="alert"></p>${selectField('Modalidade', 'mode', ['Venda', 'Permuta', 'Mista', 'Doação'], 'Venda')}${moneyFields('price')}${field('Itens desejados / condições', 'wanted', '')}<p>O item ficará reservado até a negociação ou cancelamento.</p><button type="submit">Anunciar</button></form>${mkBack}`);
@@ -675,7 +705,7 @@ function merchantProduct(id, i) {
 }
 
 function tradeRows(p, prefix, pre = -1) {
-    const cards = marketSlots(p).map((x, i) => x ? `<div class="trade-card"><label class="trade-choice" aria-label="Oferecer ${esc(x.name)}"><input type="checkbox" name="${prefix}pick${i}" ${i === pre ? 'checked' : ''}>${imageMarkup(x)}<span class="trade-count">×${x.quantity}</span><span class="trade-name" style="color:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}">${esc(x.name)}</span></label><label class="trade-qty" ${x.quantity === 1 ? 'style="display:none"' : ''}>Qtd.<input type="number" name="${prefix}q${i}" value="1" min="1" max="${x.quantity}" step="1" required aria-label="Quantidade de ${esc(x.name)}" data-item-id="${esc(x.id)}"></label></div>` : '').join('');
+    const cards = marketSlots(p).map((x, i) => x ? `<div class="trade-card"><label class="trade-choice" aria-label="Oferecer ${esc(itemName813(x))}"><input type="checkbox" name="${prefix}pick${i}" ${i === pre ? 'checked' : ''}>${imageMarkup(x)}<span class="trade-count">×${x.quantity}</span><span class="trade-name" style="color:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}">${esc(itemName813(x))}</span></label><label class="trade-qty" ${x.quantity === 1 ? 'style="display:none"' : ''}>Qtd.<input type="number" name="${prefix}q${i}" value="1" min="1" max="${x.quantity}" step="1" required aria-label="Quantidade de ${esc(itemName813(x))}" data-item-id="${esc(x.id)}"></label></div>` : '').join('');
     return cards ? `<div class="trade-grid">${cards}</div>` : '<div class="trade-empty">Nenhum item disponível</div>';
 }
 
@@ -712,7 +742,7 @@ function tradeForm(key, listing = null, pre = -1, sellSlot = -1) {
     const sale = sellSlot >= 0 && !b.marketId ? bag(p)[sellSlot] : null;
     const price = l?.price || (pre >= 0 ? b.prices?.[b.stock[pre]?.id]?.sell : null) || [0, 0, 0];
     const merchantBuys = sale ? (b.prices?.[sale.id]?.buy || coinSplit(coinTotal(marketShelfPrice(sale)) / 2n)) : [0, 0, 0];
-    mkOpen(`<h2 class="trade-title">${sale ? 'Vender ao mercador' : 'Negociação'}</h2><p class="trade-intro">Selecione os itens e informe as moedas que cada participante oferece. A transferência só ocorre quando ambos aceitam.</p><form id="marketTrade"><div class="market-trade">${tradeSide(p, 'a', price, sellSlot)}${tradeSide(b, 'b', merchantBuys, pre, l)}</div><div class="trade-price-tools"><button type="button" data-mk="roll-price">🎲 Sortear valor</button><small id="tradePriceNote">Valor fixo + dados, ou somente dados.</small></div><div class="trade-footer"><small>Alterações na oferta cancelam os aceites.</small><div><button type="button" data-mk="close">Cancelar</button><button type="submit" disabled>Confirmar negociação</button></div></div></form>`);
+    mkOpen(`<h2 class="trade-title">${sale ? 'Vender ao mercador' : 'Negociação'}</h2><p class="trade-intro">A troca só acontece quando ambos aceitam.</p><form id="marketTrade"><div class="market-trade">${tradeSide(p, 'a', price, sellSlot)}${tradeSide(b, 'b', merchantBuys, pre, l)}</div><div class="trade-price-tools"><button type="button" data-mk="roll-price">🎲 Sortear valor</button><small id="tradePriceNote">Valor fixo + dados, ou somente dados.</small></div><div class="trade-footer"><small>Alterações na oferta cancelam os aceites.</small><div><button type="button" data-mk="close">Cancelar</button><button type="submit" disabled>Confirmar negociação</button></div></div></form>`);
     updateTradeView($('marketTrade'));
 }
 
@@ -896,7 +926,7 @@ marketDialog.addEventListener('submit', e => {
             openSiteDialog({ title: 'Pechincha', message: `Dados ${roll} ${sign(mod)} = ${roll + mod}. O mestre decide o novo preço.` }).then(() => {
                 const npc = market().npcs.find(x => x.id === merchantId);
                 if (!npc) return;
-                mkOpen(`<h2>Resposta de ${esc(npc.name)}</h2><p>O mestre decide se a pechincha foi aceita. Isso não altera valores automaticamente.</p><div class="market-tools"><button data-mk="haggle-result-yes" data-id="${esc(npc.id)}">Aceita</button><button data-mk="haggle-result-no" data-id="${esc(npc.id)}">Recusada</button></div>${mkBack}`);
+                mkOpen(`<h2>Resposta de ${esc(npc.name)}</h2><p>O preço deve ser ajustado manualmente.</p><div class="market-tools"><button data-mk="haggle-result-yes" data-id="${esc(npc.id)}">Aceita</button><button data-mk="haggle-result-no" data-id="${esc(npc.id)}">Recusada</button></div>${mkBack}`);
             });
         }, die, count);
         return;
@@ -970,19 +1000,19 @@ marketDialog.addEventListener('submit', e => {
 });
 function marketAction(b) {
     const { mk: a, id, i } = b.dataset, n = id && marketFind('n:' + id);
+    if (a === 'forge') return openForge(n);
     if (a === 'close')
         return mkClose();
     if (a === 'roll-price')
         return openTradePrice();
     if (a === 'announce')
         return announceForm(-1, Number(b.dataset.listSlot ?? -1));
-    if (a === 'sell-current') {
-        if (!marketNpc) return toast('Selecione um mercador.');
-        const options = bag(c()).flatMap((x, i) => x ? `<button type="button" data-mk="sell-item" data-i="${i}">${esc(x.name)} ×${x.quantity}</button>` : []);
-        return mkOpen(`<h2>Vender ao mercador</h2><p>Escolha o item. O preço pode ser negociado e ambos precisam aceitar.</p>${options.join('') || '<p>Nenhum item na mochila.</p>'}${mkBack}`);
+    if (a === 'sell-item') {
+        const item=bag(c())[Number(i)];
+        if (!n || !item || item.id !== b.dataset.itemId)
+            return toast('Selecione o item e o comerciante novamente.');
+        return tradeForm('n:' + n.id, null, -1, Number(i));
     }
-    if (a === 'sell-item')
-        return tradeForm('n:' + marketNpc, null, -1, Number(i));
     if (a === 'listing-open')
         return listingOpen(id);
     if (a === 'npc-product') {marketSpeakById(id, 'product'); return merchantProduct(id, +i);}
@@ -1127,11 +1157,6 @@ for (const target of [$('content'), $('tabs'), marketDialog])
             marketAction(b);
     });
 $('content').addEventListener('change', e => {
-    if (e.target.id === 'marketSearch') {
-        marketSearch = e.target.value;
-        marketPage = 0;
-        renderTab();
-    }
     if (e.target.id === 'marketNpc') {
         marketNpc = e.target.value;
         renderTab();
@@ -1300,6 +1325,7 @@ document.addEventListener('keydown', e => {
 
 
 function marketFitLayout() {
+    scheduleMarketSpeech();
     const root=document.querySelector('#content .market-layout');
     if (!root) return;
     const left=root.children[0], scene=root.querySelector('.merchant-scene');
@@ -1310,3 +1336,4 @@ function marketFitLayout() {
     if (fit>=230) scene.style.height=fit+'px';
 }
 window.addEventListener('resize',()=>{if (document.querySelector('#content .market-layout')) requestAnimationFrame(marketFitLayout);});
+

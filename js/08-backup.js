@@ -1,3 +1,4 @@
+
 // ==============================================================================
 // PERSISTÊNCIA — backup, campanha e tutorial
 // ==============================================================================
@@ -47,6 +48,8 @@ function guardEncounter(i) {
     if (!i || i.status !== 'pendente' || arenaState())
         return toast('Confronto pendente. Encerre o encontro atual antes de prosseguir.');
     const p = marketFind(i.character), n = marketFind('n:' + i.merchant), roster = guardRoster(i.guardRefs?.length ? i : n || i);
+    if (p&&window.succession44.lost(p.marketId))return toast('Personagem falecido.');
+    if (p&&deployed42(p.marketId))return toast('Este personagem está em guerra.');
     if (!p || p.hp <= 0 || !roster.length || roster.reduce((n, g) => n + g.count, 0) > 30)
         return toast('Configure os guardas no comerciante e verifique se o personagem está vivo.');
     const a = { round: 1, current: null, sequenceCurrent: null, participants: [], serial: {}, log: [], guardIncident: i.id, initiativePhase: 'start' };
@@ -186,9 +189,118 @@ function validateCampaign(doc) {
                 bad('combatente.');
             seen.add(x.id);
         }
+        if(a.fledPlayers!==undefined && (!Array.isArray(a.fledPlayers)||a.fledPlayers.some(v=>v?.kind!=='player'||!id(v.playerId)||v.fled!==true||!['ally','enemy'].includes(v.side))))bad('fugas da Arena.');
         if (a.current && !seen.has(a.current) || a.sequenceCurrent && !seen.has(a.sequenceCurrent))
             bad('turno inválido.');
     }
+    if (s.contentLibraries?.battalions !== undefined) {
+        const units = s.contentLibraries.battalions, registered = new Set();
+        if (!Array.isArray(units)) bad('biblioteca de batalhões.');
+        for (const unit of units) {
+            if (!id(unit?.id) || registered.has(unit.id)) bad('identificador do batalhão.');
+            registered.add(unit.id);
+            libValidate('battalions', unit);
+        }
+    }
+    if(s.realm?.orgs){
+        if(!Array.isArray(s.realm.orgs))bad('organizações.');
+        const fallen=s.realm.fallen44;
+        if(fallen!==undefined&&(!Array.isArray(fallen)||fallen.some(x=>!x||typeof x.pid!=='string'||!x.pid||typeof x.name!=='string'||!validNum(x.day)||!['war','arena'].includes(x.source))||new Set(fallen.map(x=>x.pid)).size!==fallen.length))bad('registro de falecimentos.');
+        const registered=new Set((s.contentLibraries?.battalions||[]).map(x=>'lib-'+x.id));
+        const key=k=>typeof k==='string'&&(/^base-[0-6]$/.test(k)||registered.has(k));
+        function stock(rows,n){
+            if(!Array.isArray(rows)||rows.some(x=>!key(x?.key)||!validNum(x.n)||!x.n)||
+                new Set(rows.map(x=>x.key)).size!==rows.length||rows.reduce((t,x)=>t+x.n,0)!==n)bad('efetivo do Quartel.');
+        }
+        for(const o of s.realm.orgs){
+            const q=o.quarter38;
+            if(q===undefined)continue;
+            if(!q||!Array.isArray(q.jobs)||!Array.isArray(q.blocked)||q.blocked.some(k=>typeof k!=='string'))bad('Quartel.');
+            stock(q.stock,o.count);
+            for(const j of q.jobs)if(!j||!validNum(j.start)||!validNum(j.day)||j.day<j.start||typeof j.done!=='boolean'||
+                (!j.done&&(!key(j.key)||j.start===j.day))||!validNum(j.n)||!j.n||typeof j.label!=='string')bad('lote de recrutamento.');
+        }
+        const battle=s.realm.war;
+        if(battle){
+            const invalid=()=>bad('Dados inválidos da Arena de Guerra.');
+            if(battle.winner44!==undefined&&![0,1].includes(battle.winner44))invalid();
+            if(battle.version!==42||!Array.isArray(battle.sides)||battle.sides.length!==2||
+               !validNum(battle.turn)||!validNum(battle.round)||!battle.round||
+               typeof battle.used!=='boolean'||typeof battle.secret!=='boolean'||!Array.isArray(battle.log)||
+               battle.log.some(l=>typeof l!=='string')||battle.end!==undefined&&typeof battle.end!=='string')invalid();
+            const owners=new Set(),seenCards=new Set(),heroes=new Set(),units=[];
+            for(const side of battle.sides){
+                if(!side||!Array.isArray(side.ids)||side.ids[0]!==side.id||!Array.isArray(side.cards)||!side.cards.length||side.cards.filter(x=>!x.hero).length>6)invalid();
+                for(const k of side.ids){
+                    const org=s.realm.orgs.find(o=>o.id===k);
+                    if(!org||org.preset27===9||owners.has(k))invalid();
+                    owners.add(k);
+                }
+                const categories=new Set();
+                for(const x of side.cards){
+                    if(!x||!side.ids.includes(x.owner)||!x.m||typeof x.id!=='string'||!/^[a-zA-Z0-9_-]+$/.test(x.id)||seenCards.has(x.id))invalid();
+                    if(x.hero){
+                        if(x.removed46!==undefined&&(x.removed46!==true||!x.retired||x.hero.startsWith('npc:'))||typeof x.hero!=='string'||heroes.has(x.hero)||x.initial!==1||x.m.min!==1||x.m.max!==1||
+                           !(s.characters.some(p=>p.marketId===x.hero)||s.journal?.npcs?.some(n=>'npc:'+n.id===x.hero))||
+                           !validNum(x.m.pv)||!x.m.pv||!validNum(x.m.pm)||!validNum(x.m.level)||!Number.isFinite(x.m.ini)||!Number.isFinite(x.m.ca)||
+                           !Array.isArray(x.m.attrs)||x.m.attrs.length!==6||!x.m.attrs.every(Number.isFinite)||!Array.isArray(x.m.actions)||
+                           x.m.actions.some(a=>!a||typeof a.key!=='string'||typeof a.name!=='string'||typeof a.effect!=='string'||!validNum(a.mana)||!validNum(a.targets)))invalid();
+                        heroes.add(x.hero);
+                    }else{
+                        if(!key(x.key)||!validNum(x.sent)||x.sent<x.initial)invalid();
+                        war37.validate(x.m);
+                        const cat=JSON.stringify([x.owner,x.m.category.trim().normalize('NFC').toLocaleLowerCase('pt-BR')]);
+                        if(categories.has(cat))invalid();
+                        categories.add(cat);
+                    }
+                    if(!validNum(x.initial)||x.initial<x.m.min||x.initial>x.m.max||
+                        !validNum(x.hp)||x.hp>x.initial*x.m.pv||!validNum(x.mp)||x.mp>(x.hero?1:Math.ceil(x.hp/x.m.pv))*x.m.pm||
+                        (x.roll===null?!battle.pending48:!validNum(x.roll)||x.roll<1||x.roll>20)||!Number.isFinite(x.tie)||x.tie<0||x.tie>=1||
+                        typeof x.back!=='boolean'||x.retired!==undefined&&typeof x.retired!=='boolean'||
+                        !Array.isArray(x.cd)||x.cd.length!==x.m.actions.length||x.cd.some((v,i)=>!validNum(v)||!x.hero&&v>x.m.actions[i].cooldown)||
+                        !Array.isArray(x.fx)||x.fx.some(f=>!f||!['armor','penalty','wall','guard','stun','ail','control','buff'].includes(f.k)||!validNum(f.left)||!f.left||!Number.isSafeInteger(f.value)||(['guard','wall'].includes(f.k)&&(f.value<0||f.value>100))))invalid();
+                    seenCards.add(x.id);units.push(x);
+                }
+                if(!battle.end&&!side.cards.some(x=>x.hp&&!x.retired))invalid();
+            }
+            if(battle.pending48!==undefined){
+                const q=battle.pending48;
+                if(!q||!Array.isArray(q.ids)||!q.ids.length||new Set(q.ids).size!==q.ids.length||q.ids.some(k=>!seenCards.has(k))||
+                  q.anchor!==''&&(!seenCards.has(q.anchor)||q.ids.includes(q.anchor))||units.some(x=>x.roll===null&&!q.ids.includes(x.id)))invalid();
+            }
+            if(battle.turn>=units.length||units.some(x=>x.fx.some(f=>!seenCards.has(f.source)||f.k==='control'&&!owners.has(f.master))))invalid();
+            if(battle.last&&(!Array.isArray(battle.last.lines)||battle.last.lines.some(l=>typeof l!=='string')||typeof battle.last.title!=='string'||!Array.isArray(battle.last.results)))invalid();
+        }
+
+
+    }
+
+    for(const o of s.realm?.orgs||[]){
+        if(o.change39!==undefined&&(!validNum(o.change39)||o.change39>9999))bad('fração do tesouro.');
+        if(o.recovery43!==undefined&&(!Array.isArray(o.recovery43)||o.recovery43.length>3||o.recovery43.some(v=>![50,35,20].includes(v))||o.preset27===9&&o.recovery43.length)||
+           o.desert43!==undefined&&typeof o.desert43!=='boolean'||o.arrears43!==undefined&&!validNum(o.arrears43))bad('recuperação econômica.');
+        const crisis=o.succession39;
+        if(crisis!==undefined&&(!crisis||crisis.active!==true||typeof crisis.pid!=='string'||typeof crisis.name!=='string'||!validNum(crisis.day)||!['war','arena'].includes(crisis.source)||!s.realm.fallen44?.some(x=>x.pid===crisis.pid)||o.members.some(m=>m.rank===o.ranks.length-1)))bad('crise de sucessão.');
+        if(o.successionLog44!==undefined&&(!Array.isArray(o.successionLog44)||o.successionLog44.some(x=>!x||typeof x.name!=='string'||typeof x.successor!=='string'||!validNum(x.until)||!validNum(x.day))))bad('histórico de sucessão.');
+        const wh=o.warehouse39;
+        if(wh===undefined)continue;
+        if(!wh||o.preset27===9||!Array.isArray(wh.slots)||wh.slots.length!==40||
+           !validNum(wh.days)||!wh.days||wh.days>36000||!validNum(wh.rate)||!wh.rate||
+           wh.rate>100||typeof wh.enabled!=='boolean')bad('configuração do Armazém.');
+        const seen39=new Set();
+        for(const lot of wh.slots){
+            if(lot===null)continue;
+            const x=lot?.item;
+            if(!id(lot?.id)||seen39.has(lot.id)||!x||!id(x.id)||!CATEGORIES.includes(x.category)||
+               typeof x.name!=='string'||!validNum(x.quantity)||!x.quantity||typeof lot.donor!=='string'||
+               typeof lot.price!=='string'||!/^\d{1,22}$/.test(lot.price)||!validNum(lot.start)||
+               !validNum(lot.rate)||lot.rate<1||lot.rate>100||(lot.due!==null&&!validNum(lot.due)))bad('item do Armazém.');
+            seen39.add(lot.id);
+        }
+    }
+
+    if(s.realm&&(!Array.isArray(s.realm.wars)||s.realm.wars.some(w=>!w||typeof w.text!=='string'||!validNum(w.day)||!Array.isArray(w.ids)||!w.ids.every(x=>typeof x==='string')||
+        !Array.isArray(w.log)||w.log.some(l=>typeof l!=='string')||w.groups!==undefined&&(!Array.isArray(w.groups)||w.groups.some(g=>typeof g?.title!=='string'||!Array.isArray(g.lines)||g.lines.some(l=>typeof l!=='string'))))))bad('crônicas de guerra.');
     // Reject executable URLs and broken embedded portrait fields; all exported images are local raster data.
     function walk(o, depth = 0) {
         if (depth > 100)
@@ -215,6 +327,8 @@ function validateCampaign(doc) {
         }
     }
     walk(s);
+    if(s.roadChests!==undefined&&(!Array.isArray(s.roadChests)||s.roadChests.some(ch=>!ch||!Array.isArray(ch.contents)||ch.contents.some(d=>!d||(d.type==='item'?!d.item||!Number.isSafeInteger(d.item.quantity)||d.item.quantity<1:d.type!=='sack'||!validMoney(d.coins))))))bad('baús em distribuição.');
+
     if (s.campaignName !== undefined && (typeof s.campaignName !== 'string' || s.campaignName.length > 120 || /[<>]/.test(s.campaignName))) bad('nome da campanha.');
     s.dark = s.dark !== false;
     s.volume = clamp(number(s.volume ?? 70), 0, 100);
@@ -225,7 +339,7 @@ function validateCampaign(doc) {
 async function restoreCampaign(doc) {
     const s = validateCampaign(doc);
     const before = state, wasBlocked = Store.blocked;
-    adoptLoadedState(s);
+    adoptLoadedState(s);migrateForge86();
     // Restaurar backup antigo não deve reintroduzir a Aljava decorativa.
     purgeDecorativeQuiverV0935(state);
     Store.blocked = false;
@@ -248,7 +362,7 @@ async function restoreCampaign(doc) {
 function backupOpen() {
     const d = restDialogMake('backupDialog');
     const stamp = () => new Date().toISOString().slice(0, 10);
-    d.innerHTML = `<h2>Backup completo</h2><label class="campaign-backup-name">Nome da campanha<input id="campaignNameField" maxlength="120" value="${esc(campaignName())}" placeholder="Nome da aventura"></label><button type="button" id="campaignNameSave">Salvar nome</button><p>Proteja todos os personagens, o Bestiário, o Mercado, os equipamentos, as magias o diário, as missões e a batalha em andamento em um único arquivo JSON.</p><p><small>O armazenamento do navegador depende do perfil e do endereço do aplicativo. Guarde uma cópia fora do navegador antes de atualizar.</small></p>${Store.blocked ? '<p>Não foi possível ler os dados originais. Eles não serão sobrescritos automaticamente.</p><button id="backupRaw">Exportar dados originais</button>' : ''}<div style="display:grid;gap:9px"><button id="backupExport">Exportar campanha</button><button id="backupRestore">Restaurar campanha</button><input id="backupFile" type="file" accept=".json,application/json" hidden><button id="backupCancel">Fechar</button></div><p id="backupError" role="alert"></p>`;
+    d.innerHTML = `<h2>Backup completo</h2><label class="campaign-backup-name">Nome da campanha<input id="campaignNameField" maxlength="120" value="${esc(campaignName())}" placeholder="Nome da aventura"></label><button type="button" id="campaignNameSave">Salvar nome</button><p><small>Salve uma cópia fora do navegador antes de atualizar.</small></p>${Store.blocked ? '<p>Não foi possível ler os dados originais. Eles não serão sobrescritos automaticamente.</p><button id="backupRaw">Exportar dados originais</button>' : ''}<div style="display:grid;gap:9px"><button id="backupExport">Exportar campanha</button><button id="backupRestore">Restaurar campanha</button><input id="backupFile" type="file" accept=".json,application/json" hidden><button id="backupCancel">Fechar</button></div><p id="backupError" role="alert"></p>`;
     $('campaignNameSave').onclick = async () => {
         try { await campaignRename($('campaignNameField').value); toast('Nome da campanha salvo.'); }
         catch(e) { $('backupError').textContent=e.message||'Não foi possível salvar.'; }
@@ -290,6 +404,7 @@ function backupOpen() {
                 throw Error('Não foi possível gerar a cópia de segurança. Restauração cancelada.');
             await restoreCampaign(doc);
             d.close();
+            roadPerson='';roadResume();
             toast('Campanha restaurada.');
         }
         catch (err) {
@@ -305,7 +420,7 @@ function backupOpen() {
 function tutorialOpen() {
     const d = restDialogMake('tutorialDialog');
     const chapters = [
-        ['Primeiros passos', 'Em Ficha, crie ou importe personagens. Distribua os seis valores iniciais sem repetições. Troque de personagem pelo menu Trocar; Ctrl+S salva. XP aumenta atributos; nível é manual.'], ['Recursos e equipamentos', 'Arraste PV, PM e XP. Clique nas moedas ou caveira para gerenciar valores. 100 bronzes = 1 prata e 100 pratas = 1 ouro. Na Mochila, arraste itens para equipar ou preparar armas; somente a arma ativa concede os bônus de arma.'], ['Magias e habilidades', 'Aprenda habilidades e magias livremente conforme o mestre. Habilidades não precisam de preparação. Armas com conjuração têm de 1 a 5 espaços de magia, limitados pela classe e nível. Arraste as magias para a arma; somente a ativa permite conjurar suas magias preparadas.'], ['Mercado', 'Anuncie itens da mochila, negocie por moedas, permuta ou doação. Ambos os lados precisam aceitar. Cadastre comerciantes, estoque de nove espaços, saldo e guardas do Bestiário. Pechincha usa Carisma; roubo usa Destreza e CD do mestre. Falhar ou empatar no roubo abre a iniciativa dos guardas.'], ['Bestiário e Arena', 'Crie criaturas com ataques e estatísticas próprias. Selecione jogadores e monstros, lados e quantidades. Todos rolam iniciativa visualmente. Clique em cartões para escolher o combatente; Fim do turno segue a ordem original. Ataques precisam superar CA; resistência precisa superar CD. Crítico natural de 20 em acerto dobra dados, não bônus fixos.'], ['Condições e reações', 'Configure chances, duração, resistência e gatilhos. Condições iguais não acumulam nem renovam. Resolva resistências, danos por turno e escolhas de alvo pendentes antes de continuar. Custos e recargas são aplicados mesmo em falhas de ataque.'], ['Descanso', 'Encerre a batalha e use Área do Mestre → Descansar. Selecione participantes; o descanso curto permite valores, porcentagens ou dados, o longo restaura PV/PM e recargas. Remoção de condições é opcional. XP, munições, cargas e recompensas são gerenciados manualmente.'], ['Diário e missões', 'Em Área do Mestre, abra Diário e missões. Registre acontecimentos, NPCs e lugares, crie missões com objetivos e participantes, e anote informações pessoais por personagem. O mestre muda a situação das missões e distribui as recompensas manualmente. As anotações fazem parte do backup completo.'], ['Salvamento e segurança', 'Exportar ficha salva um personagem; Backup completo salva a campanha inteira, incluindo Mercado, Arena, diário e missões. Guarde cópias fora do navegador. O Bregathyel é local e não sincroniza outros dispositivos. Evite fechar o navegador durante rolagens ou ações em andamento.']
+        ['Primeiros passos', 'Em Ficha, crie ou importe personagens. Distribua os seis valores iniciais sem repetições. Troque de personagem pelo menu Trocar; Ctrl+S salva. XP aumenta atributos; nível é manual.'], ['Recursos e equipamentos', 'Arraste PV, PM e XP. Clique nas moedas ou caveira para gerenciar valores. 100 bronzes = 1 prata e 100 pratas = 1 ouro. Na Mochila, arraste itens para equipar ou preparar armas; somente a arma ativa concede os bônus de arma.'], ['Magias e habilidades', 'Aprenda habilidades e magias livremente conforme o mestre. Habilidades não precisam de preparação. Armas com conjuração têm de 1 a 5 espaços de magia, limitados pela classe e nível. Arraste as magias para a arma; somente a ativa permite conjurar suas magias preparadas.'], ['Mercado', 'Abra o Mercado pela bússola. Toque em um item da mochila para vender. Anuncie itens da mochila, negocie por moedas, permuta ou doação. Ambos os lados precisam aceitar. Cadastre comerciantes, estoque de nove espaços, saldo e guardas do Bestiário. Pechincha usa Carisma; roubo usa Destreza e CD do mestre. Falhar ou empatar no roubo abre a iniciativa dos guardas.'], ['Bestiário e Arena', 'Crie criaturas com ataques e estatísticas próprias. Selecione jogadores e monstros, lados e quantidades. Todos rolam iniciativa visualmente. Clique em cartões para escolher o combatente; Fim do turno segue a ordem original. Ataques precisam superar CA; resistência precisa superar CD. Crítico natural de 20 em acerto dobra dados, não bônus fixos.'], ['Condições e reações', 'Configure chances, duração, resistência e gatilhos. Condições iguais não acumulam nem renovam. Resolva resistências, danos por turno e escolhas de alvo pendentes antes de continuar. Custos e recargas são aplicados mesmo em falhas de ataque.'], ['Descanso', 'Encerre a batalha e use Bússola → Descansar. Selecione participantes; o descanso curto permite valores, porcentagens ou dados, o longo restaura PV/PM e recargas. Remoção de condições é opcional. XP, munições, cargas e recompensas são gerenciados manualmente.'], ['Diário e missões', 'Na bússola, abra Diário e missões. Registre acontecimentos, NPCs e lugares, crie missões com objetivos e participantes, e anote informações pessoais por personagem. O mestre muda a situação das missões e distribui as recompensas manualmente. As anotações fazem parte do backup completo.'], ['Salvamento e segurança', 'Exportar ficha salva um personagem; Backup completo salva a campanha inteira, incluindo Mercado, Arena, diário e missões. Guarde cópias fora do navegador. O Bregathyel é local e não sincroniza outros dispositivos. Evite fechar o navegador durante rolagens ou ações em andamento.']
     ];
     d.innerHTML = `<h2>Tutorial do Bregathyel</h2>${chapters.map(([h, t]) => `<details style="margin:8px 0;border:1px solid #87663d;border-radius:5px;padding:10px"><summary style="cursor:pointer;color:#dcb477">${esc(h)}</summary><p>${esc(t)}</p></details>`).join('')}<button>Fechar</button>`;
     d.querySelector('button').onclick = () => d.close();
@@ -425,7 +540,7 @@ function setupWizard(f, titles, initial = 0, early = false) {
         prev.disabled = i === 0;
         next.hidden = i === titles.length - 1;
         submit.hidden = !early && i !== titles.length - 1;
-        submit.textContent = early && i < titles.length - 1 ? 'Finalizar agora' : f.id === 'spellForm' ? 'Salvar magia' : 'Confirmar';
+        submit.textContent = early && i < titles.length - 1 ? 'Finalizar agora' : f.id === 'spellForm' ? (forgeEdit89?'Aplicar ataque':'Salvar magia') : 'Confirmar';
     }
     function valid(section) {
         for (const el of section.querySelectorAll('input,select,textarea')) {
@@ -549,4 +664,5 @@ function multiReadTargets(f, a, x, s, q, effects) {
 Object.assign(fieldHints, {
     basicAttack: 'Desmarque para armas destinadas somente à conjuração, como grimórios.', attackCount: 'Número de ataques independentes por uso. Cada ataque tem seu próprio acerto, dano e crítico.', attackDistribution: 'Define se os ataques podem repetir o alvo.', ammoPerAttack: 'Se marcado, gasta a munição exigida pela arma em cada ataque; caso contrário, gasta uma vez por ação.'
 });
+
 

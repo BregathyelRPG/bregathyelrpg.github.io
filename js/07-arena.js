@@ -1,3 +1,4 @@
+
 // ==============================================================================
 // ARENA — encontros, iniciativa, ataques e condições
 // ==============================================================================
@@ -18,7 +19,7 @@ function arenaDataBase(x) {
         };
     }
     const b = x.beast;
-    return { name: x.name, level: b.level, hp: x.hp, mp: x.mp, maxHP: b.hp, maxMP: b.mp, ca: b.ca, initiative: b.initiative, movement: b.movement, image: beastImage(b), source: x };
+    return { name: x.npcId?npcName31({id:x.npcId,name:x.name}):x.name, level: b.level, hp: x.hp, mp: x.mp, maxHP: b.hp, maxMP: b.mp, ca: b.ca, initiative: b.initiative, movement: b.movement, image: beastImage(b), source: x };
 }
 
 function arenaData(x) {
@@ -31,7 +32,8 @@ function arenaData(x) {
             if (idx !== undefined)
                 d.ca += powerModDelta(x, names[idx]);
             d.maxHP += powerBonus(x, 'Constituição');
-            d.maxMP += Math.floor((powerAttr(x, names[3]) + powerAttr(x, names[4])) / 2) - Math.floor((conditionAttrBase(x, names[3]) + conditionAttrBase(x, names[4])) / 2);
+            const tempInt = powerBonus(x, names[3]), tempSab = powerBonus(x, names[4]);
+            if (tempInt || tempSab) d.maxMP = Rules.maxMP(p, tempInt, tempSab);
         }
         d.maxHP = Math.max(1, d.maxHP + powerBonus(x, 'PV máximos'));
         d.maxMP = Math.max(0, d.maxMP + powerBonus(x, 'PM máximos'));
@@ -74,12 +76,17 @@ function arenaSort(a) {
 }
 
 function arenaSave() {
+    syncControl33(arenaState());
     persist();
     arenaRender();
 }
 
 let arenaSheetScroll = 0;
 function arenaOpen() {
+    if(!travelLayer.hidden) {
+        tab=sheetTab;
+        renderTab();
+    }
     marketInit();
     if (!arenaDialog.open) {
         arenaSheetScroll = window.scrollY;
@@ -92,88 +99,293 @@ function arenaOpen() {
         arenaRender();
 }
 
+const families32=['Humanoides','Animais','Mortos-vivos','Dragões','Gigantes','Monstruosidades','Elementais','Construtos','Demônios','Geleias','Outros']
+function family32(x){
+ if(families32.includes(x.family32))return x.family32
+ const types=[1,1,0,2,0,2,0,1,0,1,9,5,4,4,5,5,2,5,7,6,0,2,8,3]
+ const i=BEAST_PRESET_DATA.findIndex(b=>b[1]===x.art)
+ return families32[types[i]??10]
+}
+function arenaAvailableBeasts(){return [...bestiary(),...beastStandardModels()]}
+const selector32=(()=>{
+ const dlg=document.createElement('dialog')
+ dlg.id='picker32'
+ document.body.append(dlg)
+ const kinds={player:['Jogadores','assets/images/ui31_members.webp','arenaPickedPlayers'],npc:['NPCs','assets/images/guild27_person0.webp','arenaPickedNpcs'],beast:['Criaturas',BEAST_ART['Dragão'],'arenaPickedBeasts']}
+ const E=esc,fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+ const button=(act,label,cls='')=>`<button type="button" class="${cls}" data-a32="${act}">${label}</button>`
+ const select=(field,label,options)=>`<select aria-label="${label}" id="filter32${field}">${options.map(([k,v])=>`<option value="${E(k)}">${E(v)}</option>`).join('')}</select>`
+ const sum=rows=>rows.reduce((s,x)=>s+x.count,0)
+ const adding=()=>arenaDialog.dataset.adding==='1'
+ const active=()=>adding()?arenaState()?.participants||[]:[]
+ const activeCount=()=>active().length
+ const limit=60
+ let pool=[],lookup=new Map(),draft=[],mode='',page=0,busy=false
+ const key=(type,id)=>type+':'+id
+ const get=r=>lookup.get(key(r.type,r.id))
+ const lastScene=()=>document.querySelector('#arenaSetup [name=arenaScene]:checked')?.value
+ const sceneImage=()=> $('arenaSetup').dataset.sceneImage||''
+ const plans=()=>Array.isArray(state.meetings32)?state.meetings32.filter(x=>x&&typeof x.name==='string'&&Array.isArray(x.rows)):[]
+ const stars=()=>Array.isArray(state.favorites32)?state.favorites32:[]
+ const starred=e=>stars().includes(e.key)
+ const orgs=()=> (state.realm?.orgs||[]).filter(o=>!o.secret)
+ const validImage=s=>typeof s==='string'&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s)
+ function gather(){
+  pool=[];lookup=new Map()
+  const taken=new Set(active().flatMap(x=>x.npcId?[key('npc',x.npcId)]:x.playerId?[key('player',x.playerId)]:[]))
+  const affiliation=new Map()
+  for(const o of orgs())for(const m of o.members||[]){
+   if(m.spy)continue
+   if(!affiliation.has(m.pid))affiliation.set(m.pid,[])
+   affiliation.get(m.pid).push(o)
+  }
+  function add(type,x,custom=false){
+   const p=type==='player',n=type==='npc',id=String(p?x.marketId:x.id),ref=key(type,id)
+   if(!x.name||taken.has(ref)||lookup.has(ref)||type!=='beast'&&window.succession44?.lost(n?'npc:'+id:id))return
+   const who=n?'npc:'+id:id,org=type==='beast'?[]:affiliation.get(who)||[]
+   const title=type==='beast'?'':window.guildTitles31?.(who)||''
+   const sub=p?[x.race,x.class].filter(Boolean).join(' · '):n?x.npcRole==='fighter'?'Combatente':'Indefeso':family32(x)
+   const entry={type,id,key:ref,x,title,org,custom,sub,lv:Number(x.level)||1,img:p?x.photo||racePortrait(x.race,x.sex):beastImage(x),term:fold([title,x.name,sub,...org.map(o=>o.title)].join(' '))}
+   pool.push(entry);lookup.set(ref,entry)
+  }
+  state.characters.forEach(x=>add('player',x))
+  npcRoster().forEach(x=>add('npc',x))
+  bestiary().forEach(x=>add('beast',x,true))
+  beastStandardModels().forEach(x=>add('beast',x))
+ }
+ function read(){
+  return [...$('arenaSetup').querySelectorAll('.arena-choice')].map(el=>{
+   const type=el.dataset.kind32
+   return {type,id:el.dataset[type+'Id'],side:el.querySelector('.arena-side').value,count:type==='beast'?Number(el.querySelector('.arena-qty').value):1}
+  })
+ }
+ function counts(){
+  const rows=read()
+  for(const [k,v] of Object.entries(kinds)){
+   const n=sum(rows.filter(r=>r.type===k))
+   $('qty32'+k).textContent=n||'+'
+   $(v[2]).closest('section').hidden=!rows.some(r=>r.type===k)
+  }
+  $('headcount32').textContent=(activeCount()+sum(rows))+' / 60'
+ }
+ function write(rows){
+  for(const [type,[,,list]] of Object.entries(kinds)){
+   $(list).innerHTML=rows.filter(r=>r.type===type&&get(r)).map(r=>{
+    const e=get(r),x=e.x
+    return `<div class="arena-choice" data-kind32="${type}" data-${type}-id="${E(r.id)}" data-side="${r.side}"><img src="${E(e.img)}" alt=""><span class="arena-choice-name"><strong>${E(type==='npc'?npcName31(x):x.name)}</strong><small>Nv. ${e.lv} · ${x.hp} PV</small></span>${type==='beast'?'<label>Qtd.<input aria-label="Quantidade" type="number" class="arena-qty" min="1" max="30" step="1" required value="'+r.count+'"></label>':''}<label>Lado<select class="arena-side" aria-label="Lado"><option value="ally" ${r.side==='ally'?'selected':''}>Aliados</option><option value="enemy" ${r.side==='enemy'?'selected':''}>Inimigos</option></select></label>${type==='beast'?'<button type="button" class="group32" data-a32="group" title="Adicionar outro grupo desta criatura">+ Grupo</button>':''}<button type="button" class="arena-remove"  data-a32="remove" aria-label="Remover ${E(x.name)}">×</button></div>`
+   }).join('')
+  }
+  $('arenaError').textContent='';counts()
+ }
+ function setup(){
+  const nav=Object.entries(kinds).map(([k,[label,img]])=>button(k,`<img src="${img}" alt=""><span>${label}</span><b id="qty32${k}">+</b>`)).join('')
+  const sections=Object.entries(kinds).map(([k,[label,img,list]])=>`<section class="arena-panel" hidden><h2>${label}</h2><div id="${list}" class="arena-select-list"></div></section>`).join('')
+  return `<div class="pickBar32">${nav}${adding()?'':button('plans','<img src="assets/images/ui31_edit.webp" alt=""><span>Encontros</span>')}</div><div class="pickCount32"><span>Participantes</span><strong id="headcount32"></strong></div><div class="picks32">${sections}</div>`
+ }
+ function start(){
+  counts()
+  const form=$('arenaSetup')
+  form.addEventListener('input',e=>{
+   if(e.target.matches('.arena-qty'))counts()
+   if(e.target.matches('.arena-side'))e.target.closest('.arena-choice').dataset.side=e.target.value
+   if(e.target.name==='arenaScene'){
+    delete form.dataset.uploading32;delete form.dataset.sceneImage
+    $('arenaSceneUpload').value='';$('arenaSceneStatus').textContent=''
+   }
+   $('arenaError').textContent=''
+  })
+  form.addEventListener('click',e=>{
+   const b=e.target.closest('[data-a32]');if(!b)return
+   if(b.dataset.a32==='remove'){b.closest('.arena-choice').remove();counts();$('arenaError').textContent='';return}
+   if(!form.reportValidity())return
+   if(b.dataset.a32==='group'){
+    if(activeCount()+sum(read())>=limit){$('arenaError').textContent='Limite de 60 participantes.';return}
+    const source=b.closest('.arena-choice'),extra=source.cloneNode(true)
+    extra.querySelector('.arena-qty').value=1
+    extra.querySelector('.arena-side').value=extra.dataset.side=source.dataset.side==='ally'?'enemy':'ally'
+    source.after(extra);counts();extra.querySelector('.arena-qty').focus();$('arenaError').textContent='';return
+   }
+   gather();draft=read();mode=b.dataset.a32
+   if(mode==='plans')showPlans()
+   else gallery()
+   dlg.showModal()
+  })
+ }
+ function header(label){return `<div class="top32"><h2>${E(label)}</h2><button type="button" aria-label="Fechar" data-a32="close" class="close32">×</button></div>`}
+ function gallery(){
+  const beast=mode==='beast',npc=mode==='npc'
+  let opts=select('sort','Ordenar',[['name','Nome A–Z'],['desc','Maior nível'],['asc','Menor nível']])
+  if(npc)opts+=select('org','Organização',[['','Organizações'],['-','Sem organização'],...orgs().map(o=>[o.id,o.title])])+select('role','Perfil',[['','Todos os perfis'],['fighter','Combatentes'],['civil','Indefesos']])
+  if(beast)opts+=select('category','Categoria',[['','Categorias'],...families32.map(k=>[k,k])])+select('origin','Origem',[['','Todas as origens'],['custom','Cadastradas'],['standard','Padrão']])+'<div class="level32">Nv. <input type="number" aria-label="Nível mínimo" min="1" placeholder="Mín." id="filter32min"> – <input type="number" aria-label="Nível máximo" min="1" placeholder="Máx." id="filter32max"></div>'
+  dlg.innerHTML=header(kinds[mode][0])+`<div class="filters32"><input id="filter32q" type="search" autocomplete="off" aria-label="Buscar" placeholder="${beast?'Buscar criatura':'Nome ou cargo'}">${opts}<label class="favOnly32"><input id="filter32fav" type="checkbox">Favoritos</label>${button('reset','Limpar')}</div>
+  <div class="results32"><div id="grid32"></div><aside id="detail32"></aside></div>
+  <div class="bottom32"><span id="page32"></span><div id="note32" role="status"></div>${button('apply','Confirmar','gold32')}</div>`
+  showGrid(true)
+ }
+ const val=k=>$('filter32'+k)?.value||''
+ function showGrid(reset=false){
+  if(reset)page=0
+  const words=fold(val('q')).split(/\s+/),org=val('org'),sort=val('sort'),fav=$('filter32fav').checked
+  const all=pool.filter(e=>e.type===mode&&(!fav||starred(e))&&words.every(w=>e.term.includes(w))&&
+   (!org||(org==='-'?!e.org.length:e.org.some(o=>o.id===org)))&&(!val('role')||e.x.npcRole===val('role'))&&
+   (!val('category')||val('category')===e.sub)&&(!val('origin')||e.custom===(val('origin')==='custom'))&&
+   (!val('min')||e.lv>=+val('min'))&&(!val('max')||e.lv<=+val('max')))
+  all.sort((a,b)=>(sort==='name'?0:sort==='desc'?b.lv-a.lv:a.lv-b.lv)||npcSort31(a.x,b.x)||Number(b.custom)-Number(a.custom))
+  const pages=Math.max(1,Math.ceil(all.length/48))
+  page=Math.min(pages-1,Math.max(0,page))
+  const part=all.slice(page*48,page*48+48),grid=$('grid32')
+  grid.innerHTML=part.map(e=>`<article data-entry32="${E(e.key)}">${tile(e)}</article>`).join('')||'<p class="empty32">Nenhum resultado.</p>'
+  grid.scrollTop=0
+  $('page32').innerHTML=pages>1?button('prev','‹')+' '+(page+1)+' / '+pages+' '+button('next','›'):all.length+' '+(all.length===1?'resultado':'resultados')
+  detail(part[0]);counter()
+ }
+ function tile(e){
+  const n=sum(draft.filter(r=>get(r)===e)),fav=starred(e)
+  const ctrl=mode==='beast'&&n?`<div class="step32">${button('minus','−')}<b>${n}</b>${button('plus','+')}</div>`:''
+  return `<button class="face32" type="button" data-a32="pick" aria-pressed="${!!n}"><img loading="lazy" src="${E(e.img)}" alt=""><small>Nv. ${e.lv}</small><span>${E(e.x.name)}</span></button><button class="star32" type="button" data-a32="star" aria-label="Favoritar ${E(e.x.name)}" aria-pressed="${fav}">${fav?'★':'☆'}</button>${ctrl}`
+ }
+ function detail(e){
+  const el=$('detail32')
+  if(!e){el.innerHTML='';return}
+  const x=e.x,p=mode==='player',civil=x.npcRole==='civil'
+  const ca=p?defenseCA(x):civil?10:Number(x.ca)+gearBonus81({kind:'beast',beast:x},'CA')
+  const powers=civil?[]:[...(x.attacks||[]),...(x.learnedSkills||[]),...(x.learnedSpells||[])]
+  const gear=p?[]:(x.equipment||[]).filter(t=>t.arenaGear)
+  const meta=[e.sub,mode==='beast'?(e.custom?'Cadastrada':'Padrão'):e.org.map(o=>o.title).join(' · ')].filter(Boolean)
+  el.innerHTML=`<img src="${E(e.img)}" alt=""><div><h3>${E([e.title,x.name].filter(Boolean).join(' '))}</h3><small>${E(meta.join(' · '))}</small><p>Nv. ${e.lv} · ${x.hp} PV · ${civil?0:x.mp||0} PM · CA ${E(ca)}</p>${[gear,powers].filter(a=>a.length).map(a=>'<p>'+E(a.slice(0,6).map(v=>v.name).join(' · '))+(a.length>6?' …':'')+'</p>').join('')}</div>`
+  el.scrollTop=0
+ }
+ function counter(msg=''){
+  const n=sum(draft)+activeCount()
+  $('note32').textContent=msg||n+' / 60 participantes'
+  dlg.querySelector('[data-a32=apply]').disabled=n>limit
+ }
+ function toggle(e,action){
+  const matches=draft.filter(r=>get(r)===e),last=matches.at(-1)
+  if(action==='pick'&&last)draft=draft.filter(r=>get(r)!==e)
+  else if(action==='minus'&&last){if(--last.count===0)draft.splice(draft.indexOf(last),1)}
+  else{
+   if(sum(draft)+activeCount()>=limit)return counter('Limite de 60 participantes.')
+   if(last){if(last.count>=30)return counter('Use + Grupo na preparação para adicionar mais.');last.count++}
+   else draft.push({type:e.type,id:e.id,side:mode==='beast'?'enemy':'ally',count:1})
+  }
+  counter()
+ }
+ function showPlans(){
+  dlg.innerHTML=header('Encontros')+`<form id="save32"><input type="text" required maxlength="80" placeholder="Nome do encontro" aria-label="Nome do encontro"><button class="gold32" type="submit">Salvar formação</button></form>
+  <div id="note32" role="status"></div><div id="list32"></div>`
+  planList()
+ }
+ function planList(){
+  $('list32').innerHTML=plans().map((p,i)=>{
+   const thumb=validImage(p.image)?p.image:TCG_SCENES[p.scene]||Object.values(TCG_SCENES)[0]
+   const groups=['ally','enemy'].map((side,j)=>{
+    const summary=p.rows.filter(r=>r&&r.side===side).map(r=>{
+     const e=get(r)
+     return (r.count>1?r.count+'× ':'')+(e?e.x.name:(r.name||'Ficha')+' (indisponível)')
+    })
+    return summary.length?'<p><b>'+(j?'Inimigos':'Aliados')+'</b> · '+E(summary.join(', '))+'</p>':''
+   }).join('')
+   return `<article data-plan32="${i}"><img src="${E(thumb)}" alt=""><div><h3>${E(p.name)}</h3><small>${validImage(p.image)?'Cenário personalizado':E(p.scene||'')}</small>${groups}</div><div class="ops32">${button('load','Carregar','gold32')}${draft.length?button('merge','Adicionar'):''}${button('delete','Excluir')}</div></article>`
+  }).join('')||'<p class="empty32">Nenhum encontro salvo.</p>'
+ }
+ function error(msg){$('note32').textContent=msg}
+ async function save(key,next){
+  const before=state[key]
+  busy=true;state[key]=next
+  try{await Store.flush();return true}
+  catch(e){state[key]=before;error('Não foi possível salvar. Confira o espaço disponível.');return false}
+  finally{busy=false}
+ }
+ dlg.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
+ dlg.addEventListener('submit',async ev=>{
+  ev.preventDefault();if(busy||mode!=='plans')return
+  const input=ev.target.querySelector('input'),name=input.value.trim()
+  if(!name)return error('Digite o nome do encontro.')
+  if(!draft.length||sum(draft)>limit)return error('Escolha de 1 a 60 participantes para salvar.')
+  if($('arenaSetup').dataset.uploading32)return error('Aguarde o carregamento da imagem.')
+  const next=plans().slice(),index=next.findIndex(p=>fold(p.name)===fold(name))
+  if(index>=0&&!await openSiteDialog({title:'Atualizar encontro?',message:next[index].name,confirm:true,okText:'Substituir'}))return
+  const entry={name,scene:lastScene(),image:sceneImage(),rows:draft.map(r=>({...r,name:get(r)?.x.name||''}))}
+  if(index<0)next.unshift(entry);else next[index]=entry
+  if(await save('meetings32',next)){input.value='';planList();error('Encontro salvo.')}
+ })
+ async function loadPlan(index,action){
+  const list=plans().slice(),p=list[index]
+  if(!p)return
+  if(action==='delete'){
+   if(!await openSiteDialog({title:'Excluir encontro?',message:p.name,confirm:true,danger:true,okText:'Excluir'}))return
+   list.splice(index,1)
+   if(await save('meetings32',list)){planList();error('Encontro excluído.')}
+   return
+  }
+  const merge=action==='merge',rows=merge?draft.map(r=>({...r})):[],skipped=[]
+  for(const r of p.rows){
+   const e=r&&get(r)
+   if(!e||!['ally','enemy'].includes(r.side)||!Number.isInteger(r.count)||r.count<1||r.count>30){skipped.push(r?.name||'Ficha indisponível');continue}
+   if(e.type!=='beast'&&rows.some(v=>get(v)===e)){skipped.push(e.x.name);continue}
+   rows.push({id:e.id,type:e.type,side:r.side,count:e.type==='beast'?r.count:1})
+  }
+  if(rows.length===(merge?draft.length:0))return error('Não há participantes disponíveis para adicionar.')
+  if(sum(rows)>limit)return error('Este encontro ultrapassa 60 participantes.')
+  const notes=[]
+  if(!merge&&(draft.length||sceneImage()))notes.push('A seleção e o cenário atuais serão substituídos.')
+  if(skipped.length)notes.push('Indisponíveis ou já selecionados: '+skipped.join(', ')+'.')
+  if(notes.length&&!await openSiteDialog({title:merge?'Adicionar participantes?':'Carregar encontro?',message:notes.join(' '),confirm:true,okText:merge?'Adicionar':'Carregar'}))return
+  if(!merge){
+   const form=$('arenaSetup')
+   const scenes=[...form.querySelectorAll('[name=arenaScene]')]
+   ;(scenes.find(r=>r.value===p.scene)||scenes[0]).checked=true
+   $('arenaSceneUpload').value=''
+   delete form.dataset.uploading32
+   form.dataset.sceneImage=validImage(p.image)?p.image:''
+   $('arenaSceneStatus').textContent=form.dataset.sceneImage?'Cenário personalizado selecionado.':''
+  }
+  write(rows);dlg.close()
+ }
+ dlg.addEventListener('input',e=>{if(e.target.id.startsWith('filter32'))showGrid(true)})
+ function preview(ev){
+  const tile=ev.target.closest('[data-entry32]')
+  if(tile&&!tile.contains(ev.relatedTarget))detail(lookup.get(tile.dataset.entry32))
+ }
+ dlg.addEventListener('pointerover',preview)
+ dlg.addEventListener('focusin',preview)
+ dlg.addEventListener('close',()=>{dlg.innerHTML='';pool=[];lookup.clear();draft=[]})
+ dlg.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-a32]');if(!b||busy)return
+  const a=b.dataset.a32
+  if(a==='close')return dlg.close()
+  if(a==='apply'){write(draft);return dlg.close()}
+  if(a==='reset')return gallery()
+  if(a==='prev'||a==='next'){page+=a==='prev'?-1:1;return showGrid()}
+  if(mode==='plans')return loadPlan(+b.closest('[data-plan32]').dataset.plan32,a)
+  const card=b.closest('[data-entry32]'),e=lookup.get(card.dataset.entry32)
+  detail(e)
+  if(a==='star'){
+   const next=starred(e)?stars().filter(k=>k!==e.key):[...stars(),e.key]
+   if(!await save('favorites32',next))return
+   if($('filter32fav').checked)return showGrid()
+   b.textContent=starred(e)?'★':'☆';b.setAttribute('aria-pressed',String(starred(e)));return
+  }
+  const keyboard=ev.detail===0
+  toggle(e,a)
+  card.innerHTML=tile(e)
+  if(keyboard)(card.querySelector('[data-a32="'+a+'"]')||card.querySelector('.face32')).focus({preventScroll:true})
+ })
+ return {setup,start}
+})()
+
 function arenaSetup(adding = false) {
     arenaDialog.classList.remove('tcg-live');
-    const a = arenaState();
-    arenaDialog.innerHTML = `<div class="arena-head"><div><h1>⚔ Arena de Batalha</h1><small>${adding ? 'Reforços' : 'Preparar encontro'}</small></div><button data-arena="${adding ? 'resume' : 'exit'}">${adding ? 'Voltar à batalha' : 'Voltar à ficha'}</button></div><form id="arenaSetup"><div class="arena-columns"><section class="arena-panel"><h2>Personagens</h2><select id="arenaPickPlayer" class="arena-picker" aria-label="Adicionar personagem"></select><div id="arenaPickedPlayers" class="arena-select-list"></div></section><section class="arena-panel"><h2>Criaturas do Bestiário</h2><select id="arenaPickBeast" class="arena-picker" aria-label="Adicionar criatura"></select><div id="arenaPickedBeasts" class="arena-select-list"></div></section></div>${adding ? '' : `<section class="arena-panel"><h2>Cenário da batalha</h2><div class="tcg-scene-picks">${Object.entries(TCG_SCENES).map(([name, src], i) => `<label><input type="radio" name="arenaScene" value="${esc(name)}" ${i === 0 ? 'checked' : ''}><img src="${src}" alt=""><span>${esc(name)}</span></label>`).join('')}</div><label>Imagem personalizada (opcional)<input id="arenaSceneUpload" type="file" accept="image/*"></label><small id="arenaSceneStatus"></small></section>`}<p id="arenaError" role="alert"></p><div class="arena-foot"><small>Iniciativa: D20 + bônus. Empates usam o maior bônus. Durante a batalha, clique em um combatente para selecioná-lo.</small><button type="submit">${adding ? 'Preparar iniciativas dos reforços' : 'Preparar iniciativas'}</button></div></form>`;
     arenaDialog.dataset.adding = adding ? '1' : '0';
-    arenaRefreshSetup();
+    arenaDialog.innerHTML = `<div class="arena-head"><div><h1>Arena de Batalha</h1><small>${adding ? 'Reforços' : 'Preparar encontro'}</small></div><button data-arena="${adding ? 'resume' : 'exit'}">${adding ? 'Voltar à batalha' : 'Voltar à ficha'}</button></div><form id="arenaSetup">${selector32.setup()}${adding ? '' : `<section class="arena-panel"><h2>Cenário da batalha</h2><div class="tcg-scene-picks">${Object.entries(TCG_SCENES).map(([name, src], i) => `<label><input type="radio" name="arenaScene" value="${esc(name)}" ${i === 0 ? 'checked' : ''}><img src="${src}" alt=""><span>${esc(name)}</span></label>`).join('')}</div><label>Imagem personalizada (opcional)<input id="arenaSceneUpload" type="file" accept="image/*"></label><small id="arenaSceneStatus"></small></section>`}<p id="arenaError" role="alert"></p><div class="arena-foot"><small>Iniciativa: D20 + bônus. Empates usam o maior bônus. Durante a batalha, clique em um combatente para selecioná-lo.</small><button type="submit">${adding ? 'Preparar iniciativas dos reforços' : 'Preparar iniciativas'}</button></div></form>`;
+    selector32.start();
 }
 
-function arenaRefreshSetup() {
-    const pp = $('arenaPickPlayer'), bp = $('arenaPickBeast');
-    if (!pp || !bp)
-        return;
-    const taken = new Set([...$('arenaPickedPlayers').querySelectorAll('[data-player-id]')].map(x => x.dataset.playerId));
-    if (arenaDialog.dataset.adding === '1')
-        for (const x of arenaState()?.participants || [])
-            if (x.kind === 'player')
-                taken.add(x.playerId);
-    const players = state.characters.filter(p => p.name && !taken.has(String(p.marketId)));
-    const customBeasts = bestiary();
-    const standardBeasts = beastStandardModels();
-    const beasts = [...customBeasts, ...standardBeasts];
-    pp.innerHTML = `<option value="">${players.length ? '+ Selecionar personagem…' : 'Nenhum personagem disponível'}</option>` + players.map(p => `<option value="${esc(p.marketId)}">${esc(p.name)}</option>`).join('');
-    pp.disabled = !players.length;
-    bp.innerHTML = `<option value="">${beasts.length ? '+ Selecionar criatura…' : 'Nenhuma criatura disponível'}</option>`
-        + (customBeasts.length ? `<optgroup label="Criaturas cadastradas">${customBeasts.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>` : '')
-        + `<optgroup label="Modelos padrão (não exportados)">${standardBeasts.map(b => `<option value="${esc(b.id)}">${esc(b.name)} · Nv. ${esc(b.level)}</option>`).join('')}</optgroup>`;
-    bp.disabled = !beasts.length;
-    for (const [id, message] of [['arenaPickedPlayers', 'Nenhum personagem selecionado.'], ['arenaPickedBeasts', 'Nenhuma criatura selecionada.']]) {
-        const list = $(id);
-        list.querySelector('.arena-setup-empty')?.remove();
-        if (!list.children.length)
-            list.insertAdjacentHTML('beforeend', `<p class="arena-setup-empty">${message}</p>`);
-    }
-}
-
-// Inclui modelos padrão apenas no seletor da Arena; não os adiciona ao
-// Bestiário salvo nem aos arquivos JSON exportados pelo mestre.
-function arenaAvailableBeasts() {
-    return [...bestiary(), ...beastStandardModels()];
-}
-
-function arenaSetupPick(kind, id) {
-    if (!id)
-        return;
-    const player = kind === 'player', list = $(player ? 'arenaPickedPlayers' : 'arenaPickedBeasts'), p = player ? state.characters.find(x => String(x.marketId) === id) : arenaAvailableBeasts().find(x => String(x.id) === id);
-    if (!list || !p)
-        return;
-    if (player && ([...list.querySelectorAll('[data-player-id]')].some(x => x.dataset.playerId === id) || (arenaDialog.dataset.adding === '1' && arenaState()?.participants.some(x => x.playerId === p.marketId))))
-        return;
-    const side = player ? 'ally' : 'enemy';
-    const card = document.createElement('div');
-    card.className = 'arena-choice';
-    card.dataset[player ? 'playerId' : 'beastId'] = id;
-    card.dataset.side = side;
-    card.innerHTML = `<img src="${player ? p.photo || racePortrait(p.race, p.sex) : beastImage(p)}" alt=""><span class="arena-choice-name"><strong>${esc(p.name)}</strong><small>${player ? 'Nível ' + p.level + ' · PV ' + p.hp + '/' + Rules.maxHP(p) : 'PV ' + p.hp + ' · CA ' + p.ca}</small></span>${player ? '' : '<label>Qtd.<input aria-label="Quantidade" type="number" class="arena-qty" min="1" max="30" step="1" value="1" required></label>'}<label>Lado<select class="arena-side" aria-label="Lado"><option value="ally" ${player ? 'selected' : ''}>Aliados</option><option value="enemy" ${player ? '' : 'selected'}>Inimigos</option></select></label><button type="button" class="arena-remove" data-arena-setup-remove aria-label="Remover participante">×</button>`;
-    list.append(card);
-    arenaRefreshSetup();
-    $('arenaError').textContent = '';
-}
-arenaDialog.addEventListener('change', e => {
-    const el = e.target;
-    if (el.id === 'arenaPickPlayer' || el.id === 'arenaPickBeast') {
-        arenaSetupPick(el.id === 'arenaPickPlayer' ? 'player' : 'beast', el.value);
-        el.value = '';
-    }
-    else if (el.classList.contains('arena-side') && el.closest('#arenaSetup')) {
-        el.closest('.arena-choice').dataset.side = el.value;
-        $('arenaError').textContent = '';
-    }
-});
-arenaDialog.addEventListener('click', e => {
-    const el = e.target.closest('[data-arena-setup-remove]');
-    if (!el)
-        return;
-    el.closest('.arena-choice').remove();
-    arenaRefreshSetup();
-    $('arenaError').textContent = '';
-});
 function arenaAdd(a, players, beasts) {
     let list = [];
     for (const { p, side } of players)
-        if (!a.participants.some(x => x.playerId === p.marketId))
+        if (!window.succession44.lost(p.marketId)&&!deployed42(p.marketId)&&!a.participants.some(x => x.playerId === p.marketId))
             list.push(arenaInitiative({
                 id: itemId(), kind: 'player', playerId: p.marketId, name: p.name, side, conditions: cloneItem(p.restState?.conditions || []), cooldowns: { ...p.restState?.cooldowns }, cooldownUnits: { ...p.restState?.cooldownUnits },powerBuffs:cloneItem(p.restState?.potionBuffs||[])
             }));
@@ -181,7 +393,7 @@ function arenaAdd(a, players, beasts) {
         for (let i = 0; i < count; i++) {
             const n = 1 + Number(a.serial[b.id] || 0);
             a.serial[b.id] = n;
-            list.push(arenaInitiative({ id: itemId(), kind: 'beast', beastId: b.id, name: b.name + ' ' + n, side, beast: cloneItem(b), hp: b.hp, mp: b.mp, conditions: [], cooldowns: {} }));
+            list.push(arenaInitiative({ id: itemId(), kind: 'beast', beastId:b.id, ...(b.npcId?{npcId:b.npcId}:{}), name:b.npcId?b.name:b.name+' '+n, side, beast:cloneItem(b), hp: b.hp, mp: b.mp, conditions: [], cooldowns: {} }));
         }
     }
     a.participants.push(...list);
@@ -190,12 +402,18 @@ function arenaAdd(a, players, beasts) {
             if (v.restSourcePlayer) {
                 v.sourceId = a.participants.find(y => y.kind === 'player' && y.playerId === v.restSourcePlayer)?.id || null;
             }
+    for (const x of list) {
+        if (conditionHas(x,'Controlado')) {
+            x.home33=x.side;
+            x.side=opposite33(x.side);
+        }
+    }
     a.pendingInitiative = list.map(x => x.id);
     return list;
 }
 
-function arenaNextOriginal(a) {
-    const old = a.participants.findIndex(x => x.id === (a.sequenceCurrent ?? a.current)), n = a.participants.length;
+function arenaNextOriginal(a, removedIndex=null) {
+    const old = removedIndex!==null ? removedIndex-1 : a.participants.findIndex(x => x.id === (a.sequenceCurrent ?? a.current)), n = a.participants.length;
     if (!n)
         return;
     let wrapped = false;
@@ -226,6 +444,7 @@ function arenaNext(a) {
 }
 
 const ARENA_CONDITION_ART = {
+    Controlado: ['◉','#bc7eff'],
     Atordoado: ['✦', '#f0c75d'], Caído: ['↘', '#d6a47b'], Paralisado: ['ϟ', '#8ac7ff'], Cego: ['◉', '#bdbbc8'], Amedrontado: ['☾', '#b399e9'], Imobilizado: ['⛓', '#9bb7cc'], Exausto: ['◷', '#d4ab7e'], Concentrando: ['✧', '#7edbff'], Envenenado: ['☠', '#86d16c'], Queimando: ['♨', '#ff884a']
 };
 function arenaConditionNames(x) {
@@ -237,7 +456,7 @@ function arenaConditionIcon(name, v = null) {
     const icon = CHARACTER_CONDITION_ART[name]
         ? `<img class="condition-art-icon" src="${CHARACTER_CONDITION_ART[name]}" alt="">`
         : symbol;
-    return `<span class="arena-condition-icon" style="--condition-color:${color}" aria-label="${esc(v ? conditionDetails(v) + (v.sourceId && arenaState()?.participants.find(t => t.id === v.sourceId) ? ' · Origem: ' + arenaData(arenaState().participants.find(t => t.id === v.sourceId)).name : '') : name)}" tabindex="0">${icon}</span>`;
+    return `<span class="arena-condition-icon" style="--condition-color:${color}" aria-label="${esc(v ? conditionDetails(v) + (v.sourceId && arenaState()?.participants.find(t => t.id === v.sourceId) ? ' · Origem: ' + arenaData(arenaState().participants.find(t => t.id === v.sourceId)).name : '') : name)}" tabindex="0">${icon}${name==='Controlado' && v?.remaining!=null?`<b class="remaining33">${number(v.remaining)}</b>`:''}</span>`;
 }
 
 function arenaConditionStrip(x, empty = false) {
@@ -348,7 +567,17 @@ arenaDialog.addEventListener('submit', e => {
     if (!a)
         return;
     const players = [...e.target.querySelectorAll('[data-player-id]')].map(el => ({ p: state.characters.find(p => String(p.marketId) === el.dataset.playerId), side: el.querySelector('.arena-side').value })).filter(x => x.p);
-    const beasts = [...e.target.querySelectorAll('[data-beast-id]')].map(el => ({ b: arenaAvailableBeasts().find(b => String(b.id) === el.dataset.beastId), count: Number(el.querySelector('.arena-qty').value), side: el.querySelector('.arena-side').value })).filter(x => x.b && Number.isInteger(x.count) && x.count > 0 && x.count <= 30);
+    if(players.some(t=>deployed42(t.p.marketId))){$('arenaError').textContent='Há personagens mobilizados na guerra.';return}
+    if(e.target.dataset.uploading32){$('arenaError').textContent='Aguarde o carregamento do cenário.';return}
+    const available32=arenaAvailableBeasts()
+    const beasts = [...e.target.querySelectorAll('[data-beast-id]')].map(el => ({ b: available32.find(b => String(b.id) === el.dataset.beastId), count: Number(el.querySelector('.arena-qty').value), side: el.querySelector('.arena-side').value })).filter(x => x.b && Number.isInteger(x.count) && x.count > 0 && x.count <= 30);
+    const chosenNpcIds=new Set();
+    for(const el of e.target.querySelectorAll('[data-npc-id]')){
+        const n=npcRoster().find(v=>v.id===el.dataset.npcId);
+        if(!n||window.succession44.lost("npc:"+n.id)||npcActive(n.id)||chosenNpcIds.has(n.id))continue;
+        chosenNpcIds.add(n.id);
+        beasts.push({b:npcForBattle(n),count:1,side:el.querySelector('.arena-side').value});
+    }
     if (players.length + beasts.reduce((n, x) => n + x.count, 0) + a.participants.length > 60) {
         $('arenaError').textContent = 'Limite de 60 combatentes por batalha.';
         return;
@@ -606,11 +835,12 @@ function arenaFinishInitiative(a) {
     }
 }
 
-function arenaBattleIntro() {
+function arenaBattleIntro(warOpening = false) {
     if (document.getElementById('arenaIntro'))
         return;
     const intro = document.createElement('dialog');
     intro.id = 'arenaIntro';
+    if(warOpening) intro.classList.add('warOpening20');
     intro.setAttribute('aria-label', 'Início da batalha');
     intro.innerHTML = `<div class="intro-scene"><div class="intro-core"><svg class="intro-emblem" viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="introSteel"><stop stop-color="#777b80"/><stop offset=".5" stop-color="#fff4d6"/><stop offset="1" stop-color="#8a8b91"/></linearGradient><g id="introBlade"><path d="M80 9 89 27 86 100 74 100 71 27Z" fill="url(#introSteel)" stroke="#d8c39a"/><path d="M80 15V98" stroke="#94856d" fill="none"/><path d="M60 101Q80 94 100 101L98 109 62 109Z" fill="#ac7837" stroke="#e9c477" stroke-width="2"/><rect x="75" y="109" width="10" height="26" rx="3" fill="#443024" stroke="#b88b50"/><path d="M75 115H85M75 122H85M75 129H85" stroke="#a47742"/><circle cx="80" cy="139" r="7" fill="#b5894b" stroke="#f1d28d"/></g></defs><g class="intro-sword-a"><use href="#introBlade" transform="rotate(-43 80 80)"/></g><g class="intro-sword-b"><use href="#introBlade" transform="rotate(43 80 80)"/></g></svg><div class="intro-line"></div><div class="intro-title">BATALHA!</div><div class="intro-line"></div></div><button type="button" class="intro-skip">Pular ›</button></div>`;
     document.body.append(intro);
@@ -640,7 +870,7 @@ function arenaBattleIntro() {
     intro.showModal();
     if (state.volume) {
         try {
-            horn = new Audio('assets/audio/93d55b1120b3d9809c96223f.mp3');
+            horn = new Audio(warOpening ? 'assets/audio/guerra20.mp3' : 'assets/audio/93d55b1120b3d9809c96223f.mp3');
             horn.volume = clamp(state.volume / 100, 0, 1);
             horn.play().catch(() => {
             });
@@ -648,7 +878,7 @@ function arenaBattleIntro() {
         catch {
         }
     }
-    timer = setTimeout(closeIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 850 : 2600);
+    timer = setTimeout(closeIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 850 : (warOpening ? 5000 : 2600));
 }
 arenaDialog.addEventListener('close', () => {
     document.body.classList.remove('arena-view');
@@ -672,13 +902,13 @@ function arenaAttackOptions(x) {
     if (x.kind === 'beast')
         return (x.beast.attacks || []).map((w, i) => ({
             key: String(i), name: w.name, dice: w.dice, hit: number(w.hitBonus) + powerBonus(x, 'Acerto'), fixed: powerBonus(x, 'Dano'), target: w.target || 'Inimigos', requiresHit: w.requiresHit !== false, cost: Math.max(0, number(w.cost)), cooldown: Math.max(0, number(w.cooldown)), cooldownUnit: clockUnit(w.cooldownUnit), spec: w
-        }));
+        })).concat(attacks81(x));
     const p = arenaPlayer(x), w = p && activeWeapon(p);
     if (!w || w.basicAttack === false)
         return [];
     const wi = names.indexOf(w.attribute), i = w.attack === 'Físico' ? 2 : w.attack === 'Distância' ? 3 : wi >= 3 ? wi + 1 : 4, stat = combatStat(p, i), charged = chargeReady(w);
     return [{
-            key: 'weapon', name: w.name, dice: w.damage, hit: stat.mod + stat.level + powerBonus(x, 'Acerto') + powerModDelta(x, stat.attribute), target: 'Inimigos', requiresHit: true, cost: 0, weapon: w, blocked: stat.blocked, charged, extraDamage: charged ? w.charges.damage : null, fixed: equipmentBonus(p, 'Dano') + powerBonus(x, 'Dano')
+            key: 'weapon', name: itemName813(w), dice: w.damage, hit: stat.mod + stat.level + powerBonus(x, 'Acerto') + powerModDelta(x, stat.attribute), target: 'Inimigos', requiresHit: true, cost: 0, weapon: w, blocked: stat.blocked, charged, extraDamage: charged ? w.charges.damage : null, fixed: forgeLevel(w) + equipmentBonus(p, 'Dano') + powerBonus(x, 'Dano')
         }];
 }
 
@@ -820,7 +1050,7 @@ function arenaAttackHit(r, n) {
     if (r.o.charged && r.o.weapon?.charges.trigger === 'Quando ativa o efeito' && (number(r.o.weapon.charges.hit) !== 0 || diceText(r.o.extraDamage) !== '0'))
         r.o.weapon.charges.current -= Math.max(1, number(r.o.weapon.charges.cost));
     persist();
-    arenaAttackNextButton('Rolar dano', () => arenaAttackDamageBatch(r));
+    arenaAttackNextButton(r.remaining.length?'Rolar dano':'Aplicar dano', () => arenaAttackDamageBatch(r));
 }
 
 function arenaAttackDamageBatch(r) {
@@ -880,6 +1110,7 @@ $('diceDialog').addEventListener('cancel', e => {
 // RELÓGIO, CONDIÇÕES E RECARGAS
 // ==============================================================================
 const conditionRules = {
+    Controlado: 'Luta pelo lado oposto até se libertar ou o conjurador perder o controle',
     Atordoado: '−5 CA', Caído: 'Não pode agir até ser removido', Paralisado: 'CA = 0', Cego: 'Acerto exige superar CA + 5', Amedrontado: '−5 deslocamento', Imobilizado: 'Deslocamento = 0', Exausto: '−5 dano (mínimo 0)', Concentrando: '+2 de acerto por turno após o primeiro; consumido no ataque', Envenenado: 'Dano periódico', Queimando: 'Dano periódico'
 };
 const CLOCK_UNITS = ['Turnos próprios', 'Rodadas'];
@@ -888,7 +1119,7 @@ function clockUnit(v) {
 }
 
 function clockText(n, unit) {
-    return number(n) + ' ' + (clockUnit(unit) === 'Rodadas' ? 'rodada(s)' : 'turno(s) próprios');
+    return number(n) + ' ' + (clockUnit(unit)==='Rodadas'?(number(n)===1?'rodada':'rodadas'):(number(n)===1?'turno próprio':'turnos próprios'));
 }
 
 function clockSelect(name, value, label = 'Unidade de tempo') {
@@ -976,15 +1207,71 @@ function conditionList(x) {
 
 const conditionHas = (x, k) => arenaConditionNames(x || {}).includes(k);
 const conditionDot = k => k === 'Envenenado' || k === 'Queimando';
+function team33(x) { return x.home33 || x.side; }
+function opposite33(side) { return side === 'ally' ? 'enemy' : 'ally'; }
+function maintains33(source) {
+    return arenaAlive(source) && !['Caído','Atordoado','Paralisado'].some(k => conditionHas(source,k));
+}
+function canControl33(a, x, sourceId) {
+    if (!arenaAlive(x) || conditionHas(x,'Controlado')) return false;
+    if (!sourceId) return true;
+    const source = a.participants.find(y => y.id === sourceId);
+    return maintains33(source) && source.side !== x.side;
+}
+function syncControl33(a) {
+    if (!a?.participants) return;
+    let changed;
+    do {
+        changed=false;
+        for (const x of a.participants) {
+            if (!x.home33) continue;
+            const v = conditionList(x).find(c => c.kind === 'Controlado');
+            const source = v?.sourceId && a.participants.find(y => y.id === v.sourceId);
+            if (v && arenaAlive(x) && (!v.sourceId || (maintains33(source) && source.side === x.side))) continue;
+            if (v) {
+                x.conditions=x.conditions.filter(c => c!==v);
+                arenaLog(a,arenaData(x).name+' saiu do controle mental.');
+            }
+            x.side=x.home33;
+            delete x.home33;
+            changed=true;
+        }
+    } while (changed);
+}
+function canSwitch33(a,x) {
+    return !!x && arenaState()===a && arenaCurrent(a)===x && arenaAlive(x) &&
+        !x.home33 && !a.outcomeShown && !tcgBusy(a) && !fxBusy(a) && !arenaOutcomeOf(a);
+}
+async function askSwitch33(a,x) {
+    if (!canSwitch33(a,x)) return;
+    const name=arenaData(x).name, side=opposite33(x.side);
+    const group=side==='ally'?'os aliados':'os inimigos';
+    const ok=await openSiteDialog({title:'Mudar de lado?',message:name+' passará a lutar com '+group+'.',confirm:true,okText:'Sim',cancelText:'Não'});
+    if (ok!==true || !canSwitch33(a,x) || side===x.side) return;
+    x.side=side;
+    a.manualSide33=true;
+    syncControl33(a);
+    arenaLog(a,name+' mudou de lado e agora luta com '+group+'.');
+    tcgHideTip();
+    arenaSave();
+}
+
 function conditionRemove(a, x, k, why) {
     x.conditions = conditionList(x).filter(v => v.kind !== k);
+    if (k==='Controlado') syncControl33(a);
     arenaLog(a, `${arenaData(x).name}: ${k} ${why}.`);
 }
 
 function conditionPut(a, x, v) {
     if (conditionHas(x, v.kind))
         return false;
+    if (v.kind==='Controlado') {
+        if (!canControl33(a,x,v.sourceId)) return false;
+        x.home33=x.side;
+        x.side=opposite33(x.side);
+    }
     conditionList(x).push(clockStamp(a, v));
+    syncControl33(a);
     fxEmit(a, x, { kind: "condition", label: v.kind, style: v.kind === 'Envenenado' ? 'poison' : v.kind === 'Queimando' ? 'fire' : 'arcane' });
     arenaLog(a, `${arenaData(x).name}: ${v.kind} aplicado${v.remaining === null ? '' : ` (${clockText(v.remaining, v.durationUnit)})`}.`);
     return true;
@@ -1064,7 +1351,10 @@ function conditionTurnNext(a) {
     conditionEndTurn(a, old);
     powerExpire(a, old);
     passiveEndTurn(a, old);
-    arenaNextOriginal(a);
+    arenaAdvanceAndBegin(a);
+}
+function arenaAdvanceAndBegin(a,removedIndex=null) {
+    arenaNextOriginal(a,removedIndex);
     const cur = arenaCurrent(a);
     if (cur) {
         conditionBeginTurn(a, cur);
@@ -1077,6 +1367,7 @@ function conditionTurnNext(a) {
 function conditionDamage(a, x, damage, maxDie = false, critical = false, visual = {}) {
     const d = arenaData(x), before = d.hp, after = Math.max(0, before - Math.max(0, damage));
     d.source.hp = after;
+    if (!after) syncControl33(a);
     fxEmit(a, x, { kind: "damage", amount: before - after, critical, defeated: before > 0 && after === 0, ...visual });
     if (before > after && (maxDie || critical) && conditionHas(x, 'Concentrando'))
         conditionRemove(a, x, 'Concentrando', 'interrompido pelo dano');
@@ -1086,6 +1377,7 @@ function conditionDamage(a, x, damage, maxDie = false, critical = false, visual 
 let conditionRoll = null;
 function conditionTaskValid(a, t) {
     const x = a.participants.find(x => x.id === t.target);
+    if (t.type==='initial' && t.kind==='Controlado' && !canControl33(a,x,t.config.sourceId)) return false;
     return x && arenaAlive(x) && (t.type === 'initial' ? !conditionHas(x, t.kind) : conditionList(x).some(v => v.id === t.condition));
 }
 
@@ -1094,8 +1386,8 @@ function conditionPrune(a) {
         a.conditionTasks.shift();
 }
 
-function conditionResolve(a) {
-    if (!a || conditionRoll || $('diceDialog').open)
+function conditionResolve(a, reuseTable = false) {
+    if (!a || conditionRoll || ($('diceDialog').open && !reuseTable))
         return;
     conditionPrune(a);
     if (!conditionPending(a)) {
@@ -1103,7 +1395,8 @@ function conditionResolve(a) {
         return;
     }
     const task = a.conditionTasks[0], x = a.participants.find(x => x.id === task.target), v = task.config;
-    openRoll();
+    if (reuseTable && $('diceDialog').open) clearDiceTable();
+    else openRoll();
     if (!$('diceDialog').open)
         return;
     $('dicePick').hidden = true;
@@ -1319,7 +1612,9 @@ function effectCredit(a, source, target, before, after) {
 }
 
 function effectSources(x) {
-    return x?.kind === 'player' && arenaPlayer(x) ? activeEquipment(arenaPlayer(x)) : [];
+    const p=x?.kind==='player'&&arenaPlayer(x);
+    // Preserva as restrições de efeitos ativados na arena.
+    return p ? activeEquipment(p).filter(item=>item.category!=='Escudos'||compatible(p,item)) : [];
 }
 
 function effectCondition(e) {
@@ -1336,6 +1631,7 @@ function effectApply(r, owner, target, item, e, damage) {
     const a = r.a, kind = effectCondition(e), label = `${item.name} — ${e.kind}`;
     if (!arenaAlive(owner) || !effectChargeAvailable(item, e, r))
         return;
+    if (kind==='Controlado' && !canControl33(a,target,owner.id)) return;
     if (kind && (!arenaAlive(target) || conditionHas(target, kind) || conditionTasks(a).some(t => t.target === target.id && t.kind === kind && t.type === 'initial')))
         return;
     if (['Reflexão de dano', 'Contra-ataque'].includes(e.kind) && !arenaAlive(target))
@@ -1446,7 +1742,7 @@ function powerWeaponOpen(a) {
     const x = arenaCurrent(a), p = x?.kind === 'player' ? arenaPlayer(x) : null;
     if (!p || !conditionCanAct(a, x))
         return;
-    powerDialog.innerHTML = `<h2>Trocar arma — ${esc(p.name)}</h2><p>Ativa: ${esc(activeWeapon(p)?.name || 'Nenhuma')}</p><div class="power-tiles">${offhandWeapon(p) ? `<button data-weapon-choice="offhand">${imageMarkup(offhandWeapon(p))}<span>${esc(offhandWeapon(p).name)} · Mão auxiliar</span></button>` : ''}${reserves(p).map((w, i) => `<button data-weapon-choice="${i}">${imageMarkup(w)}<span>${esc(w.name)}</span></button>`).join('')}</div><button data-weapon-close>Fechar</button>`;
+    powerDialog.innerHTML = `<h2>Trocar arma — ${esc(p.name)}</h2><p>Ativa: ${esc(itemName813(activeWeapon(p)) || 'Nenhuma')}</p><div class="power-tiles">${offhandWeapon(p) ? `<button data-weapon-choice="offhand">${imageMarkup(offhandWeapon(p))}<span>${esc(itemName813(offhandWeapon(p)))} · Mão auxiliar</span></button>` : ''}${reserves(p).map((w, i) => `<button data-weapon-choice="${i}">${imageMarkup(w)}<span>${esc(itemName813(w))}</span></button>`).join('')}</div><button data-weapon-close>Fechar</button>`;
     powerDialog.querySelector('[data-weapon-close]').onclick = () => powerDialog.close();
     powerDialog.querySelectorAll('[data-weapon-choice]').forEach(b => b.onclick = () => {
         if (arenaState() === a && arenaCurrent(a) === x && switchPrepared(p, b.dataset.weaponChoice === 'offhand' ? 'offhand' : +b.dataset.weaponChoice)) {
@@ -1469,7 +1765,7 @@ function powerList(x, kind) {
     if (x.kind === 'beast')
         return spells(p);
     const w = activeWeapon(p);
-    return canConjureWith(w) ? spellSlots(w).slice(0, spellLimit(w, p)).map(id => spells(p).find(s => s.id === id)).filter(Boolean) : [];
+    return canConjureWith(w) ? fixedSlots814(w,p).slice(0, spellLimit(w, p)).map(id => forgeSpellList(w,p).find(s => s.id === id)).filter(Boolean) : [];
 }
 
 function powerKey(kind, s) {
@@ -1481,7 +1777,7 @@ function powerBuffs(x) {
 }
 
 function powerBonus(x, k) {
-    return powerBuffs(x).reduce((n, b) => n + (b.kind === k ? number(b.amount) : 0), 0);
+    return gearBonus81(x,k)+powerBuffs(x).reduce((n, b) => n + (b.kind === k ? number(b.amount) : 0), 0);
 }
 
 function powerAttr(x, k) {
@@ -1509,7 +1805,8 @@ function powerTargetRule(e, s, kind) {
 
 function powerTargets(a, x, s, kind, e) {
     const rule = powerTargetRule(e, s, kind);
-    return a.participants.filter(t => (arenaAlive(t) || e.kind === 'Restaurar PV') && (rule === 'self' ? t === x : rule === 'ally' ? t.side === x.side : rule === 'enemy' ? t.side !== x.side : true));
+    const control = e.kind==='Aplicar condição' && e.condition==='Controlado';
+    return a.participants.filter(t => (!control || canControl33(a,t,x.id)) && (arenaAlive(t) || e.kind === 'Restaurar PV') && (rule === 'self' ? t === x : rule === 'ally' ? t.side === x.side : rule === 'enemy' ? t.side !== x.side : true));
 }
 
 function powerEffects(q) {
@@ -1546,7 +1843,7 @@ function powerOpen(kind, preselected = null) {
     const list = powerList(x, kind);
     if (!list.length)
         return toast(kind === 'spell' ? 'Nenhuma magia disponível na arma ativa.' : 'Nenhuma habilidade aprendida.');
-    powerDialog.innerHTML = `<form><h2>${kind === 'spell' ? 'Magias' : 'Habilidades'} — ${esc(arenaData(x).name)}</h2><div class="power-tiles">${list.map((s, i) => `<button type="button" data-power-select="${i}"><img src="${kind === 'spell' ? spellImage(s) : skillImage(s)}" alt=""><span>${esc(s.name)}</span>${kind === 'skill' && passiveIsOn(x, s) ? '<small class="passive-on">ATIVA</small>' : kind === 'skill' && s.type === 'Automática' ? '<small>Automática</small>' : ''}${number(x.cooldowns?.[powerKey(kind, s)]) ? `<small>Recarga: ${clockText(x.cooldowns[powerKey(kind, s)], x.cooldownUnits?.[powerKey(kind, s)])}</small>` : ''}</button>`).join('')}</div><div id="powerFields"></div><p id="powerError" role="alert"></p><div class="arena-buttons"><button type="submit">Usar</button><button type="button" data-power-close>Cancelar</button></div></form>`;
+    powerDialog.innerHTML = `<form><h2>${kind === 'spell' ? 'Magias' : 'Habilidades'} — ${esc(arenaData(x).name)}</h2><div class="power-tiles">${list.map((s, i) => `<button type="button" data-power-select="${i}"><img src="${kind === 'spell' ? spellImage(s) : skillImage(s)}" alt=""><span>${esc(s.name)}</span>${kind === 'skill' && passiveIsOn(x, s) ? '<small class="passive-on">ATIVA</small>' : kind === 'skill' && s.type === 'Automática' ? '<small>Automática</small>' : ''}${number(x.cooldowns?.[powerKey(kind, s)]) ? `<small>Recarga: ${clockText(Math.min(x.cooldowns[powerKey(kind,s)],Math.max(1,number(powerProfile(x,s).cooldown))),x.cooldownUnits?.[powerKey(kind,s)])}</small>` : ''}</button>`).join('')}</div><div id="powerFields"></div><p id="powerError" role="alert"></p><div class="arena-buttons"><button type="submit">Usar</button><button type="button" data-power-close>Cancelar</button></div></form>`;
     const f = powerDialog.querySelector('form');
     let s = list[preselected ?? 0] || list[0];
     if (preselected !== null)
@@ -1554,7 +1851,7 @@ function powerOpen(kind, preselected = null) {
     function draw() {
         const q = powerProfile(x, s), effects = powerEffects(q), err = powerBlocked(x, s, kind);
         f.querySelectorAll('[data-power-select]').forEach((b, i) => b.classList.toggle('selected', list[i] === s));
-        $('powerFields').innerHTML = `<h3>${esc(s.name)}</h3><p>${esc(s.description || '')}</p>${kind === 'skill' && passiveIsOn(x, s) ? '<button type="button" data-passive-off>Desativar habilidade</button>' : ''}<small>${esc(q.costType === 'Nenhum' ? 'Sem custo' : q.cost + ' ' + q.costType)} · Recarga: ${clockText(q.cooldown, q.cooldownUnit)}${kind === 'spell' ? '' : ' · ' + esc(q.durationMode || 'Instantânea')}</small>${kind === 'skill' && q.attackCount > 1 ? multiTargetMarkup(a, x, s, q, effects) : effects.map((e, i) => {
+        $('powerFields').innerHTML = `<h3>${esc(s.name)}</h3><p>${esc(s.description || '')}</p>${kind === 'skill' && passiveIsOn(x, s) ? '<button type="button" data-passive-off>Desativar habilidade</button>' : ''}<small>${esc(q.costType === 'Nenhum' ? 'Sem custo' : q.cost + ' ' + q.costType)}${q.cooldown?' · Recarga: '+clockText(q.cooldown,q.cooldownUnit):''}${kind === 'spell' ? '' : ' · ' + esc(q.durationMode || 'Instantânea')}</small>${kind === 'skill' && q.attackCount > 1 ? multiTargetMarkup(a, x, s, q, effects) : effects.map((e, i) => {
             const ts = powerTargets(a, x, s, kind, e), all = kind === 'skill' && e.target.startsWith('Todos') || kind === 'spell' && s.targetMode === 'Todos os permitidos', multi = kind === 'spell' && s.multiple && s.targetMode !== 'Todos os permitidos' && powerTargetRule(e, s, kind) !== 'self';
             return `<fieldset data-power-effect="${i}"><legend>${esc(kind === 'spell' ? spellEffectText(e) : skillEffectText(e))}</legend>${ts.map((t, j) => `<label class="power-target"><input type="${multi || all ? 'checkbox' : 'radio'}" name="power${i}" value="${esc(t.id)}" ${all || j === 0 ? 'checked' : ''} ${all ? 'disabled' : ''}>${esc(arenaData(t).name)} · PV ${arenaData(t).hp}/${arenaData(t).maxHP}</label>`).join('') || '<small>Nenhum alvo disponível.</small>'}${multi ? `<small>Até ${Math.max(1, number(s.maxTargets))} alvos.</small>` : ''}</fieldset>`;
         }).join('')}`;
@@ -1667,6 +1964,7 @@ function powerPutBuff(a, x, t, s, kind, q, e) {
 }
 
 function powerApplyCondition(a, x, t, e) {
+    if (e.condition==='Controlado' && !canControl33(a,t,x.id)) return;
     if (conditionHas(t, e.condition) || !CONDITION_KINDS.includes(e.condition) || !arenaAlive(t))
         return;
     const v = {
@@ -1688,7 +1986,9 @@ async function powerExecute(a, x, s, kind, jobs, attackGroups = null) {
     openRoll();
     if (!$('diceDialog').open)
         return;
+    let directSave35 = false;
     powerRun = { a, x, s };
+    $('diceTitle').textContent = s.name;
     $('dicePick').hidden = true;
     $('diceClear').hidden = true;
     $('diceRoll').hidden = true;
@@ -1787,7 +2087,8 @@ async function powerExecute(a, x, s, kind, jobs, attackGroups = null) {
                 }
                 if (isDice) {
                     const rolls = await powerDice(`${s.name} — ${offensive ? 'dano' : 'recuperação'}`, ds), base = rolls.reduce((n, v) => n + v.n, 0);
-                    await powerPause(`Rolagem compartilhada: ${base} ${sign(fixed)}`, base + fixed);
+                    const stageLabel=offensive?'Dano':'Recuperação';
+                    await powerPause(ds.length?`${stageLabel} · ${base} ${sign(fixed)}`:(offensive?'Dano fixo':'Recuperação fixa'),base+fixed);
                     for (const { t, crit } of targets) {
                         const extra = crit && offensive ? await powerDice(`${s.name} — crítico em ${arenaData(t).name}`, ds) : [], sum = base + fixed + extra.reduce((n, v) => n + v.n, 0);
                         if (offensive) {
@@ -1826,7 +2127,13 @@ async function powerExecute(a, x, s, kind, jobs, attackGroups = null) {
         }
         if (kind === 'skill' && ['Passiva', 'Mista'].includes(s.type) && (s.type === 'Passiva' || q.effects.some(e => e.trigger === 'Enquanto ativo')))
             passiveOn(a, x, s, q);
-        arenaAttackSummary(s.name + ' — ação concluída. Consulte o registro da batalha.');
+        // A condition-only cast has no attack or damage dice of its own.
+        if (kind === 'spell' && !s.requiresHit && jobs.every(j => j.effect.kind === 'Aplicar condição')) {
+            conditionPrune(a);
+            const next = conditionTasks(a)[0];
+            directSave35 = next?.type === 'initial' && next.config.sourceId === x.id;
+        }
+        if (!directSave35) arenaAttackSummary(s.name + ' — ação concluída.');
     }
     catch (err) {
         console.error(err);
@@ -1837,6 +2144,7 @@ async function powerExecute(a, x, s, kind, jobs, attackGroups = null) {
         powerRollWait = null;
         $('arenaDamageNext').hidden = true;
         $('diceClose').disabled = false;
+        if (directSave35 && arenaState() === a) conditionResolve(a, true);
         arenaSave();
     }
 }
@@ -2000,6 +2308,7 @@ async function autoExecute(a, x, s, q, trigger, eventTarget, eventCritical, jobs
     if (!$('diceDialog').open)
         return;
     powerRun = { a, x, s };
+    $('diceTitle').textContent = s.name + ' — reação';
     autoSkillDepth++;
     $('dicePick').hidden = true;
     $('diceClear').hidden = true;
@@ -2013,7 +2322,13 @@ async function autoExecute(a, x, s, q, trigger, eventTarget, eventCritical, jobs
         if (q.cooldown)
             clockCooldown(x, k, q.cooldown, q.cooldownUnit);
         arenaLog(a, `${d.name}: ${s.name} (${trigger})${cost ? ' · custo ' + cost + ' ' + q.costType : ''}.`);
-        await powerPause(`${d.name} — ${s.name}!`, undefined, 'Resolver reação');
+        const firstJob=jobs.find(j=>j.targets.some(t=>arenaAlive(t)||j.e.kind==='Restaurar PV'));
+        const firstTarget=firstJob?.targets.find(t=>arenaAlive(t)||firstJob.e.kind==='Restaurar PV');
+        const firstEffect=firstJob?.e;
+        const opensWithHit=firstTarget&&!(trigger==='Ao acertar ataque'&&firstTarget===eventTarget)&&
+           (firstEffect.requiresHit||['Dano adicional à arma','Dano independente'].includes(firstEffect.kind));
+        const opponent=firstTarget&&firstTarget!==x?' → '+arenaData(firstTarget).name:'';
+        await powerPause(d.name+opponent,undefined,opensWithHit?'Rolar D20':'Resolver reação');
         const armed = !!opt?.weapon?.chargeArmed;
         let chargeSpent = false;
         const w = opt?.weapon;
@@ -2071,7 +2386,7 @@ async function autoExecute(a, x, s, q, trigger, eventTarget, eventCritical, jobs
                 continue;
             if (offensive || ['Restaurar PV', 'Restaurar PM'].includes(e.kind)) {
                 const dice = offensive ? autoDamageSpec(e, e.kind === 'Dano adicional à arma' ? opt : null) : e.dice || {}, ds = powerDiceArray(dice), rolls = await powerDice(`${s.name} — ${offensive ? 'dano' : 'recuperação'}`, ds), base = rolls.reduce((n, v) => n + v.n, 0), fixed = number(dice.fixed);
-                await powerPause(`${offensive ? 'Dano' : 'Recuperação'}: ${base} ${sign(fixed)}`, base + fixed);
+                await powerPause(ds.length?`${offensive?'Dano':'Recuperação'} · ${base} ${sign(fixed)}`:(offensive?'Dano fixo':'Recuperação fixa'),base+fixed);
                 if (opt?.charged && w?.charges.trigger === 'Quando ativa o efeito' && !chargeSpent && (number(w.charges.hit) !== 0 || diceText(opt.extraDamage) !== '0')) {
                     w.charges.current -= Math.max(1, number(w.charges.cost));
                     chargeSpent = true;
@@ -2224,7 +2539,8 @@ function arenaConsumablesOpen(a, preselected = null) {
     const items = arenaConsumableItems(p);
     if (!items.length)
         return toast('Nenhum consumível na mochila.');
-    let selected = items[preselected ?? 0] || items[0];
+    let selected = items[preselected ?? 0];
+    if (!selected) return;
     powerDialog.innerHTML = `<form><h2>Consumíveis — ${esc(p.name)}</h2><div class="power-tiles">${items.map(({ item }, i) => `<button type="button" data-consumable="${i}">${imageMarkup(item)}<span>${esc(item.name)} ×${item.quantity}</span></button>`).join('')}</div><div id="consumableFields"></div><p id="consumableError" role="alert"></p><div class="arena-buttons"><button type="submit">Consumir</button><button type="button" data-consumable-close>Cancelar</button></div></form>`;
     const f = powerDialog.querySelector('form');
     if (preselected !== null)
@@ -2273,8 +2589,10 @@ function arenaConsumablesOpen(a, preselected = null) {
 }
 
 async function arenaConsume(a, x, t, index, id) {
-    const p = arenaPlayer(x), item = bag(p)[index];
-    if (!item || item.id !== id || !item.quantity || powerRun || $('diceDialog').open || !conditionCanAct(a, x) || t.side !== x.side)
+    const p = arenaPlayer(x);
+    if (!p || !Number.isInteger(index) || index < 0 || index >= 40) return;
+    const item = bag(p)[index];
+    if (!usableConsumableItem(item) || item.id !== id || powerRun || $('diceDialog').open || !conditionCanAct(a, x) || t.side !== x.side)
         return;
     const cons = usableConsumableEffect(item)||{}, type = cons.type || 'Narrativo';
     if (!arenaAlive(t) && type !== 'Restaurar PV')
@@ -2311,6 +2629,8 @@ async function arenaConsume(a, x, t, index, id) {
                 total = Math.max(0, number(cons.amount?.fixed));
             }
         }
+        // A mochila pode ter mudado durante a rolagem.
+        if (bag(p)[index] !== item || item.id !== id || !usableConsumableItem(item)) return;
         item.quantity--;
         if (item.quantity === 0)
             bag(p)[index] = null;
@@ -2372,8 +2692,8 @@ let arenaOutcomeTimer = 0;
 function arenaOutcomeOf(a) {
     if (!a || a.initiativePhase)
         return null;
-    const allies = a.participants.filter(x => x.side === 'ally'), enemies = a.participants.filter(x => x.side === 'enemy');
-    if (!allies.length || !enemies.length)
+    const allies = a.participants.filter(x => team33(x) === 'ally'), enemies = a.participants.filter(x => team33(x) === 'enemy');
+    if (!a.manualSide33 && (!allies.length || !enemies.length))
         return null;
     const al = allies.some(arenaAlive), en = enemies.some(arenaAlive);
     return al && !en ? 'victory' : en && !al ? 'defeat' : !al && !en ? 'draw' : null;
@@ -2463,14 +2783,14 @@ document.addEventListener('close', arenaOutcomeSchedule, true);
 // ==============================================================================
 const restArt = 'assets/images/adcf1b21cc5163d4b17e2673.webp', restFireArt = 'assets/images/45a19b2de6772a2031de1c6f.webp', restAudio = 'assets/audio/f304321ceeeda7960e66e81a.ogg';
 let restRunning = false;
-function restSaveEncounter(a) {
-    for (const x of a.participants) {
+function restSaveEncounter(a, leaving=a.participants) {
+    for (const x of leaving) {
         if (x.kind !== 'player')
             continue;
         const p = arenaPlayer(x);
         if (!p)
             continue;
-        const conditions = cloneItem(conditionList(x));
+        const conditions = cloneItem(conditionList(x).filter(v=>v.kind!=='Controlado'));
         for (const v of conditions) {
             const owner = a.participants.find(y => y.id === v.sourceId);
             v.restSourcePlayer = owner?.kind === 'player' ? owner.playerId : (v.restSourcePlayer || null);
@@ -2611,6 +2931,7 @@ async function restAmount(p, k, spec) {
 }
 
 async function restExecute(players, options) {
+    if(players.some(p=>deployed42(p.marketId)))return toast('Retire do descanso quem está na guerra.');
     if (restRunning || arenaState())
         return;
     restRunning = true;
@@ -2655,6 +2976,7 @@ async function restExecute(players, options) {
                 p.restState.cooldownUnits = {};
             }
         }
+        if(options.type==='long')window.advanceRest();
         persist();
         render();
         restShowScene(results, options.type);
@@ -2734,4 +3056,5 @@ function restShowSummary(results) {
 }
 
 // Revisão de estabilidade e documentação — 0.7.0.
+
 

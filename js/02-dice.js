@@ -1,3 +1,4 @@
+
 // ==============================================================================
 // DADOS 3D — malhas, texturas, física, som e mesa de rolagem
 // ==============================================================================
@@ -1337,7 +1338,7 @@ function clearDiceTable() {
     stopDiceSounds();
     tableDice = [];
     diceBusy = false;
-    $('diceStage').textContent = 'Toque em um dado para lançá-lo.';
+    $('diceStage').replaceChildren();
     $('diceSummary').textContent = '';
     $('diceApplyPrice').disabled = true;
     $('diceRoll').disabled = false;
@@ -1353,7 +1354,10 @@ function openRoll(i = null) {
     document.getElementById('tcgLevelOption')?.remove();
     diceMode = null;
     const p = c();
-    if (i !== null) {
+    if (i === 7) {
+        const initiative = combatStat(p, 1);
+        diceMode = { label: 'Teste de Iniciativa', attribute: 'Iniciativa', mod: initiative.mod, level: 0, manual: true };
+    } else if (i !== null) {
         const idx = [-1, 0, 1, 2, 3, 4, 5][i];
         if (idx === undefined || idx < 0)
             return;
@@ -1366,7 +1370,7 @@ function openRoll(i = null) {
     $('diceRoll').hidden = true;
     $('diceClear').hidden = false;
     $('diceDialog').showModal();
-    if (i !== null)
+    if (i !== null && i !== 7)
         tcgNarrativeLevel(p.level);
 }
 
@@ -1383,7 +1387,7 @@ function showThrowHand() {
     handTimer = setTimeout(() => hand.remove(), 630);
 }
 
-function appendDie(d) {
+function appendDie(d, preset46) {
     if (!$('diceDialog').open || !dieTypes.includes(d))
         return;
     if (tableDice.length >= 40) {
@@ -1393,7 +1397,7 @@ function appendDie(d) {
     const stage = $('diceStage');
     if (!tableDice.length)
         stage.replaceChildren();
-    const n = rollValue(d), wrap = document.createElement('div'), cv = document.createElement('canvas'), text = document.createElement('small');
+    const n = preset46?.face46 ?? rollValue(d), wrap = document.createElement('div'), cv = document.createElement('canvas'), text = document.createElement('small');
     wrap.className = 'die-wrap rolling';
     cv.width = cv.height = 240;
     cv.setAttribute('aria-label', 'D' + d + ' rolando');
@@ -1551,4 +1555,5 @@ $('diceDialog').addEventListener('close', () => {
     $('diceApplyPrice').hidden = true;
 });
 // Mochila: estrutura de dados, formulário e movimentação. Integração de combate em etapa posterior.
+
 

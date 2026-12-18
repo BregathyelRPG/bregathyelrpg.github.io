@@ -1,3 +1,4 @@
+
 // Bregathyel 1.0.7: Enchant exclusivo animado nas 12 armas lendárias únicas.
 // A galeria, o catálogo, o baú e a mochila usam imageMarkup(x): SEM aura.
 // Densidade 160% e velocidade 180%: parâmetros aprovados na demonstração.
@@ -40,7 +41,7 @@ function equippedLegendaryMarkup(item){
   if(!UNIQUE_ENCHANT_PROFILES[slug])return imageMarkup(item);
   const src=itemArt(item);
   if(!src)return imageMarkup(item);
-  return `<span class="unique-enchant" data-unique-enchant="${slug}" aria-label="Arma lendária única equipada com aura mágica animada"><canvas class="unique-mist-behind" aria-hidden="true"></canvas><img class="item-art" src="${src}" alt=""><canvas class="unique-mist-front" aria-hidden="true"></canvas></span>`;
+  return `<span class="unique-enchant" data-unique-enchant="${slug}" aria-label="Arma lendária única equipada com aura mágica animada"><canvas class="unique-mist-behind" aria-hidden="true"></canvas><img class="item-art" data-aura="${aura86(item)}" data-forge-tint="${forgeTint22(item)}" src="${src}" alt=""><canvas class="unique-mist-front" aria-hidden="true"></canvas>${marks31(item)}</span>`;
 }
 (function startLegendaryEnchants(){
   const SIZE=240, TAU=Math.PI*2, DENSITY=1.60, SPEED=1.80;
@@ -206,3 +207,4 @@ function equippedLegendaryMarkup(item){
     reconcile();
   }
 })();
+

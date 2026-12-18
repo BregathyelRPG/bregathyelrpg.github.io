@@ -1,9 +1,10 @@
 
+
 'use strict';
 // ==============================================================================
 // NÚCLEO — constantes, regras de atributos, estado e armazenamento
 // ==============================================================================
-const APP_VERSION = '1.1.18';
+const APP_VERSION = '2.0';
 const appVersionLabel = document.getElementById('appVersion');
 if (appVersionLabel)
     appVersionLabel.textContent = 'Bregathyel · v' + APP_VERSION;
@@ -11,13 +12,14 @@ const $ = id => document.getElementById(id), names = ['Força', 'Destreza', 'Con
     'Humano': [0, 0, 0, 0, 0, 0], 'Elfo': [0, 1, -1, 0, 0, 0], 'Orc': [1, 0, 0, -1, 0, 0], 'Anão': [0, 0, 1, 0, 0, -1], 'Draconato': [0, -1, 0, 0, 1, 0], 'Halfling': [0, 0, -1, 0, 0, 1], 'Tiefling': [0, 0, -1, 1, 0, 0], 'Outro': [0, 0, 0, 0, 0, 0]
 }, classes = ['Guerreiro', 'Arqueiro', 'Mago', 'Ladino', 'Clérigo', 'Paladino', 'Bárbaro', 'Druida', 'Bardo', 'Monge', 'Feiticeiro', 'Bruxo', 'Outro'];
 const Rules = {
-    mod: n => n > 19 ? 4 + Math.floor((n - 19) / 5) : Math.floor((n - 10) / 2), capacity: c => Math.min(40, 10 + c.level - 1 + Math.floor(Math.max(0, effectiveAttrs(c)[0] - 8) / 4)), maxHP: c => Math.max(1, 10 + effectiveAttrs(c)[2] + equipmentBonus(c, "PV máximos")), maxMP: c => Math.max(0, 10 + Math.floor((Rules.mod(effectiveAttrs(c)[3]) + Rules.mod(effectiveAttrs(c)[4])) / 2) + equipmentBonus(c, "PM máximos"))
+    mod: n => n > 19 ? 4 + Math.floor((n - 19) / 5) : Math.floor((n - 10) / 2), capacity: c => Math.min(40, 10 + c.level - 1 + Math.floor(Math.max(0, effectiveAttrs(c)[0] - 8) / 4)), maxHP: c => Math.max(1, 10 + effectiveAttrs(c)[2] + equipmentBonus(c, "PV máximos")), maxMP: maxMana36
 };
 const fresh = () => ({
     name: 'Aelarion', race: 'Elfo', class: 'Arqueiro', subclass: '', level: 1, attrs: [12, 16, 12, 10, 14, 8], initialAttrs: [12, 16, 12, 10, 14, 8], hp: 22, mp: 11, xp: 0, movement: 9, coins: [0, 0, 0], kills: 0, killHistory: [], sex: 'Macho', photo: ''
 });
 
 const CHARACTER_CONDITION_ART = {
+    'Controlado': 'assets/images/status_controlado.webp',
     'Atordoado': 'assets/images/status_atordoado.png',
     'Caído': 'assets/images/status_caido.png',
     'Paralisado': 'assets/images/status_paralisado.png',
@@ -79,6 +81,29 @@ function renderPortraitConditions(p) {
     overlay.setAttribute('aria-label', active.length ? `Condições ativas: ${active.join(', ')}` : 'Sem condições ativas');
 }
 const validInitialAttrs = p => Array.isArray(p.initialAttrs) && p.initialAttrs.length === 6 && p.initialAttrs.every(Number.isSafeInteger);
+// Base racial e equipamentos seguem os modificadores. XP em INT e SAB entra uma única vez.
+function manaOrigin36(p) {
+    if (validInitialAttrs(p)) return p.initialAttrs;
+    if (Array.isArray(p.manaOrigin36) && p.manaOrigin36.length === 6 &&
+        p.manaOrigin36.every(Number.isFinite)) return p.manaOrigin36;
+    return p.attrs;
+}
+function maxMana36(p, extraInt = 0, extraSab = 0) {
+    const origin = manaOrigin36(p);
+    const invested = Math.max(0,p.attrs[3]-origin[3]) + Math.max(0,p.attrs[4]-origin[4]);
+    const intelligence = Math.max(1,origin[3] + equipmentBonus(p, names[3]) + extraInt);
+    const wisdom = Math.max(1,origin[4] + equipmentBonus(p, names[4]) + extraSab);
+    const base = 10 + Math.floor((Rules.mod(intelligence) + Rules.mod(wisdom)) / 2);
+    return Math.max(0, base + invested + equipmentBonus(p, 'PM máximos'));
+}
+function changeAttr36(p, i, delta) {
+    // Fichas legadas ainda sem distribuição confirmada ganham os novos pontos desde já.
+    if ((i===3 || i===4) && manaOrigin36(p) === p.attrs) p.manaOrigin36 = [...p.attrs];
+    p.attrs[i] += delta;
+    p.xp -= delta;
+    p.hp = Math.min(p.hp, resourceMax('hp', p));
+    p.mp = Math.min(p.mp, resourceMax('mp', p));
+}
 function attrFloor(p, i) {
     return validInitialAttrs(p) ? p.initialAttrs[i] : p.attrs[i];
 }
@@ -119,6 +144,7 @@ function configureInitialAttrs() {
         if (new Set(a).size !== 6 || a.some(v => !values.includes(v)))
             return;
         p.initialAttrs = a.map((v, i) => v + racial[i]);
+        delete p.manaOrigin36;
         let deficit = 0;
         p.attrs = p.attrs.map((v, i) => {
             deficit += Math.max(0, p.initialAttrs[i] - v);
@@ -164,6 +190,7 @@ function switchCharacter(i) {
 }
 
 function addCharacter(p) {
+    if (Array.isArray(p.learnedSpells)) p.learnedSpells.forEach(updateDomination36);
     state.characters.push(p);
     switchCharacter(state.characters.length - 1);
 }
@@ -217,7 +244,15 @@ function toast(t) {
     }
 }
 
+function showCampaignLabel() {
+    const label = $('campaignLabel');
+    const name = String(state.campaignName || '').trim() || 'Campanha sem nome';
+    label.textContent = name;window.realmDate?.();
+    label.title = name;
+    label.setAttribute('aria-label','Editar nome da campanha: '+name);
+}
 function render() {
+    showCampaignLabel();
     renderSwitch();
     normalizeWallet(c());
     let p = c(), ea = effectiveAttrs(p), m = ea.map(Rules.mod);
@@ -227,7 +262,7 @@ function render() {
     document.body.classList.toggle('light', !state.dark);
     $('themeSwitch').setAttribute('aria-checked', String(!!state.dark));
     $('volume').value = state.volume;
-    $('name').textContent = p.name;
+    $('name').textContent = p.name;window.sheetTitles31?.();
     $('identity').textContent = [p.race, p.class, p.level >= 3 ? p.subclass : ''].filter(Boolean).join(' · ');
     $('portrait').src = p.photo || racePortrait(p.race, p.sex);
     renderPortraitConditions(p);
@@ -591,7 +626,9 @@ $('bars').addEventListener('keydown', e => {
 // ==============================================================================
 const siteDialog = $('siteDialog');
 let dialogResolve = null;
-function openSiteDialog({ title, message = '', value, confirm = false, danger = false }) {
+function openSiteDialog({ title, message = '', value, confirm = false, danger = false, okText='OK', cancelText='Cancelar' }) {
+    $('siteDialogOK').textContent=okText;
+    $('siteDialogCancel').textContent=cancelText;
     if (siteDialog.open)
         siteDialog.close('cancel');
     const number = typeof value === 'number';
@@ -637,7 +674,7 @@ async function deleteCharacter() {
         return;
     }
     const target = c();
-    if (arenaState()?.participants.some(x => x.playerId === target.marketId))
+    if (deployed42(target.marketId,true)||arenaState()?.participants.some(x => x.playerId === target.marketId))
         return toast('Encerre a batalha antes de excluir este personagem.');
     if (market().listings.some(x => x.owner === marketKey(target)))
         return toast('Cancele os anúncios antes de excluir a ficha.');
@@ -779,6 +816,7 @@ function action(a) {
             state.dark = !state.dark;
             render();
             break;
+        case 'access': openTravelAccess(); break;
         case 'bestiary':
             libraryOpen('bestiary');
             break;
@@ -841,10 +879,7 @@ document.addEventListener('click', e => {
     else if (d.attr !== undefined) {
         let i = Number(d.attr), delta = Number(d.delta);
         if (Number.isInteger(i) && i >= 0 && i < 6 && (delta === 1 && c().xp > 0 || delta === -1 && canDecreaseAttr(c(), i))) {
-            c().attrs[i] += delta;
-            c().xp -= delta;
-            c().hp = Math.min(c().hp, resourceMax('hp', c()));
-            c().mp = Math.min(c().mp, resourceMax('mp', c()));
+            changeAttr36(c(), i, delta);
             render();
         }
     }
@@ -976,5 +1011,6 @@ function defenseCA(p) {
     }
     return Math.max(0, base + playerLevelCABonus(p) + equipmentBonus(p, 'CA') + activeEquipment(p).reduce((n, x) => n + (['Armaduras', 'Escudos'].includes(x.category) ? number(x.ca) : 0), 0));
 }
+
 
 

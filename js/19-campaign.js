@@ -1,7 +1,22 @@
+
 'use strict';
 // v1.1.14 — Cada campanha tem seu nome e uma linha de progresso independente.
 // Bibliotecas do mestre são mantidas; recompensas físicas, aventureiros e registros
 // das lendárias únicas não migram para uma nova campanha.
+$('campaignLabel').onclick=()=>{
+    const d=restDialogMake('campaignTitleEdit');
+    d.innerHTML=`<form><h2>Nome da campanha</h2><label><input name="campaignTitle" aria-label="Nome da campanha" required maxlength="120" value="${esc(state.campaignName||'')}" placeholder="Nome da aventura"></label><small role="alert"></small><div class="journal-actions"><button type="button">Cancelar</button><button type="submit">Salvar</button></div></form>`;
+    const f=d.querySelector('form');
+    f.querySelector('[type=button]').onclick=()=>d.close();
+    d.oncancel=e=>{if(f.inert)e.preventDefault()};
+    f.onsubmit=async e=>{
+       e.preventDefault();if(f.inert)return;f.inert=true;
+       try{await campaignRename(f.elements.campaignTitle.value);d.close();}
+       catch(err){f.querySelector('small').textContent=err.message;}
+       finally{f.inert=false;}
+    };
+    d.showModal();f.elements.campaignTitle.select();
+};
 function campaignName(){
  const raw=String(state.campaignName||'').trim();
  return raw||'Campanha sem nome';
@@ -20,6 +35,7 @@ async function campaignRename(raw){
  const name=campaignCleanName(raw),before=state.campaignName;
  state.campaignName=name;
  try{await Store.flush();}catch(err){state.campaignName=before;throw Error('Não foi possível salvar o nome da campanha.');}
+ showCampaignLabel();
  return name;
 }
 function campaignNewState(newName,previous=state){
@@ -44,8 +60,9 @@ function campaignNewState(newName,previous=state){
    campaignName:campaignCleanName(newName),dark:previous.dark!==false,volume:previous.volume??70,
    characters:[],active:0,arena:null,combatActive:false,
    bestiary:cloneItem(previous.bestiary||[]),contentLibraries:libraries,
-   librarySeparationV0942:true,market:m,journal:{notes:[],quests:[]},
+   librarySeparationV0942:true,market:m,journal:{notes:[],quests:[],npcs:[]},
    caravan:{level:1,slots:[],integrity:100},pendingCaravanChests:[],
+   travelAccess:{market:false,wagon:false},roadChests:[],
    legendaryTreasuresFound:[],legendaryTreasuresDelivered:[]
  };
 }
@@ -64,13 +81,13 @@ function campaignStarterCharacter(p){
  if(Object.values(p.restState?.cooldowns||{}).some(Boolean))return false;
  return true;
 }
-function campaignHasProgress(s=state){
+function campaignHasProgress(s=state){if(s.realm&&(s.realm.day||s.realm.events?.length||s.realm.orgs?.length||s.realm.bank?.history?.length||s.realm.bank?.pic||s.realm.bank?.cash!==100000000||s.realm.bank?.title!=='Banco Real'||s.realm.era))return true;
  if(String(s.campaignName||'').trim())return true;
  const players=Array.isArray(s.characters)?s.characters:[];
  if(players.length>1||players.length===1&&!campaignStarterCharacter(players[0]))return true;
  if(s.arena||s.combatActive)return true;
- if((s.pendingCaravanChests||[]).length||(s.legendaryTreasuresFound||[]).length||(s.legendaryTreasuresDelivered||[]).length)return true;
- if((s.journal?.notes||[]).length||(s.journal?.quests||[]).length)return true;
+ if((s.roadChests||[]).length||(s.pendingCaravanChests||[]).length||(s.legendaryTreasuresFound||[]).length||(s.legendaryTreasuresDelivered||[]).length)return true;
+ if((s.journal?.npcs||[]).length||(s.journal?.notes||[]).length||(s.journal?.quests||[]).length)return true;
  if((s.market?.listings||[]).length||(s.market?.history||[]).length||(s.market?.incidents||[]).length)return true;
  if((s.caravan?.slots||[]).some(Boolean))return true;
  if((s.contentLibraries?.chests||[]).some(ch=>Array.isArray(ch.contents)&&ch.contents.length))return true;
@@ -118,3 +135,4 @@ function campaignNewOpen(){
  };
  if(!dlg.open)dlg.showModal();
 }
+

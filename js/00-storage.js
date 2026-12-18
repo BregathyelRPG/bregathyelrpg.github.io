@@ -1,3 +1,4 @@
+
 // Camada de armazenamento 0.9.1 — funciona no GitHub Pages, sem servidor.
 // O JSON permanece idêntico ao da 0.9.0; imagens da campanha continuam
 // no estado exportável, enquanto o estado é salvo inteiro no IndexedDB.
@@ -76,7 +77,7 @@ function createBregathyelStore(legacyKey) {
             return new Promise((resolve, reject) => {
                 if (!('indexedDB' in window)) return reject(Error('IndexedDB não disponível'));
                 let request;
-                try { request = indexedDB.open('bregathyel.campaigns', 1); }
+                try { request = indexedDB.open(this.key, 1); }
                 catch (err) { return reject(err); }
                 request.onupgradeneeded = () => {
                     const db = request.result;
@@ -172,7 +173,7 @@ function createBregathyelStore(legacyKey) {
 
 // Somente caminhos gerados na distribuição oficial podem ser tratados como arte fixa.
 const BREG_ASSET_RE = /^assets\/images\/(?:[a-f0-9]{24}\.(?:png|webp|jpe?g|svg)|v108_saco_(?:pequeno|medio|grande)_inteiro\.png)$/;
-function isBundledAsset(src) { return typeof src === 'string' && BREG_ASSET_RE.test(src); }
+function isBundledAsset(src) { return typeof src === 'string' && src.startsWith('assets/images/') && localFiles.has(src); }
 const bregAssetCache = new Map();
 async function embedBundledAssets(jsonString) {
     const paths = [...new Set(jsonString.match(/assets\/(?:images|audio)\/[a-f0-9]{24}\.[a-z0-9]+/g) || [])];
@@ -180,7 +181,7 @@ async function embedBundledAssets(jsonString) {
     for (const path of paths) {
         let uri = bregAssetCache.get(path);
         if (!uri) {
-            const res = await fetch(path);
+            const res = await fetch(localArt(path));
             if (!res.ok) throw new Error('Arte indisponível: ' + path);
             const blob = await res.blob();
             uri = await new Promise((resolve, reject) => {
@@ -195,3 +196,4 @@ async function embedBundledAssets(jsonString) {
     }
     return result;
 }
+

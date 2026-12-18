@@ -1,3 +1,4 @@
+
 // ==============================================================================
 // HABILIDADES — catálogo, modelos, painel e formulário
 // ==============================================================================
@@ -64,7 +65,7 @@ function skillProfile() {
     return { costType: 'Nenhum', cost: 0, cooldown: 0, durationMode: 'Instantânea', duration: 1, attackCount: 1, attackDistribution: 'Livre', ammoPerAttack: true, effects: [] };
 }
 
-function skillBlank(name = '', cls = 'Universal', art = 'Grimório') {
+function skillBlank(name = '', cls = 'Universal', art = 'Habilidade: Golpe Poderoso') {
     return { id: itemId(), name, reference: cls, art, image: '', description: '', type: 'Ativa', base: skillProfile(), progress: [], remaining: 0, active: false };
 }
 
@@ -162,7 +163,7 @@ function skillCurrent(s, p = c()) {
 }
 
 function skillImage(s) {
-    return (s.name === 'Golpe Venenoso' && (!s.image || s.image === 'assets/images/90221202ae34706c8ed7bf8b.webp') ? skillArtCatalog['Habilidade: Golpe Venenoso'] : safeArt(s.image)) || skillArtCatalog[s.art] || skillArtCatalog.Grimório;
+    return (s.name === 'Golpe Venenoso' && (!s.image || s.image === 'assets/images/90221202ae34706c8ed7bf8b.webp') ? skillArtCatalog['Habilidade: Golpe Venenoso'] : safeArt(s.image)) || skillArtCatalog[s.art] || skillArtCatalog['Habilidade: Golpe Poderoso'];
 }
 
 function skillEffectText(e) {
@@ -366,7 +367,7 @@ skillDialog.addEventListener('click', async (e) => {
     if (!skillDraft)
         return;
     if (d.skillArt !== undefined) {
-        openExistingArtPicker('Escolher arte da habilidade', Object.entries(skillArtCatalog).map(([name,src])=>({name,src})), name => {
+        openExistingArtPicker('Escolher arte da habilidade', Object.entries(skillArtCatalog).filter(([name])=>name.startsWith('Habilidade: ')).map(([name,src])=>({name,src})), name => {
             if (!$('skillForm')) return;
             skillDraft.art = name;
             skillFormImage = '';
@@ -474,12 +475,15 @@ skillDialog.addEventListener('submit', e => {
 // MAGIAS — catálogo, painel e formulário
 // ==============================================================================
 const spellArtCatalog = {
+    'Dominação Mental':'assets/images/domination33.webp',
     "Fogo": "assets/images/c58dd633d38a883e46d7ac8a.webp", "Gelo": "assets/images/37e5564c8b0a264892222f76.webp", "Eletricidade": "assets/images/bb75a016faae42ad4734a9c2.webp", "Água": "assets/images/6128c87a76fc26970b3bfd51.webp", "Vento": "assets/images/1f7edbdbabccc7d3bfa93e9f.webp", "Terra": "assets/images/61d33bfb491d3b0387b13ea1.webp", "Veneno": "assets/images/46b792e6bb9f87d2defb442d.webp", "Ácido": "assets/images/be7eb4c4b8abb3cc305ae5de.webp", "Natureza": "assets/images/2ba34cec74d870f6bd5fe037.webp", "Cura": "assets/images/571ae045d3d669cb9728bcfa.webp", "Restauração de mana": "assets/images/99e7f20ff58392498c08b3c5.webp", "Proteção": "assets/images/8b4017abe4682584e438b675.webp", "Luz divina": "assets/images/614288bb32f98228e01ad063.webp", "Sombras": "assets/images/0da8b069ebd8ad864cd69cc7.webp", "Energia arcana": "assets/images/f53282c6f5c70d4e2e29304b.webp", "Ilusão": "assets/images/2a0b9ce0c126788b06f79723.webp", "Invocação": "assets/images/f28b5d606edaf576f82dfd76.webp", "Energia espiritual": "assets/images/a8278db6a6c4d05574f91c73.webp"
 };
 const spellDialog = document.createElement('dialog');
 spellDialog.id = 'spellDialog';
 document.body.append(spellDialog);
 spellDialog.addEventListener('close', () => { delete spellDialog.dataset.fromSpellLibrary; });
+let forgeEdit89=null;
+spellDialog.addEventListener('close',()=>{forgeEdit89=null});
 let spellDraft = null, spellOwner = null, spellEditId = null, spellProfileIndex = -1, spellFormImage = '', spellWeaponId = '';
 function spells(p = c()) {
     if (!Array.isArray(p.learnedSpells))
@@ -516,7 +520,8 @@ const SPELL_STARTERS = [
     ['Míssil Arcano', 'Energia arcana', 'Dano independente', 'Ofensiva', 'Energia arcana disparada contra um alvo.', 1],
     ['Véu Ilusório', 'Ilusão', 'Efeito narrativo', 'Utilitária', 'Cria uma ilusão breve, a critério do mestre.', 1],
     ['Chamado Etéreo', 'Invocação', 'Efeito narrativo', 'Utilitária', 'Invocação narrativa breve, definida pelo mestre.', 1],
-    ['Bênção Espiritual', 'Energia espiritual', 'Bônus de atributo/estatística', 'Suporte', 'Fortalece temporariamente a defesa de um aliado.', 2]
+    ['Bênção Espiritual', 'Energia espiritual', 'Bônus de atributo/estatística', 'Suporte', 'Fortalece temporariamente a defesa de um aliado.', 2],
+    ['Dominação Mental','Dominação Mental','Aplicar condição','Ofensiva','O alvo luta ao lado do conjurador. Pode resistir com Sabedoria (CD 15) ao ser atingido e no início de cada turno próprio.',6]
 ];
 const SPELL_LIBRARY = SPELL_STARTERS.map(([name, art, effect, type, description, cost], i) => {
     const x = spellBlank();
@@ -541,6 +546,12 @@ const SPELL_LIBRARY = SPELL_STARTERS.map(([name, art, effect, type, description,
         data.dice = { ...skillDice(), 4: 1 };
     if (effect === 'Bônus de atributo/estatística')
         Object.assign(data, { bonusKind: 'CA', amount: 1, durationMode: 'Turnos próprios', duration: 2 });
+    if (name==='Dominação Mental') {
+        x.requiresHit=false;
+        x.base.cooldown=5;
+        x.base.cooldownUnit='Turnos próprios';
+        Object.assign(data,{requiresHit:false,condition:'Controlado',resistance:'Inicial e a cada turno',resAttr:'Sabedoria',dc:15,turns:3,durationUnit:'Turnos próprios'});
+    }
     x.base.effects = [skillEffect(effect, data)];
     return x;
 });
@@ -589,7 +600,7 @@ function spellEffectForm(e, i) {
 }
 
 function canConjureWith(w) {
-    return w?.category === 'Armas' && (typeof w.spellEnabled === 'boolean' ? w.spellEnabled : w.attack === 'Mágico');
+    return w?.category === 'Armas' && Number(w.spellCapacity ?? 1)>=1 && (typeof w.spellEnabled === 'boolean' ? w.spellEnabled : w.attack === 'Mágico');
 }
 
 function allSpellWeapons(p = c()) {
@@ -609,20 +620,51 @@ function spellLimit(w, p = c()) {
     return canConjureWith(w) ? Math.min(clamp(Math.trunc(number(w.spellCapacity ?? 1)), 1, 5), preparedCapacity('spell', p)) : 0;
 }
 
+function fixedSlots814(w,p){
+    const slots=spellSlots(w), id=w.forgeSpell?.id;
+    if(!id||!canConjureWith(w))return slots;
+    const cap=p?spellLimit(w,p):clamp(Math.trunc(number(w.spellCapacity??1)),1,5);
+    if(!cap)return slots;
+    let i=slots.indexOf(id);
+    if(i<0||i>=cap){
+        let free=0;
+        while(free<cap&&slots[free])free++;
+        if(free===cap)free=cap-1;
+        if(i>=cap)slots[i]=slots[free]||null;
+        slots[free]=id;
+        i=free;
+    }
+    slots.forEach((key,j)=>{if(j!==i&&key===id)slots[j]=null});
+    return slots;
+}
+function pinned814(w,i,p=c()){
+    return !!w?.forgeSpell?.id&&fixedSlots814(w,p)[i]===w.forgeSpell.id;
+}
+function unprepare814(w,i,p=c()){
+    if(!w||state.combatActive||arenaState()||!Number.isInteger(i)||i<0||i>=spellLimit(w,p)||pinned814(w,i,p))return false;
+    spellSlots(w)[i]=null;
+    return true;
+}
 function spellSlots(w) {
     if (!Array.isArray(w.preparedSpells))
         w.preparedSpells = [];
     return w.preparedSpells;
 }
 
+const inventoryLock812 = '<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>';
 function spellPrepared(w, p = c()) {
     if (!w)
         return '<p class="empty-note">Nenhuma arma permite conjuração. Ative essa opção no cadastro de uma arma na mochila.</p>';
-    const cap = spellLimit(w, p), slots = spellSlots(w), list = spells(p);
-    return `<div class="prepared-list">${Array.from({ length: 5 }, (_, i) => {
-        const x = list.find(z => z.id === slots[i]), locked = i >= cap;
-        return `<button type="button" class="prepared-row ${x ? 'spell-filled' : ''} ${locked ? 'locked' : ''}" data-spell-slot="${i}" ${locked ? `data-locked-kind="spell" data-locked-index="${i}" aria-disabled="true"` : ''}>${x ? `<img src="${spellImage(x)}" alt=""><div>${esc(x.name)}<small>${locked ? 'Bloqueado' : 'Preparada'}</small></div>` : `<img src="${gearArt[1]}" alt=""><div>${locked ? 'Bloqueado' : 'Espaço ' + (i + 1)}<small>${locked ? 'Indisponível' : 'Arraste uma magia'}</small></div>`}</button>`;
-    }).join('')}</div><small>${slots.slice(0, cap).filter(id => list.some(x => x.id === id)).length} / ${cap} preparadas · Capacidade da arma: ${clamp(Math.trunc(number(w.spellCapacity ?? 1)), 1, 5)}</small>`;
+    const cap = spellLimit(w, p), slots = fixedSlots814(w,p), list = forgeSpellList(w,p);
+    const count=slots.slice(0,cap).filter(id=>list.some(z=>z.id===id)).length;
+    return `<div class="spell-grid812" role="group" aria-label="${count} de ${cap} magias preparadas">${Array.from({length:5},(_,i)=>{
+        const locked=i>=cap, x=locked?null:list.find(z=>z.id===slots[i]);
+        const fixed=!!x&&x.id===w.forgeSpell?.id;
+        const label=locked?'Espaço bloqueado':fixed?x.name+' · Inscrição da forja':x?x.name:'Preparar magia';
+        const icon=locked?inventoryLock812:x?`<img draggable="false" src="${esc(spellImage(x))}" alt="">`:'<span aria-hidden="true">+</span>';
+        return `<button type="button" class="slot spell-cell812 ${fixed?'inscribed814':''} ${locked?'locked':x?'spell-filled':'empty'}" aria-label="${i+1} · ${esc(label)}" data-spell-slot="${i}" ${locked?`data-locked-kind="spell" data-locked-index="${i}" aria-disabled="true"`:''}>${icon}</button>`;
+    }).join('')}</div>`;
+
 }
 
 let spellView = 'mine';
@@ -635,12 +677,12 @@ function spellTiles(p = c()) {
 
 function spellPanel(p = c()) {
     const w = chosenSpellWeapon(p), a = magicWeapons(p);
-    return `<div class="other-tab skill-panel"><h2>Magias</h2><div class="skill-nav"><button type="button" data-spell-view="mine" class="${spellView === 'mine' ? 'selected' : ''}">Minhas magias (${spells(p).length})</button><button type="button" data-spell-view="library" class="${spellView === 'library' ? 'selected' : ''}">Biblioteca (${spellModels().length})</button></div>${spellView === 'library' ? '<div class="skill-library-toolbar"><button type="button" data-spell-new>+ Novo</button></div>' : ''}<div id="spellTiles" class="skill-tiles">${spellTiles(p)}</div></div><div class="prepared"><h2>Magias preparadas</h2>${w ? `<label>Arma mágica<select id="spellWeaponSelect">${a.map(x => `<option value="${esc(x.id)}" ${x === w ? 'selected' : ''}>${esc(x.name)}${x === activeWeapon(p) ? ' (ativa)' : ''}</option>`).join('')}</select></label><div class="prepared-row">${imageMarkup(w)}<div>${esc(w.name)}<small>${w === activeWeapon(p) ? 'Ativa' : 'Reserva / mochila'}</small></div></div>` : ''}${spellPrepared(w, p)}</div>`;
+    return `<div class="skill-panel"><h2>Magias</h2><div class="skill-nav"><button type="button" data-spell-view="mine" class="${spellView === 'mine' ? 'selected' : ''}">Minhas magias (${spells(p).length})</button><button type="button" data-spell-view="library" class="${spellView === 'library' ? 'selected' : ''}">Biblioteca (${spellModels().length})</button></div>${spellView === 'library' ? '<div class="skill-library-toolbar"><button type="button" data-spell-new>+ Novo</button></div>' : ''}<div id="spellTiles" class="skill-tiles">${spellTiles(p)}</div></div><div class="prepared"><h2>Magias preparadas</h2>${w ? `<label>Arma mágica<select id="spellWeaponSelect">${a.map(x => `<option value="${esc(x.id)}" ${x === w ? 'selected' : ''}>${esc(itemName813(x))}${x === activeWeapon(p) ? ' (ativa)' : ''}</option>`).join('')}</select></label><div class="prepared-row">${imageMarkup(w)}<div>${esc(itemName813(w))}<small>${w === activeWeapon(p) ? 'Ativa' : 'Reserva / mochila'}</small></div></div>` : ''}${spellPrepared(w, p)}</div>`;
 }
 
 function canPrepareSpell(p, id, i) {
     const w = chosenSpellWeapon(p);
-    return !!w && !state.combatActive && !arenaState() && i >= 0 && i < spellLimit(w, p) && spells(p).some(x => x.id === id) && !spellSlots(w).some((x, j) => x === id && j !== i);
+    return !!w && !state.combatActive && !arenaState() && i >= 0 && i < spellLimit(w, p) && !pinned814(w,i,p) && id!==w.forgeSpell?.id && spells(p).some(x => x.id === id) && !spellSlots(w).some((x, j) => x === id && j !== i);
 }
 
 function prepareSpell(p, id, i) {
@@ -661,6 +703,11 @@ function collectSpellForm() {
         return;
     const v = n => f.elements[n]?.value ?? '';
     spellDraft.name = v('skillName').trim();
+    if(forgeEdit89){
+        const row=elements89.find(el=>el[0]===v('element89'));
+        if(!row)spellDraft.element='Outro';
+        if(row&&spellDraft.element!==row[0]){if(!spellFormImage&&spellDraft.element)spellDraft.art=row[1];spellDraft.element=row[0]}
+    }
     spellDraft.attribute = v('attribute');
     spellDraft.target = v('spellTarget');
     spellDraft.targetMode = v('targetMode') || (spellDraft.multiple ? 'Múltiplos' : 'Único');
@@ -691,7 +738,7 @@ function collectSpellForm() {
 let spellWizardStep = 0;
 function drawSpellForm() {
     const s = spellDraft, q = spellFormProfile();
-    spellDialog.innerHTML = `<form id="spellForm"><h2>${spellEditId ? 'Editar' : 'Cadastrar'} magia</h2><div class="skill-profile-nav"><button type="button" data-spell-profile="-1" class="${spellProfileIndex < 0 ? 'selected' : ''}">Base</button>${s.progress.map((p, i) => `<button type="button" data-spell-profile="${i}" class="${i === spellProfileIndex ? 'selected' : ''}">Nível ${p.level}</button>`).join('')}<button type="button" data-spell-evo-add>+ Evolução</button></div><section data-wstep="0"><div class="skill-form-heading"><img id="spellPreview" src="${spellImage({ ...s, image: spellFormImage })}" alt="Arte da magia"><div>${skillField('Nome', 'skillName', s.name, 'text', 'required maxlength="120"')}<label class="skill-upload">Enviar imagem<input id="spellUpload" type="file" accept="image/*"></label><button type="button" data-spell-art>Usar arte já existente</button></div></div>${skillSelect('Tipo', 'type', ['Ofensiva', 'Defensiva', 'Restauradora', 'Suporte', 'Utilitária'], s.type)}<label>Descrição<textarea name="description" rows="2">${esc(s.description)}</textarea></label></section><section data-wstep="1"><div class="item-cols">${skillSelect('Atributo de conjuração', 'attribute', names, s.attribute)}${skillSelect('Custo', 'costType', ['Nenhum', 'PV', 'PM'], q.costType)}${skillField('Quantidade', 'cost', q.cost, 'number', 'min="0" step="1"')}${skillField('Cargas da arma (0 = nenhuma)', 'chargeCost', q.chargeCost || 0, 'number', 'min="0" step="1"')}</div></section><section data-wstep="2">${skillSelect('Alvos permitidos', 'spellTarget', ['Inimigos', 'Aliados', 'Qualquer personagem', 'Próprio conjurador'], s.target)}${skillSelect('Quantidade de alvos', 'targetMode', ['Único', 'Múltiplos', 'Todos os permitidos'], s.targetMode || (s.multiple ? 'Múltiplos' : 'Único'))}${skillField('Máximo de alvos', 'maxTargets', s.maxTargets, 'number', 'min="1" step="1"')}${check('Exige teste de acerto', 'spellHit', s.requiresHit)}</section><section data-wstep="3"><h3>Efeitos deste perfil</h3>${q.effects.map(spellEffectForm).join('')}<button type="button" data-spell-effect-add>+ Adicionar efeito</button></section><section data-wstep="4">${skillField('Recarga (0 = nenhuma)', 'cooldown', q.cooldown, 'number', 'min="0" step="1"')}${clockSelect('cooldownUnit', q.cooldownUnit, 'Contar recarga em')}${spellProfileIndex >= 0 ? `<div class="item-cols">${skillField('A partir do nível', 'evoLevel', q.level, 'number', 'min="2" step="1"')}<button type="button" data-spell-evo-remove>Remover evolução</button></div>` : '<p>Use + Evolução para definir um perfil a partir de outro nível. Cada perfil pode ter custos, efeitos e recarga próprios.</p>'}<div hidden>${skillSelect('Duração', 'durationMode', ['Instantânea', 'Turnos próprios', 'Rodadas', 'Até desativar manualmente', 'Contínua'], q.durationMode)}${skillField('Quantidade de duração', 'duration', q.duration, 'number', 'min="1" step="1"')}</div></section><p id="spellError" role="alert"></p><div class="item-actions"><button type="button" data-spell-close>Cancelar</button><button type="submit">Salvar magia</button></div></form>`;
+    spellDialog.innerHTML = `<form id="spellForm"><h2>${forgeEdit89?'Editar ataque':spellEditId?'Editar magia':'Cadastrar magia'}</h2><div class="skill-profile-nav"><button type="button" data-spell-profile="-1" class="${spellProfileIndex < 0 ? 'selected' : ''}">Base</button>${s.progress.map((p, i) => `<button type="button" data-spell-profile="${i}" class="${i === spellProfileIndex ? 'selected' : ''}">Nível ${p.level}</button>`).join('')}<button type="button" data-spell-evo-add>+ Evolução</button></div><section data-wstep="0"><div class="skill-form-heading"><img id="spellPreview" src="${spellImage({ ...s, image: spellFormImage })}" alt="Arte da magia"><div>${skillField('Nome', 'skillName', s.name, 'text', 'required maxlength="120"')}<label class="skill-upload">Enviar imagem<input id="spellUpload" type="file" accept="image/*"></label><button type="button" data-spell-art>Usar arte já existente</button></div></div>${forgeEdit89?skillSelect('Elemento','element89',['Outro',...elements89.map(row=>row[0])],s.element||elements89.find(row=>row[1]===s.art)?.[0]||'Outro'):''}${skillSelect('Tipo', 'type', ['Ofensiva', 'Defensiva', 'Restauradora', 'Suporte', 'Utilitária'], s.type)}<label>Descrição<textarea name="description" rows="2">${esc(s.description)}</textarea></label></section><section data-wstep="1"><div class="item-cols">${skillSelect('Atributo de conjuração', 'attribute', names, s.attribute)}${skillSelect('Custo', 'costType', ['Nenhum', 'PV', 'PM'], q.costType)}${skillField('Quantidade', 'cost', q.cost, 'number', 'min="0" step="1"')}${skillField('Cargas da arma (0 = nenhuma)', 'chargeCost', q.chargeCost || 0, 'number', 'min="0" step="1"')}</div></section><section data-wstep="2">${skillSelect('Alvos permitidos', 'spellTarget', ['Inimigos', 'Aliados', 'Qualquer personagem', 'Próprio conjurador'], s.target)}${skillSelect('Quantidade de alvos', 'targetMode', ['Único', 'Múltiplos', 'Todos os permitidos'], s.targetMode || (s.multiple ? 'Múltiplos' : 'Único'))}${skillField('Máximo de alvos', 'maxTargets', s.maxTargets, 'number', 'min="1" step="1"')}${check('Acerto com D20', 'spellHit', s.requiresHit)}</section><section data-wstep="3"><h3>Efeitos deste perfil</h3>${q.effects.map(spellEffectForm).join('')}<button type="button" data-spell-effect-add>+ Adicionar efeito</button></section><section data-wstep="4">${skillField('Recarga (0 = nenhuma)', 'cooldown', q.cooldown, 'number', 'min="0" step="1"')}${clockSelect('cooldownUnit', q.cooldownUnit, 'Contar recarga em')}${spellProfileIndex >= 0 ? `<div class="item-cols">${skillField('A partir do nível', 'evoLevel', q.level, 'number', 'min="2" step="1"')}<button type="button" data-spell-evo-remove>Remover evolução</button></div>` : '<p>Use + Evolução para definir um perfil a partir de outro nível. Cada perfil pode ter custos, efeitos e recarga próprios.</p>'}<div hidden>${skillSelect('Duração', 'durationMode', ['Instantânea', 'Turnos próprios', 'Rodadas', 'Até desativar manualmente', 'Contínua'], q.durationMode)}${skillField('Quantidade de duração', 'duration', q.duration, 'number', 'min="1" step="1"')}</div></section><p id="spellError" role="alert"></p><div class="item-actions"><button type="button" data-spell-close>Cancelar</button><button type="submit">Salvar magia</button></div></form>`;
     const f = $('spellForm');
     setupWizard(f, ['Identidade', 'Conjuração', 'Alvos', 'Efeitos', 'Progressão'], spellWizardStep, false);
     refreshHelp(f);
@@ -720,7 +767,7 @@ function spellEffectText(e) {
 function spellDetails(x) {
     const q = skillCurrent(x);
     return [
-        x.type, 'Conjuração: ' + x.attribute, x.target + (x.targetMode === 'Todos os permitidos' ? ' · todos os permitidos' : x.multiple ? ' · até ' + x.maxTargets + ' alvos' : ''), x.requiresHit ? 'Exige teste de acerto' : 'Sem teste de acerto', q.costType === 'Nenhum' ? 'Sem custo' : q.cost + ' ' + q.costType, q.chargeCost ? 'Cargas: ' + q.chargeCost : '', q.cooldown ? 'Recarga: ' + clockText(q.cooldown, q.cooldownUnit) : '', ...q.effects.map(spellEffectText)
+        x.type, 'Conjuração: ' + x.attribute, x.target + (x.targetMode === 'Todos os permitidos' ? ' · todos os permitidos' : x.multiple ? ' · até ' + x.maxTargets + ' alvos' : ''), q.costType === 'Nenhum' ? 'Sem custo' : q.cost + ' ' + q.costType, q.chargeCost ? 'Cargas: ' + q.chargeCost : '', q.cooldown ? 'Recarga: ' + clockText(q.cooldown, q.cooldownUnit) : '', ...q.effects.map(spellEffectText)
     ].filter(Boolean);
 }
 
@@ -769,7 +816,13 @@ spellContent.addEventListener('click', e => {
         const w = chosenSpellWeapon(), i = +b.dataset.spellSlot;
         if (!w || i >= spellLimit(w) || state.combatActive)
             return;
-        const list = spells().filter(x => canPrepareSpell(c(), x.id, i));
+        if(pinned814(w,i)){
+            const spell=w.forgeSpell;
+            spellDialog.innerHTML=`<div class="skill-form-heading"><img src="${esc(spellImage(spell))}" alt=""><h2 class="inscription813">${esc(spell.name)}</h2></div>${spellDetails(spell).map(t=>`<p>${esc(t)}</p>`).join('')}<small>Remoção somente na forja.</small><button type="button" data-spell-close>Fechar</button>`;
+            spellDialog.showModal();
+            return;
+        }
+        const list = spells(c()).filter(x => canPrepareSpell(c(), x.id, i));
         spellDialog.innerHTML = `<h2>Preparar magia</h2>${list.map(x => `<button data-spell-pick="${esc(x.id)}" data-spell-index="${i}">${esc(x.name)}</button>`).join('') || '<p>Nenhuma magia disponível.</p>'}${spellSlots(w)[i] ? `<button data-spell-remove-slot="${i}">Despreparar</button>` : ''}<button data-spell-close>Cancelar</button>`;
         spellDialog.showModal();
     }
@@ -777,7 +830,7 @@ spellContent.addEventListener('click', e => {
 function inspectSpell(el) {
     if (dragged || document.querySelector('dialog[open]'))
         return;
-    const x = el.dataset.spellId ? spellItems().find(z => z.id === el.dataset.spellId) : spells().find(z => z.id === spellSlots(chosenSpellWeapon() || {})[+el.dataset.spellSlot]);
+    const x = el.dataset.spellId ? spellItems().find(z => z.id === el.dataset.spellId) : forgeSpellList(chosenSpellWeapon(),c()).find(z => z.id === spellSlots(chosenSpellWeapon() || {})[+el.dataset.spellSlot]);
     if (!x)
         return;
     inspect.style.setProperty('--item-rarity', '#b58b4b');
@@ -856,8 +909,7 @@ spellDialog.addEventListener('click', async (e) => {
     }
     if (d.spellRemoveSlot !== undefined) {
         const w = chosenSpellWeapon();
-        if (w && !state.combatActive) {
-            spellSlots(w)[+d.spellRemoveSlot] = null;
+        if (unprepare814(w,+d.spellRemoveSlot)) {
             spellDialog.close();
             render();
         }
@@ -874,7 +926,7 @@ spellDialog.addEventListener('click', async (e) => {
         if (await openSiteDialog({ title: 'Tem certeza?', message: 'Remover ' + x.name + '?', confirm: true, danger: true }) === true) {
             p.learnedSpells = spells(p).filter(z => z.id !== x.id);
             for (const w of allSpellWeapons(p))
-                w.preparedSpells = spellSlots(w).map(id => id === x.id ? null : id);
+                w.preparedSpells = fixedSlots814(w,p).map(id => id === x.id && id!==w.forgeSpell?.id ? null : id);
             render();
         }
         return;
@@ -923,6 +975,12 @@ spellDialog.addEventListener('click', async (e) => {
     }
 });
 spellDialog.addEventListener('change', e => {
+    if(forgeEdit89&&e.target.name==='element89'){
+        const row=elements89.find(el=>el[0]===e.target.value);
+        spellDraft.element=e.target.value;
+        if(row&&!spellFormImage){spellDraft.art=row[1];$('spellPreview').src=spellImage({...spellDraft,image:''})}
+        return;
+    }
     if (e.target.name === 'type') {
         const f = $('spellForm');
         f.elements.spellHit.checked = e.target.value === 'Ofensiva';
@@ -970,6 +1028,11 @@ spellDialog.addEventListener('submit', e => {
             if (DICE_KINDS.reduce((n, k) => n + (f.dice[k] || 0), 0) > 40)
                 return error('Máximo de 40 dados por efeito.');
     x.progress.sort((a, b) => a.level - b.level);
+    if(forgeEdit89){
+        if(x.type!=='Ofensiva'||[x.base,...x.progress].some(q=>!q.effects.some(e=>e.kind==='Dano independente'&&(number(e.dice.fixed)>0||DICE_KINDS.some(k=>number(e.dice[k])>0)))))return error('Use uma magia ofensiva com dano independente em cada nível.');
+        try{libValidate('spells',x)}catch(e){return error(e.message)}
+        forgeEdit89(cloneItem(x));forgeEdit89=null;spellDialog.close();return;
+    }
     if (spellDialog.dataset.libraryOwner === '1') {
         if (spellModels().some(z => z.id !== spellEditId && modelNameKey(z.name) === modelNameKey(x.name)))
             return error('Já existe uma magia com esse nome na biblioteca. Edite a existente ou escolha outro nome.');
@@ -994,4 +1057,5 @@ spellDialog.addEventListener('submit', e => {
     toast('Magia salva.');
 });
 // Mercado local: transações atômicas, estoque e ofertas em custódia.
+
 

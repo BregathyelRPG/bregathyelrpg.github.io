@@ -1,3 +1,4 @@
+
 // ==============================================================================
 // ITENS E MOCHILA — categorias, empilhamento, arte e detalhes
 // ==============================================================================
@@ -9,7 +10,7 @@ const WEAPON_TYPE_LABELS = {Espada:'Espadas',Arco:'Arcos',Cajado:'Cajados',Grim�
 const RAR_COLORS = ['#9c9991', '#53a56a', '#528fe4', '#a16de3', '#d6aa4b'];
 const DICE_KINDS = [...dieTypes];
 const BONUS_KINDS = [...names, 'PV máximos', 'PM máximos', 'CA', 'Iniciativa', 'Deslocamento', 'Acerto', 'Dano'];
-const CONDITION_KINDS = ['Atordoado', 'Caído', 'Paralisado', 'Cego', 'Amedrontado', 'Imobilizado', 'Exausto', 'Concentrando', 'Envenenado', 'Queimando'];
+const CONDITION_KINDS = ['Atordoado', 'Caído', 'Paralisado', 'Cego', 'Amedrontado', 'Imobilizado', 'Exausto', 'Concentrando', 'Envenenado', 'Queimando', 'Controlado'];
 const NEGATIVE_CONDITION_KINDS = CONDITION_KINDS.filter(k => k !== 'Concentrando');
 function conditionKindOf(v) { return typeof v === 'string' ? v : v?.kind || v?.condition || v?.name; }
 function curableConditionKinds(list) {
@@ -318,7 +319,7 @@ function itemArt(x) {
 
 function imageMarkup(x) {
     const a = itemArt(x);
-    return a ? `<img class="item-art" src="${a}" alt="">` : `<span class="item-letter">${esc(x.category === 'Consumíveis' ? '✚' : x.category === 'Utilidades' ? '✦' : x.name.slice(0, 1).toUpperCase())}</span>`;
+    return a ? `<img class="item-art" data-aura="${aura86(x)}" data-forge-tint="${forgeTint22(x)}" src="${a}" alt="">${runeMark86(x)}${marks31(x)}` : `<span class="item-letter">${esc(x.category === 'Consumíveis' ? '✚' : x.category === 'Utilidades' ? '✦' : x.name.slice(0, 1).toUpperCase())}</span>`;
 }
 
 function itemDetails(x) {
@@ -327,7 +328,7 @@ function itemDetails(x) {
         return `Utilidades · Saco de moedas ${sack.size||'Pequeno'} · ${moneyText(coins)} · capacidade ${CHEST_SACK_MAX_GOLD[sack.size]||20} ouro(s) equivalente(s)`;
     }
     return [
-        x.category, x.rarity, x.category === 'Armas' ? (x.basicAttack === false ? `Sem ataque convencional · ${x.hands} mão(s)` : `${x.attack} · ${x.hands} mão(s) · ${diceText(x.damage)} · Acerto ${sign(x.hit || 0)}`) : '', canConjureWith(x) ? `Conjuração · ${clamp(Math.trunc(number(x.spellCapacity ?? 1)), 1, 5)} espaço(s)` : '', x.category === 'Armaduras' ? `${x.armorType} · CA ${sign(x.ca || 0)}` : '', x.category === 'Escudos' ? `CA ${sign(x.ca || 0)}` : '', x.bonuses?.map(b => `${b.kind} ${sign(b.value)}`).join(', '), x.effects?.map(e => e.kind + (e.charged ? ' (carga)' : '')).join(', '), x.category === 'Consumíveis' ? `${x.consumption?.type || 'Narrativo'}${['Restaurar PV', 'Restaurar PM'].includes(x.consumption?.type) ? ' ' + diceText(x.consumption.amount) : x.consumption?.type === 'Remover condições' ? ' · até ' + consumableCleanseLimit(x) + ' negativas' + consumableCleanseDetail(x) : ''}` : '', x?.legendaryKey || x?.uniqueArtifact ? 'Arma lendária única' : x.description
+        x.category, x.rarity, forgeInfo(x), x.category === 'Armas' ? (x.basicAttack === false ? `Sem ataque convencional · ${x.hands} mão(s)` : `${x.attack} · ${x.hands} mão(s) · ${diceText(x.damage)} · Acerto ${sign(x.hit || 0)}`) : '', canConjureWith(x) ? `Conjuração · ${clamp(Math.trunc(number(x.spellCapacity ?? 1)), 1, 5)} espaço(s)` : '', x.category === 'Armaduras' ? `${x.armorType} · CA ${sign(x.ca || 0)}` : '', x.category === 'Escudos' ? `CA ${sign(x.ca || 0)}` : '', bonuses815(x).map(b => `${b.kind} ${sign(b.value)}`).join(', '), x.effects?.map(e => e.kind + (e.charged ? ' (carga)' : '')).join(', '), x.category === 'Consumíveis' ? `${x.consumption?.type || 'Narrativo'}${['Restaurar PV', 'Restaurar PM'].includes(x.consumption?.type) ? ' ' + diceText(x.consumption.amount) : x.consumption?.type === 'Remover condições' ? ' · até ' + consumableCleanseLimit(x) + ' negativas' + consumableCleanseDetail(x) : ''}` : '', x?.legendaryKey || x?.uniqueArtifact ? 'Arma lendária única' : x.description
     ].filter(Boolean).join(' · ');
 }
 
@@ -372,18 +373,19 @@ function compatible(p, item) {
 }
 
 function activeEquipment(p) {
-    return equipment(p).filter((x, i) => x && !(x.category === 'Escudos' && !compatible(p, x)) && !(i === 5 && x.category === 'Armas') && !(i === 5 && equipment(p)[3]?.hands === 2));
+    return equipment(p).filter((x, i) => x && !(i === 5 && x.category === 'Armas') && !(i === 5 && equipment(p)[3]?.hands === 2));
 }
 
 function armorMagicBonus(p, x, value) {
     // A proteção física (CA própria) não sofre essa redução.
-    // Apenas bônus extras positivos de uma armadura sem proficiência recebem -2.
+    // Apenas bônus extras positivos de armaduras e escudos sem proficiência recebem -2.
     const v = number(value);
-    return x.category === 'Armaduras' && !compatible(p, x) && v > 0 ? Math.max(0, v - 2) : v;
+    return ['Armaduras','Escudos'].includes(x.category) && !compatible(p, x) && v > 0 ? Math.max(0, v - 2) : v;
 }
 function equipmentBonus(p, kind) {
     return activeEquipment(p).reduce((sum, x) => sum
-        + (x.bonuses || []).reduce((n, b) => n + (b.kind === kind ? armorMagicBonus(p, x, b.value) : 0), 0)
+        + (x.forgeRune?.kind === kind ? armorMagicBonus(p, x, x.forgeRune.value) : 0)
+        + bonuses815(x).reduce((n, b) => n + (b.kind === kind ? armorMagicBonus(p, x, b.value) : 0), 0)
         + (x.effects || []).reduce((n, e) => n + (e.kind === 'Bônus passivo' && e.trigger === 'Enquanto estiver equipado' && e.bonusKind === kind && (!e.charged || x.charges?.enabled && number(x.charges.current) >= Math.max(1, number(e.cost))) && /^[+-]?\d+$/.test(String(e.intensity).trim()) ? armorMagicBonus(p, x, e.intensity) : 0), 0), 0);
 }
 
@@ -420,14 +422,16 @@ function heroStats(p) {
         ] });
     }
     const ini = combatStat(p, 1);
-    rows.push({ label: 'Iniciativa', value: sign(ini.mod), lines: [['Modificador de Destreza', sign(Rules.mod(a[1]))], ['Bônus de equipamentos', sign(equipmentBonus(p, 'Iniciativa'))], ['Penalidade de armadura', sign(-heavyPenalty(p))], ['Iniciativa efetiva', sign(ini.mod)]] });
+    rows.push({ label: 'Iniciativa', roll: 7, value: sign(ini.mod), lines: [['Modificador de Destreza', sign(Rules.mod(a[1]))], ['Bônus de equipamentos', sign(equipmentBonus(p, 'Iniciativa'))], ['Penalidade de armadura', sign(-heavyPenalty(p))], ['Iniciativa efetiva', sign(ini.mod)]] });
     const move = Math.max(0, p.movement + moveBonus - heavy);
     rows.push({
         label: 'Desloc.', value: move + ' m', lines: [['Deslocamento base', p.movement + ' m'], ['Equipamentos', sign(moveBonus) + ' m'], ['Penalidade de armadura', sign(-heavy) + ' m'], ['Deslocamento efetivo', move + ' m']]
     });
-    return rows.map(r => {
-        const tip = `<span class="stat-breakdown" role="tooltip"><b>${esc(r.label)}</b>${r.lines.map(([k, v], i) => `<span class="stat-breakdown-row ${i === r.lines.length - 1 ? 'total' : ''}"><span>${esc(k)}</span><span class="${String(v).startsWith('-') ? 'negative-mod' : ''}">${esc(v)}</span></span>`).join('')}</span>`, inside = `<small>${esc(r.label)}</small><strong class="${r.negative ? 'negative-mod' : ''}">${esc(r.value)}</strong>${tip}`;
-        return r.roll ? `<button type="button" class="stat roll-stat has-breakdown" data-roll="${r.roll}" aria-label="Rolar ${esc(r.label)}, ${esc(r.value)}">${inside}</button>` : `<div class="stat has-breakdown" tabindex="0">${inside}</div>`;
+    const badges = ['CA','FOR','DES','CON','INT','SAB','CAR','INI','DESL'];
+    return rows.map((r,index) => {
+        const fullName = index===0 ? 'Classe de Armadura' : index===8 ? 'Deslocamento' : r.label;
+        const tip = `<span class="stat-breakdown" role="tooltip"><b>${esc(fullName)}</b>${r.lines.map(([k, v], i) => `<span class="stat-breakdown-row ${i === r.lines.length - 1 ? 'total' : ''}"><span>${esc(k)}</span><span class="${String(v).startsWith('-') ? 'negative-mod' : ''}">${esc(v)}</span></span>`).join('')}</span>`, inside = `<small>${badges[index]}</small><strong class="${r.negative ? 'negative-mod' : ''}">${esc(r.value)}</strong>${tip}`;
+        return r.roll ? `<button type="button" class="stat roll-stat has-breakdown" data-roll="${r.roll}" aria-label="Rolar ${esc(r.label)}, ${esc(r.value)}">${inside}</button>` : `<div class="stat has-breakdown" tabindex="0" aria-label="${esc(fullName)}, ${esc(r.value)}">${inside}</div>`;
     }).join('');
 }
 
@@ -521,14 +525,80 @@ function unequipPlan(p, from, to = -1) {
     return trial;
 }
 
+function equipAudio24(){
+    const volume=Math.max(0,Math.min(1,(state.volume??70)/100));
+    if(!volume)return;
+    try{
+        const sound=new Audio(localArt('assets/audio/equip24.mp3'));
+        sound.volume=volume;
+        sound.play().catch(()=>{});
+    }catch{}
+}
+function quickGear24(p,kind,i){
+    hideInspect();
+    if(kind==='gear'){
+        const plan=unequipPlan(p,i);
+        if(!plan){toast('Libere espaço na mochila para desequipar.');return false;}
+        return commitEquipment(p,plan);
+    }
+    const x=bag(p)[i], slots=possibleSlots(x), es=equipment(p);
+    const free=j=>!es[j]&&!(j===5&&weaponTwoHand(es[3]));
+    for(const j of slots.sort((a,b)=>Number(free(b))-Number(free(a)))){
+        const plan=equipPlan(p,i,j);
+        if(plan)return commitEquipment(p,plan);
+    }
+    toast('Não foi possível equipar. Confira o espaço na mochila e o limite de armas preparadas.');
+    return false;
+}
+let gearTap24=null;
+function clearTap24(){
+    if(gearTap24)clearTimeout(gearTap24.timer);
+    gearTap24=null;
+}
+function handleGear24(e,el){
+    const prev=gearTap24;
+    clearTap24();
+    if(!e.detail||moving||!el.closest('.inventory')||el.classList.contains('locked'))return false;
+    const kind='gear' in el.dataset?'gear':'bag',p=c();
+    let i=Number(el.dataset[kind]);
+    if(!Number.isInteger(i))return false;
+    if(kind==='gear'&&i===5&&weaponTwoHand(equipment(p)[3]))i=3;
+    const read=()=>kind==='gear'?equipment(p)[i]:bag(p)[i];
+    const x=read();
+    if(!x||!possibleSlots(x).length)return false;
+    if(prev&&performance.now()-prev.time<=400&&prev.el===el&&prev.p===p&&prev.x===x&&prev.i===i){
+        quickGear24(p,kind,i);
+        return true;
+    }
+    const pending={el,p,x,i,time:performance.now()};
+    pending.timer=setTimeout(()=>{
+        if(gearTap24!==pending)return;
+        gearTap24=null;
+        if(!el.isConnected||c()!==p||read()!==x||moving||dragged||pendingDrag||document.querySelector('dialog[open]'))return;
+        if(kind==='gear')gearMenu(i);else itemMenu(i);
+    },320);
+    gearTap24=pending;
+    return true;
+}
+document.addEventListener('pointerdown',e=>{
+    if(!gearTap24)return;
+    if(e.button!==0||!gearTap24.el.contains(e.target))clearTap24();
+    else clearTimeout(gearTap24.timer);
+},true);
+document.addEventListener('pointercancel',clearTap24,true);
+document.addEventListener('keydown',clearTap24,true);
+window.addEventListener('blur',clearTap24);
+
 function commitEquipment(p, plan) {
     if (!plan) {
         toast('Não foi possível trocar: slot incompatível ou mochila sem espaço.');
         return false;
     }
+    const equippedNow=plan.equipmentSlots.some((x,i)=>x&&x!==equipment(p)[i]);
     p.bagSlots = plan.bagSlots;
     p.equipmentSlots = plan.equipmentSlots;
     render();
+    if(equippedNow)equipAudio24();
     return true;
 }
 
@@ -536,7 +606,7 @@ function gearPanel() {
     const p = c(), es = equipment(p);
     return `<div><h2>Equipamentos</h2><div class="equipment">${gear.map((n, i) => {
         const ghost = i === 5 && weaponTwoHand(es[3]), x = ghost ? es[3] : es[i], bad = x && !compatible(p, x), ammo = ghost && x.attack === 'Distância' && x.ammo?.enabled;
-        return `<button type="button" class="slot gear-slot ${x ? 'occupied' : ''} ${ghost ? 'gear-ghost' : ''} ${bad ? 'gear-incompatible' : ''}" data-gear="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}"` : ''} data-tip="${esc(x ? (ghost ? (ammo ? 'Munição: ' + x.ammo.name + ' · ' + x.ammo.current + '/' + x.ammo.max : 'Ocupado por arma de duas mãos') : bad ? 'Sem proficiência · ' + x.name + ' · CA normal; bônus adicionais positivos -2' : x.name + ' · ' + itemDetails(x)) : n)}" aria-label="${esc(n + (x ? ' · ' + x.name : ''))}">${x ? (ammo ? `<span class="gear-ammo"><img class="item-art" src="${artCatalog.Aljava}" alt="Aljava"><small class="ammo-count">${x.ammo.current}</small></span>` : (i === 3 || i === 5) && !ghost && typeof equippedLegendaryMarkup === 'function' ? equippedLegendaryMarkup(x) : imageMarkup(x)) + (bad ? '<span class="gear-warning">!</span>' : '') : (`<img class="gear-art" src="${gearArt[i]}" alt="${n}">`)}</button>`;
+        return `<button type="button" class="slot gear-slot ${x ? 'occupied' : ''} ${ghost ? 'gear-ghost' : ''} ${bad ? 'gear-incompatible' : ''}" data-gear="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}"` : ''} data-tip="${esc(x ? (ghost ? (ammo ? 'Munição: ' + x.ammo.name + ' · ' + x.ammo.current + '/' + x.ammo.max : 'Ocupado por arma de duas mãos') : bad ? 'Sem proficiência · ' + itemName813(x) : itemName813(x) + ' · ' + itemDetails(x)) : n)}" aria-label="${esc(n + (x ? ' · ' + itemName813(x) : ''))}">${x ? (ammo ? `<span class="gear-ammo"><img class="item-art" src="${artCatalog.Aljava}" alt="Aljava"><small class="ammo-count">${x.ammo.current}</small></span>` : (i === 3 || i === 5) && !ghost && typeof equippedLegendaryMarkup === 'function' ? equippedLegendaryMarkup(x) : imageMarkup(x)) + (bad ? '<span class="gear-warning">!</span>' : '') : (`<img class="gear-art" src="${gearArt[i]}" alt="${n}">`)}</button>`;
     }).join('')}</div></div>`;
 }
 
@@ -551,7 +621,7 @@ function chooseEquip(i) {
         commitEquipment(p, equipPlan(p, i, dest[0]));
         return;
     }
-    itemDialog.innerHTML = `<h2>Equipar ${esc(x.name)}</h2>${dest.map(j => `<button type="button" data-equip-dest="${j}">${gear[j]}${equipment(p)[j] ? ' · substituir ' + esc(equipment(p)[j].name) : ''}</button>`).join('')}<button type="button" data-item-close>Cancelar</button>`;
+    itemDialog.innerHTML = `<h2>Equipar ${esc(itemName813(x))}</h2>${dest.map(j => `<button type="button" data-equip-dest="${j}">${gear[j]}${equipment(p)[j] ? ' · substituir ' + esc(equipment(p)[j].name) : ''}</button>`).join('')}<button type="button" data-item-close>Cancelar</button>`;
     selectedSlot = i;
     itemDialog.showModal();
 }
@@ -565,18 +635,79 @@ function gearMenu(i) {
         toast('Escolha um equipamento da mochila.');
         return;
     }
-    itemDialog.innerHTML = `<div class="item-heading">${equippedLegendaryMarkup(x)}<h2>${esc(x.name)}</h2></div><p>${esc(itemDetails(x))}</p>${!compatible(p, x) ? '<p class="gear-warning-text">Sem proficiência: CA da armadura integral; bônus adicionais positivos reduzidos em 2 (mínimo 0).</p>' : ''}${i === 5 && x.category === 'Armas' ? '<p>Arma auxiliar: bônus de arma inativos.</p>' : ''}${i === 3 && x.category === 'Armas' ? weaponResourceButtons(x, 'active') : ''}<button type="button" data-unequip="${i}">Desequipar</button><button type="button" data-item-close>Fechar</button>`;
+    itemDialog.innerHTML = `<div class="item-heading">${equippedLegendaryMarkup(x)}<h2>${esc(itemName813(x))}</h2></div><p>${inscription813(itemDetails(x),x.forgeSpell?.name)}</p>${i === 5 && x.category === 'Armas' ? '<p>Arma auxiliar: bônus de arma inativos.</p>' : ''}${i === 3 && x.category === 'Armas' ? weaponResourceButtons(x, 'active') : ''}<button type="button" data-unequip="${i}">Desequipar</button><button type="button" data-item-close>Fechar</button>`;
     itemDialog.showModal();
 }
 
 // ==============================================================================
 // ABAS DA FICHA E FORMULÁRIO DE ITENS
 // ==============================================================================
+const travelLayer = $('travelLayer');
+const travelWindow = $('travelWindow');
+const travelClose = $('travelClose');
+let sheetTab = 0;
+let travelPlaceholder = null;
+const travelBackground = [document.querySelector('body>header'), $('characterSheet'), $('travelFan'), $('campToggle')];
+function syncTravelWindow() {
+    const tabs=$('tabs'), panel=$('content');
+    if(tab===3 || tab===4){
+        $('travelTitle').textContent=tab===3?'Mercado':'Carroça';
+        if(!travelLayer.hidden) return;
+        hideInspect();
+        travelPlaceholder=document.createElement('div');
+        travelPlaceholder.style.height=Math.max(0,panel.getBoundingClientRect().bottom-tabs.getBoundingClientRect().top)+'px';
+        tabs.before(travelPlaceholder);
+        travelClose.before(tabs);
+        travelWindow.append(panel);
+        travelLayer.hidden=false;
+        travelWindow.scrollTop=0;
+        document.body.classList.add('travel-open');
+        travelBackground.forEach(el=>el.inert=true);
+        travelClose.focus({preventScroll:true});
+    } else {
+        sheetTab=tab;
+        if(travelLayer.hidden) return;
+        hideInspect();
+        travelPlaceholder.replaceWith(tabs,panel);
+        travelPlaceholder=null;
+        travelLayer.hidden=true;
+        document.body.classList.remove('travel-open');
+        travelBackground.forEach(el=>el.inert=false);
+        $('travelToggle').focus({preventScroll:true});
+    }
+}
+function closeTravelWindow(){
+    if(travelLayer.hidden || document.querySelector('dialog[open]')) return;
+    if(tab===3) marketLeaveMerchant();
+    tab=sheetTab;
+    renderTab();
+}
+travelClose.onclick=closeTravelWindow;
+travelLayer.addEventListener('click',event=>{
+    if(event.target===travelLayer) closeTravelWindow();
+});
+document.addEventListener('keydown',event=>{
+    if(travelLayer.hidden || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+    if(event.key==='Escape' && !dragged && !pendingDrag && !caravanPointer){
+        event.preventDefault();
+        closeTravelWindow();
+    }
+});
 function renderTab() {
-    const labels = ['Mochila', 'Magias', 'Habilidades', 'Mercado', 'Carroça'];
-    $('tabs').innerHTML = labels.map((n, i) => `<button data-tab="${i}" class="${tab === i ? 'active' : ''}">${n}</button>`).join('') + (tab === 3 ? `<span class="market-tab-divider" aria-hidden="true"></span><button type="button" data-mk-view="npcs" class="market-top-control ${marketView === 'npcs' ? 'active' : ''}">Lojas</button><button type="button" data-mk-view="mine" class="market-top-control ${marketView === 'mine' ? 'active' : ''}">Meus anúncios</button><button type="button" data-mk-view="offers" class="market-top-control ${marketView === 'offers' ? 'active' : ''}">Ofertas</button><button type="button" class="market-top-control" data-mk="sell-current">Vender ao mercador</button><button type="button" class="market-top-control" data-mk="direct">Negociar com jogador</button>` : tab === 4 ? caravanTopNav() : '');
+    if(!travelAllowed(tab)){
+        tab=sheetTab;
+        toast('Acesso bloqueado pelo mestre.');
+    }
+    refreshTravelAccess();
+    syncTravelWindow();
+    const labels = tab===3 || tab===4 ? [] : ['Mochila', 'Magias', 'Habilidades'];
+    document.querySelectorAll('#travelFan [data-tab]').forEach(button => {
+        if (+button.dataset.tab === tab) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+    });
+    $('tabs').innerHTML = labels.map((n, i) => `<button data-tab="${i}" class="${tab === i ? 'active' : ''}">${n}</button>`).join('') + (tab === 3 ? `<span class="market-tab-divider" aria-hidden="true"></span><button type="button" data-mk-view="npcs" class="market-top-control ${marketView === 'npcs' ? 'active' : ''}">Lojas</button><button type="button" data-mk-view="mine" class="market-top-control ${marketView === 'mine' ? 'active' : ''}">Meus anúncios</button><button type="button" data-mk-view="offers" class="market-top-control ${marketView === 'offers' ? 'active' : ''}">Ofertas</button><button type="button" class="market-top-control" data-mk="direct">Negociar com jogador</button>` : tab === 4 ? caravanTopNav() : '');
     const p = c(), b = bag(p), cap = Rules.capacity(p), has = !!state.characters[state.active];
-    const lock = '<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>';
+    const lock = inventoryLock812;
     if (tab === 3) {
         $('content').innerHTML = marketPanel();
         return;
@@ -585,7 +716,19 @@ function renderTab() {
         $('content').innerHTML = caravanPanel();
         return;
     }
-    $('content').innerHTML = `<div class="inventory">${gearPanel()}${tab === 0 ? `<div><h2 class="bag-heading">Inventário <small>${bagCount(p)} / ${cap}</small></h2><div class="bag">${b.map((x, i) => `<button type="button" class="slot bag-slot ${i >= cap ? 'locked' : ''} ${x ? 'occupied' : ''}" data-bag="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" data-tip="${esc(x.name + ' · ' + itemDetails(x))}" aria-label="${esc(x.name)}"` : `data-tip="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" aria-label="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" ${i >= cap || !has ? 'disabled' : ''}`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') : i >= cap ? lock : ''}</button>`).join('')}</div><div class="bag-tools"><button type="button" data-bag-organize ${!has ? 'disabled' : ''}>Organizar</button></div>${bagCount(p) > cap ? '<small>Capacidade reduzida: retire itens em excesso antes de adicionar.</small>' : ''}</div><div class="prepared"><h2>Armas preparadas</h2>${preparedList('weapon')}</div>` : tab === 1 ? `${spellPanel(p)}` : tab === 2 ? skillPanel() : marketPanel()}</div>`;
+    $('content').innerHTML = `<div class="inventory">${gearPanel()}${tab === 0 ? `<div><h2 class="bag-heading">Inventário <small>${bagCount(p)} / ${cap}</small></h2><div class="bag">${b.map((x, i) => `<button type="button" class="slot bag-slot ${i >= cap ? 'locked' : ''} ${x ? 'occupied' : ''}" data-bag="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" data-tip="${esc(itemName813(x) + ' · ' + itemDetails(x))}" aria-label="${esc(itemName813(x))}"` : `data-tip="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" aria-label="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" ${i >= cap || !has ? 'disabled' : ''}`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') : i >= cap ? lock : ''}</button>`).join('')}</div><div class="bag-tools"><button type="button" data-bag-organize ${!has ? 'disabled' : ''}>Organizar</button></div>${bagCount(p) > cap ? '<small>Capacidade reduzida: retire itens em excesso antes de adicionar.</small>' : ''}</div><div class="prepared"><h2>Armas preparadas</h2>${preparedList('weapon')}</div>` : tab === 1 ? `${spellPanel(p)}` : tab === 2 ? skillPanel() : marketPanel()}</div>`;
+    if (tab === 1 && spellView === 'mine') {
+        const tiles = $('spellTiles');
+        // On touch screens pointer capture alone cannot stop the browser from panning.
+        tiles.addEventListener('touchmove', e => {
+            if (dragged?.spellTouch && e.touches.length === 1 && e.cancelable)
+                e.preventDefault();
+        }, {passive:false});
+        tiles.addEventListener('contextmenu', e => {
+            if ((pendingDrag?.spellTouch || dragged?.spellTouch) && e.target.closest('[data-spell-id]'))
+                e.preventDefault();
+        });
+    }
 }
 
 const itemDialog = document.createElement('dialog');
@@ -602,7 +745,7 @@ function openExistingArtPicker(title, entries, onSelect) {
     if (existingArtDialog.open) existingArtDialog.close();
     existingArtEntries = entries.filter(x => x && typeof x.name === 'string' && safeArt(x.src));
     existingArtSelected = onSelect;
-    existingArtDialog.innerHTML = `<div class="existing-art-head"><div><h2>${esc(title)}</h2><small>Toque em uma imagem para selecionar.</small></div><button type="button" data-existing-art-close aria-label="Fechar janela">×</button></div><label class="existing-art-search">Buscar arte<input type="search" id="existingArtSearch" placeholder="Nome da imagem" autocomplete="off"></label><div class="existing-art-grid">${existingArtEntries.map((x, i) => `<button type="button" data-existing-art-index="${i}"><img src="${esc(x.src)}" alt=""><span>${esc(x.name)}</span></button>`).join('')}</div><div class="existing-art-foot"><small id="existingArtCount">${existingArtEntries.length} artes</small><button type="button" data-existing-art-close>Cancelar</button></div>`;
+    existingArtDialog.innerHTML = `<div class="existing-art-head"><div><h2>${esc(title)}</h2></div><button type="button" data-existing-art-close aria-label="Fechar janela">×</button></div><label class="existing-art-search">Buscar arte<input type="search" id="existingArtSearch" placeholder="Nome da imagem" autocomplete="off"></label><div class="existing-art-grid">${existingArtEntries.map((x, i) => `<button type="button" data-existing-art-index="${i}"><img src="${esc(x.src)}" alt=""><span>${esc(x.name)}</span></button>`).join('')}</div><div class="existing-art-foot"><small id="existingArtCount">${existingArtEntries.length} artes</small><button type="button" data-existing-art-close>Cancelar</button></div>`;
     existingArtDialog.showModal();
 }
 existingArtDialog.addEventListener('click', e => {
@@ -730,6 +873,26 @@ function basicBagModels() {
     });
 }
 const BAG_BASIC_MODELS = basicBagModels();
+const generatedDescriptions87=new Map([['Sem proficiência, a CA é mantida e os bônus extras positivos diminuem em 2, até o mínimo de zero.','']]);
+for(const x of BAG_BASIC_MODELS){
+ if(!x.description||(x.category==='Consumíveis'&&x.consumption?.type!=='Narrativo'))continue;
+ const note='';
+ generatedDescriptions87.set(x.description,note);
+ x.description=note;
+}
+function tidy87(x){
+ if(typeof x.description!=='string'||!x.description)return;
+ const text=x.description;
+ if(x.category==='Escudos'&&text==='Exige proficiência em escudos.')x.description='';
+ if(Array.isArray(x.attacks)&&/^Modelo padrão de nível \d+\. Equipamentos e poderes são cópias independentes dos modelos existentes\. Balanceamento inicial ajustável pelo mestre\.$/.test(text))x.description='';
+ if(x.dice&&text==='Ataque do modelo padrão; ajuste conforme a campanha.')x.description='';
+ if(!CATEGORIES.includes(x.category)||x.forgeRule)return;
+ const base=text.replace(/ Recompensa (?:comum|incomum|raro|épico|lendário) gerada aleatoriamente\.$/,'');
+ const i=base.indexOf(' Efeitos adicionais: ');
+ const prefix=i<0?base:base.slice(0,i);
+ if(generatedDescriptions87.has(prefix))x.description=(generatedDescriptions87.get(prefix)+(i<0?'':base.slice(i))).trim();
+ else if(base!==text)x.description=base;
+}
 // v0.9.35 — A aljava foi mantida SOMENTE como indicador visual da munição
 // de arco/besta; ela não é mais um item separado da categoria Utilidades.
 // Limpeza idempotente dos dados de teste antigos, inclusive bibliotecas e lojas.
@@ -932,7 +1095,7 @@ function bagLibModelKey(x) {
 function bagLibEntries(category = bagLibCategory) {
     const entries = [], seen = new Set();
     const add = (item, custom) => {
-        if (item.category !== category || isHiddenLegendaryTreasure(item)) return;
+        if (item.category !== category || forgeRule(item) || isHiddenLegendaryTreasure(item)) return;
         // Itens legados não retornam à seleção nem após importar uma biblioteca.
         if (isRetiredArmorModelV0931(item) || isRetiredShieldV0932(item) || isDecorativeQuiverV0935(item)) return;
         const key = bagLibModelKey(item);
@@ -995,7 +1158,7 @@ function bagLibPreview(index) {
     if (!model) return;
     bagLibChosen = cloneItem(model.item);
     const x = bagLibChosen;
-    itemDialog.innerHTML = `<h2>Detalhes do item</h2><div class="baglib-preview"><div class="baglib-preview-img">${imageMarkup(x)}</div><div><h3>${esc(x.name)}</h3><p>${esc(x.category)} · ${esc(x.rarity)}</p></div></div><p class="baglib-description">${esc(x.description || 'Sem descrição.')}</p><p class="baglib-info">${esc(itemDetails({ ...x, description: '' }))}</p><p id="baglibError" role="alert"></p><div class="baglib-actions"><button type="button" data-baglib-back>← Voltar</button><button type="button" data-baglib-edit>Editar cópia</button><button type="button" data-baglib-add>Adicionar à mochila</button></div>`;
+    itemDialog.innerHTML = `<h2>Detalhes do item</h2><div class="baglib-preview"><div class="baglib-preview-img">${imageMarkup(x)}</div><div><h3>${esc(itemName813(x))}</h3><p>${esc(x.category)} · ${esc(x.rarity)}</p></div></div>${x.description?`<p class="baglib-description">${esc(x.description)}</p>`:''}${(()=>{const info=itemDetails({...x,description:''}).split(' · ').slice(2).join(' · ');return info?`<p class="baglib-info">${inscription813(info,x.forgeSpell?.name)}</p>`:''})()}<p id="baglibError" role="alert"></p><div class="baglib-actions"><button type="button" data-baglib-back>← Voltar</button><button type="button" data-baglib-edit>Editar cópia</button><button type="button" data-baglib-add>Adicionar à mochila</button></div>`;
 }
 function bagLibStartForm(mode) {
     if (mode === 'copy' && !bagLibChosen) return;
@@ -1053,7 +1216,7 @@ function openItemForm(d, slot = -1, editing = false) {
     editImage = d.image || '';
     selectedSlot = slot;
     const k = d.category, weapon = k === 'Armas', armor = k === 'Armaduras', shield = k === 'Escudos', acc = k === 'Acessórios', cons = k === 'Consumíveis', util = k === 'Utilidades', equip = weapon || armor || shield || acc;
-    itemDialog.innerHTML = `<h2>${editing ? 'Editar' : 'Adicionar'} · ${k}</h2><form id="itemForm">${weapon ? '<section data-wstep="0">' : ''}<div class="item-cols">${field('Nome', 'name', d.name, 'text', 'required maxlength="120"')}${selectField('Raridade', 'rarity', RARITIES, d.rarity)}${weapon ? selectField('Tipo da arma', 'weaponType', WEAPON_TYPES, weaponTypeOf(d)) : ''}</div><div class="item-art-selector"><span class="item-art-title">Imagem do item</span><div class="item-art-current"><img id="itemPreview" ${itemArt({...d, image:editImage}) ? `src="${esc(itemArt({...d, image:editImage}))}"` : 'hidden'} alt="Prévia da imagem selecionada"><div class="item-art-choices"><label class="upload-art"><span>Enviar imagem</span><input type="file" accept="image/*" id="itemPhoto"></label><button type="button" data-item-open-arts>Usar arte já existente</button><button type="button" data-item-noart>Sem imagem</button></div></div></div><label>Descrição<textarea name="description" rows="2" maxlength="4000">${esc(d.description)}</textarea></label>${!libItemEditing && (!editing || stackable(d)) ? field('Quantidade', 'quantity', d.quantity, 'number', 'min="1" max="1000000" step="1" required') : ''}${util ? check('Empilhável', 'stackable', d.stackable) : ''}${weapon ? `</section><section data-wstep="1">${check('Possui ataque convencional', 'basicAttack', d.basicAttack !== false)}<div class="item-cols">${selectField('Tipo de ataque', 'attack', ['Físico', 'Distância', 'Mágico'], d.attack)}${selectField('Atributo de ataque', 'attribute', ['Nenhum', ...names], d.attribute)}${selectField('Empunhadura', 'hands', ['1', '2'], String(d.hands))}${field('Bônus de acerto', 'hit', d.hit, 'number', 'step="1"')}</div><h3>Dano base</h3>${diceFields('damage', d.damage)}</section><section data-wstep="2">${check('Permite conjuração de magias', 'spellEnabled', canConjureWith(d))}<div id="spellCapacityField">${field('Capacidade de magias preparadas', 'spellCapacity', d.spellCapacity ?? 1, 'number', 'min="1" max="5" step="1" required')}</div>${check('Usa munição', 'ammoEnabled', d.ammo?.enabled)}<div id="ammoFields" class="item-cols">${field('Nome da munição', 'ammoName', d.ammo?.name || 'Flechas')}${field('Capacidade', 'ammoMax', d.ammo?.max ?? 10, 'number', 'min="1"')}${field('Atual', 'ammoCurrent', d.ammo?.current ?? 10, 'number', 'min="0"')}${field('Consumo por ataque', 'ammoCost', d.ammo?.cost ?? 1, 'number', 'min="1"')}</div>${check('Usa cargas mágicas', 'chargeEnabled', d.charges?.enabled)}<div id="chargeFields"><div class="item-cols">${field('Capacidade', 'chargeMax', d.charges?.max ?? 5, 'number', 'min="1"')}${field('Atual', 'chargeCurrent', d.charges?.current ?? 5, 'number', 'min="0"')}${field('Acerto extra', 'chargeHit', d.charges?.hit ?? 0, 'number')}${field('Consumo', 'chargeCost', d.charges?.cost ?? 1, 'number', 'min="1"')}${selectField('Quando consome', 'chargeTrigger', ['Ao atacar', 'Quando ativa o efeito'], d.charges?.trigger || 'Ao atacar')}${selectField('Ativação', 'chargeActivation', ['Automática', 'Manual'], d.charges?.activation || 'Automática')}</div><h3>Dano adicional com carga</h3>${diceFields('chargeDamage', d.charges?.damage)}</div></section>` : ''}${armor ? selectField('Tipo de proteção', 'armorType', ['Vestimenta', 'Leve', 'Média', 'Pesada'], d.armorType) : ''}${armor || shield ? field('Bônus de CA', 'ca', d.ca, 'number', 'step="1"') : ''}${acc ? selectField('Tipo de acessório', 'accessory', ['Capa', 'Elmo ou chapéu', 'Colar', 'Anel', 'Botas'], d.accessory) : ''}${equip ? `${weapon ? '<section data-wstep="3">' : ''}<h3>Bônus permanentes</h3><div id="bonusRows">${(d.bonuses || []).map(bonusRow).join('')}</div><button type="button" data-add-bonus>+ Adicionar bônus</button>${weapon ? '</section><section data-wstep="4">' : ''}<h3>Efeitos especiais <small id="effectCount"></small></h3><div id="effectRows">${(d.effects || []).map(effectRow).join('')}</div><button type="button" data-add-effect>+ Adicionar efeito</button>${weapon ? '</section>' : ''}` : ''}${cons ? `<h3>Efeito ao consumir</h3>${selectField('Efeito', 'consType', ['Restaurar PV', 'Restaurar PM', 'Remover condição', 'Remover condições', 'Aplicar condição', 'Bônus temporário', 'Narrativo'], d.consumption?.type || 'Restaurar PV')}${diceFields('consAmount', d.consumption?.amount)}${selectField('Condição', 'consCondition', CONDITION_KINDS, d.consumption?.condition || 'Envenenado')}${field('Quantidade de condições negativas removidas', 'consConditionCount', d.consumption?.conditionCount ?? 1, 'number', 'min="1" max="6" step="1"')}<fieldset id="consConditionTargets" class="cons-condition-targets"><legend>Condições que esta poção pode curar</legend><small>Sem seleção: sorteia entre todas as condições negativas. Se marcar uma ou mais, só essas poderão ser curadas.</small><div class="cons-condition-grid">${NEGATIVE_CONDITION_KINDS.map(k => `<label class="item-check"><input type="checkbox" name="consConditionKinds" value="${esc(k)}" ${consumableCleanseFilter(d).includes(k) ? 'checked' : ''}>${esc(k)}</label>`).join('')}</div></fieldset>${selectField('Estatística temporária', 'consBonus', BONUS_KINDS, d.consumption?.bonusKind || 'Força')}${field('Valor do bônus', 'consBonusAmount', d.consumption?.bonusAmount ?? 0, 'number')}${field('Duração', 'consDuration', d.consumption?.duration ?? 1, 'number', 'min="1"')}${clockSelect('consDurationUnit', d.consumption?.durationUnit, 'Contar duração em')}${clockSelect('consDotUnit', d.consumption?.dotUnit, 'Dano periódico a cada')}` : ''}<p id="itemError" role="alert"></p><div class="item-actions"><button type="button" data-item-close>Cancelar</button><button type="submit">${libItemEditing ? 'Salvar modelo' : editing ? 'Salvar' : marketItemContext ? 'Adicionar ao estoque' : 'Adicionar à mochila'}</button></div></form>`;
+    itemDialog.innerHTML = `<h2>${editing ? 'Editar' : 'Adicionar'} · ${k}</h2><form id="itemForm">${weapon ? '<section data-wstep="0">' : ''}<div class="item-cols">${field('Nome', 'name', d.name, 'text', 'required maxlength="120"')}${selectField('Raridade', 'rarity', d.forgeRule?tiers86:RARITIES, d.rarity)}${weapon ? selectField('Tipo da arma', 'weaponType', WEAPON_TYPES, weaponTypeOf(d)) : ''}</div><div class="item-art-selector"><span class="item-art-title">Imagem do item</span><div class="item-art-current"><img id="itemPreview" ${itemArt({...d, image:editImage}) ? `src="${esc(itemArt({...d, image:editImage}))}"` : 'hidden'} alt="Prévia da imagem selecionada"><div class="item-art-choices"><label class="upload-art"><span>Enviar imagem</span><input type="file" accept="image/*" id="itemPhoto"></label><button type="button" data-item-open-arts>Usar arte já existente</button><button type="button" data-item-noart>Sem imagem</button></div></div></div><label>Descrição<textarea name="description" rows="2" maxlength="4000">${esc(d.description)}</textarea></label>${!libItemEditing && (!editing || stackable(d)) ? field('Quantidade', 'quantity', d.quantity, 'number', 'min="1" max="1000000" step="1" required') : ''}${util ? check('Empilhável', 'stackable', d.stackable) : ''}${weapon ? `</section><section data-wstep="1">${check('Possui ataque convencional', 'basicAttack', d.basicAttack !== false)}<div class="item-cols">${selectField('Tipo de ataque', 'attack', ['Físico', 'Distância', 'Mágico'], d.attack)}${selectField('Atributo de ataque', 'attribute', ['Nenhum', ...names], d.attribute)}${selectField('Empunhadura', 'hands', ['1', '2'], String(d.hands))}${field('Bônus de acerto', 'hit', d.hit, 'number', 'step="1"')}</div><h3>Dano base</h3>${diceFields('damage', d.damage)}</section><section data-wstep="2">${check('Permite conjuração de magias', 'spellEnabled', canConjureWith(d))}<div id="spellCapacityField">${field('Capacidade de magias preparadas', 'spellCapacity', d.spellCapacity ?? 1, 'number', 'min="1" max="5" step="1" required')}</div>${check('Usa munição', 'ammoEnabled', d.ammo?.enabled)}<div id="ammoFields" class="item-cols">${field('Nome da munição', 'ammoName', d.ammo?.name || 'Flechas')}${field('Capacidade', 'ammoMax', d.ammo?.max ?? 10, 'number', 'min="1"')}${field('Atual', 'ammoCurrent', d.ammo?.current ?? 10, 'number', 'min="0"')}${field('Consumo por ataque', 'ammoCost', d.ammo?.cost ?? 1, 'number', 'min="1"')}</div>${check('Usa cargas mágicas', 'chargeEnabled', d.charges?.enabled)}<div id="chargeFields"><div class="item-cols">${field('Capacidade', 'chargeMax', d.charges?.max ?? 5, 'number', 'min="1"')}${field('Atual', 'chargeCurrent', d.charges?.current ?? 5, 'number', 'min="0"')}${field('Acerto extra', 'chargeHit', d.charges?.hit ?? 0, 'number')}${field('Consumo', 'chargeCost', d.charges?.cost ?? 1, 'number', 'min="1"')}${selectField('Quando consome', 'chargeTrigger', ['Ao atacar', 'Quando ativa o efeito'], d.charges?.trigger || 'Ao atacar')}${selectField('Ativação', 'chargeActivation', ['Automática', 'Manual'], d.charges?.activation || 'Automática')}</div><h3>Dano adicional com carga</h3>${diceFields('chargeDamage', d.charges?.damage)}</div></section>` : ''}${armor ? selectField('Tipo de proteção', 'armorType', ['Vestimenta', 'Leve', 'Média', 'Pesada'], d.armorType) : ''}${armor || shield ? field('Bônus de CA', 'ca', d.ca, 'number', 'step="1"') : ''}${acc ? selectField('Tipo de acessório', 'accessory', ['Capa', 'Elmo ou chapéu', 'Colar', 'Anel', 'Botas'], d.accessory) : ''}${equip ? `${weapon ? '<section data-wstep="3">' : ''}<h3>Bônus permanentes</h3><div id="bonusRows">${(d.bonuses || []).map(bonusRow).join('')}</div><button type="button" data-add-bonus>+ Adicionar bônus</button>${weapon ? '</section><section data-wstep="4">' : ''}<h3>Efeitos especiais <small id="effectCount"></small></h3><div id="effectRows">${(d.effects || []).map(effectRow).join('')}</div><button type="button" data-add-effect>+ Adicionar efeito</button>${weapon ? '</section>' : ''}` : ''}${cons ? `<h3>Efeito ao consumir</h3>${selectField('Efeito', 'consType', ['Restaurar PV', 'Restaurar PM', 'Remover condição', 'Remover condições', 'Aplicar condição', 'Bônus temporário', 'Narrativo'], d.consumption?.type || 'Restaurar PV')}${diceFields('consAmount', d.consumption?.amount)}${selectField('Condição', 'consCondition', CONDITION_KINDS, d.consumption?.condition || 'Envenenado')}${field('Quantidade de condições negativas removidas', 'consConditionCount', d.consumption?.conditionCount ?? 1, 'number', 'min="1" max="6" step="1"')}<fieldset id="consConditionTargets" class="cons-condition-targets"><legend>Condições que esta poção pode curar</legend><small>Sem seleção: sorteia entre todas as condições negativas. Se marcar uma ou mais, só essas poderão ser curadas.</small><div class="cons-condition-grid">${NEGATIVE_CONDITION_KINDS.map(k => `<label class="item-check"><input type="checkbox" name="consConditionKinds" value="${esc(k)}" ${consumableCleanseFilter(d).includes(k) ? 'checked' : ''}>${esc(k)}</label>`).join('')}</div></fieldset>${selectField('Estatística temporária', 'consBonus', BONUS_KINDS, d.consumption?.bonusKind || 'Força')}${field('Valor do bônus', 'consBonusAmount', d.consumption?.bonusAmount ?? 0, 'number')}${field('Duração', 'consDuration', d.consumption?.duration ?? 1, 'number', 'min="1"')}${clockSelect('consDurationUnit', d.consumption?.durationUnit, 'Contar duração em')}${clockSelect('consDotUnit', d.consumption?.dotUnit, 'Dano periódico a cada')}` : ''}<p id="itemError" role="alert"></p><div class="item-actions"><button type="button" data-item-close>Cancelar</button><button type="submit">${libItemEditing ? 'Salvar modelo' : editing ? 'Salvar' : marketItemContext ? 'Adicionar ao estoque' : 'Adicionar à mochila'}</button></div></form>`;
     if (!itemDialog.open)
         itemDialog.showModal();
     const f = $('itemForm');
@@ -1109,6 +1272,13 @@ function updateForm() {
 function saveItem(f) {
     const p = c(), v = k => f.elements[k]?.value ?? '', n = (k, def = 0) => v(k) === '' ? def : Number(v(k)), is = k => !!f.elements[k]?.checked, readDice = key => Object.fromEntries([...DICE_KINDS, 'fixed'].map(d => [d, n(key + d)]));
     const d = { ...editDraft, name: v('name').trim(), description: v('description').trim(), rarity: v('rarity'), image: editImage, quantity: n('quantity', 1) };
+    if(d.forgeRule){
+       d.forgeRule=cloneItem(d.forgeRule);
+       const rule=d.forgeRule;
+       if(rule.service!=='magic'&&d.rarity!==editDraft.rarity&&rule.value===bonus86(rule.service,editDraft.rarity,rule.kind))
+         rule.value=bonus86(rule.service,d.rarity,rule.kind);
+       normalize86(d);
+    }
     const error = t => {
         $('itemError').textContent = t;
     };
@@ -1135,7 +1305,12 @@ function saveItem(f) {
         d.basicAttack = is('basicAttack');
         d.attack = v('attack');
         d.spellEnabled = is('spellEnabled');
+        if(d.forgeSpell&&canConjureWith(editDraft)&&!d.spellEnabled)return error('Remova a inscrição na forja antes de desativar a conjuração.');
         d.spellCapacity = clamp(Math.trunc(n('spellCapacity', 1)), 1, 5);
+        if(d.forgeSpell&&d.spellEnabled){
+            d.preparedSpells=[...(d.preparedSpells||[])];
+            fixedSlots814(d,p);
+        }
         d.attribute = v('attribute');
         d.hands = n('hands', 1);
         d.hit = n('hit');
@@ -1155,9 +1330,20 @@ function saveItem(f) {
     if (d.category === 'Acessórios')
         d.accessory = v('accessory');
     d.bonuses = [...f.querySelectorAll('.bonus-row')].map(r => ({ kind: r.querySelector('[name=kind]').value, value: Number(r.querySelector('[name=value]').value) }));
+    if(d.forgeRune&&!runeTarget22(d))return error('Remova a runa na Filippa antes de trocar o tipo de acessório.');
+    if(d.lap815&&(!first815(d)||!mineral815(d)||mineral815(d)?.[0]!==mineral815(editDraft)?.[0]))
+        return error('Mantenha o mineral e um bônus positivo na joia lapidada.');
     d.effects = [...f.querySelectorAll('.item-effect')].map(r => Object.fromEntries([...r.querySelectorAll('input,select')].map(el => [el.name, el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value])));
     if (d.effects.length > effectLimit(d.rarity))
         return error('Remova os efeitos excedentes para essa raridade.');
+    if(gear81){
+        const {owner,i}=gear81;
+        if(owner!==beastDraft)return error('Ficha indisponível.');
+        d.arenaGear=is('useGear');
+        const list=owner.equipment??=[];
+        if(i<0)list.push(d);else list[i]=d;
+        gear81=null;itemDialog.close();beastForm();return;
+    }
     if (bagLibFormMode === 'model') {
         const msg = libSaveModel('equipment', d, null);
         if (msg) return error(msg);
@@ -1236,7 +1422,7 @@ function sackStorageOpen(location,i){
      <p>Capacidade: ${limit} ouros equivalentes · Ocupado: ${Math.round(Number(coinTotal(coins))*10000/(limit*10000))/100}%</p>
      <p>Carteira: ${esc(moneyText(coinsOf(c())))}</p>
      <form id="sackWalletForm"><div class="sack-wallet-fields">${['Ouro','Prata','Bronze'].map((n,k)=>`<label>${n}<input type="number" name="sackCoin${k}" min="0" max="9007199254740991" step="1" value="0" required></label>`).join('')}</div>
-     <p class="sack-wallet-help">Informe quantas moedas deseja movimentar. A carteira calcula trocos equivalentes automaticamente.</p>
+     <p class="sack-wallet-help">Troco automático.</p>
      <div class="sack-wallet-actions"><button type="button" data-sack-wallet="deposit">Guardar no saco</button><button type="button" data-sack-wallet="withdraw">Retirar do saco</button></div></form>
      <div class="sack-wallet-actions"><button type="button" data-sack-delete-bag class="sack-wallet-delete">Excluir saco</button><button type="button" data-item-close>Fechar</button></div>`;
     if(!itemDialog.open)itemDialog.showModal();
@@ -1284,7 +1470,7 @@ function itemMenu(i) {
         return;
     selectedSlot = i;
     if(x.treasureSack){sackInventoryOpen(i);return;}
-    itemDialog.innerHTML = `<div class="item-heading">${imageMarkup(x)}<h2 style="color:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}">${esc(x.name)}</h2></div><p>${esc(itemDetails(x))}</p>${stackable(x) ? `<p>Quantidade: ${x.quantity}</p><button type="button" data-item-op="add">Adicionar unidades</button><button type="button" data-item-op="remove">Remover unidades</button>` : ''}${x.treasureSack ? '<button type="button" data-item-op="openSack">Abrir saco e guardar moedas</button>' : x.category === 'Consumíveis' ? '<button type="button" data-item-op="consume">Usar / consumir</button>' : ''}${possibleSlots(x).length ? '<button type="button" data-item-op="equip">Equipar</button>' : ''}${x.category === 'Armas' ? '<button type="button" data-prepare-bag="' + i + '">Preparar arma</button>' : ''}<button type="button" data-item-op="move">Mover / unir pilha</button><button type="button" data-item-op="edit">Editar</button>${x.legendaryKey||x.uniqueArtifact?'':'<button type="button" data-item-op="duplicate">Duplicar item</button>'}<button type="button" data-item-op="announce">Anunciar no Mercado</button><button type="button" data-item-op="discard">Descartar</button><button type="button" data-item-close>Fechar</button>`;
+    itemDialog.innerHTML = `<div class="item-heading">${imageMarkup(x)}<h2 style="color:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}">${esc(itemName813(x))}</h2></div><p>${inscription813(itemDetails(x),x.forgeSpell?.name)}</p>${stackable(x) ? `<p>Quantidade: ${x.quantity}</p><button type="button" data-item-op="add">Adicionar unidades</button><button type="button" data-item-op="remove">Remover unidades</button>` : ''}${x.treasureSack ? '<button type="button" data-item-op="openSack">Abrir saco e guardar moedas</button>' : x.category === 'Consumíveis' ? '<button type="button" data-item-op="consume">Usar / consumir</button>' : ''}${possibleSlots(x).length ? '<button type="button" data-item-op="equip">Equipar</button>' : ''}${x.category === 'Armas' ? '<button type="button" data-prepare-bag="' + i + '">Preparar arma</button>' : ''}<button type="button" data-item-op="move">Mover / unir pilha</button><button type="button" data-item-op="edit">Editar</button>${x.legendaryKey||x.uniqueArtifact?'':'<button type="button" data-item-op="duplicate">Duplicar item</button>'}${travelAllowed(3)?'<button type="button" data-item-op="announce">Anunciar no Mercado</button>':''}<button type="button" data-item-op="discard">Descartar</button><button type="button" data-item-close>Fechar</button>`;
     itemDialog.showModal();
 }
 itemDialog.addEventListener('submit', e => {if(e.target.id==='sackWalletForm')e.preventDefault();});
@@ -1454,6 +1640,7 @@ $('content').addEventListener('click', e => {
     const el = e.target.closest('[data-gear],[data-bag],[data-bag-add],[data-bag-organize]');
     if (!el || !state.characters[state.active])
         return;
+    if(handleGear24(e,el))return;
     if ('gear' in el.dataset) {
         const j = +el.dataset.gear;
         if (moving) {
@@ -1476,6 +1663,16 @@ $('content').addEventListener('click', e => {
         return;
     }
     const i = Number(el.dataset.bag);
+    if (tab === 3 && bag()[i]) {
+        moving = null;
+        const item = bag()[i];
+        const seller = market().npcs.find(n => n.id === marketNpc);
+        const sale = seller
+            ? `<button type="button" data-mk="sell-item" data-id="${esc(seller.id)}" data-item-id="${esc(item.id)}" data-i="${i}">Vender a ${esc(seller.name)}</button>`
+            : '<p>Escolha uma loja com comerciante para vender.</p>';
+        mkOpen(`<h2>Vender item</h2>${mkItem(item)}<div class="market-tools">${sale}</div>${mkBack}`);
+        return;
+    }
     if (moving) {
         const m = moving;
         moving = null;
@@ -1523,7 +1720,7 @@ function chestPotionApplyOutside(p, item) {
 // Compartilhado pela mochila e pela Arena. Recuperação configurada tem
 // precedência; pão/carne legados sem configuração continuam consumíveis.
 function usableConsumableEffect(item){
-    if(!item)return null;
+    if(!usableConsumableItem(item))return null;
     const explicit=item.consumption;
     if(explicit?.type && explicit.type!=='Narrativo')return explicit;
     const label=String(item.art||item.name||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -1531,9 +1728,7 @@ function usableConsumableEffect(item){
     return food?{type:'Restaurar PV',amount:{fixed:food}}:explicit||null;
 }
 function usableConsumableItem(item){
-    if(!item||!(Number(item.quantity)>0))return false;
-    if(item.category==='Consumíveis')return true;
-    return ['Restaurar PV','Restaurar PM'].includes(usableConsumableEffect(item)?.type);
+    return item?.category === 'Consumíveis' && Number.isSafeInteger(Number(item.quantity)) && Number(item.quantity) > 0;
 }
 function quickConsumableEligible(p, i) {
     if (!p || !Number.isInteger(i) || pendingPotion || $('diceDialog').open)
@@ -1687,6 +1882,7 @@ function dragTileCleanup() {
 }
 
 function beginItemDrag(d, e) {
+    clearTap24();
     dragTileCleanup();
     dragged = d;
     pendingDrag = null;
@@ -1725,12 +1921,37 @@ function beginItemDrag(d, e) {
         portrait.classList.add('drop-valid');
 }
 
+function clearPendingDrag() {
+    clearTimeout(pendingDrag?.holdTimer);
+    pendingDrag = null;
+}
+
+function waitForSpellDrag(d) {
+    // Keep taps and swipes native. Only a stationary hold can start a touch drag.
+    d.spellTouch = true;
+    d.holdTimer = setTimeout(() => {
+        if (pendingDrag !== d) return;
+        if (!d.el.isConnected || d.p !== c() || tab !== 1 || spellView !== 'mine' ||
+            dragged || document.querySelector('dialog[open]') ||
+            !Array.from(dragContent.querySelectorAll('[data-spell-slot]')).some(slot => validDrop(d,slot))) {
+            clearPendingDrag();
+            return;
+        }
+        beginItemDrag(d, {clientX:d.x,clientY:d.y});
+    }, 360);
+}
+
 function updateItemDrag(e) {
     let d = dragged || pendingDrag;
     if (!d || d.pointerId !== e.pointerId)
         return;
     if (!dragged) {
-        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5)
+        const distance = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+        if (d.spellTouch) {
+            if (distance >= 8) clearPendingDrag();
+            return;
+        }
+        if (distance < 5)
             return;
         if (!d.el.isConnected || d.p !== c()) {
             pendingDrag = null;
@@ -1750,7 +1971,7 @@ function updateItemDrag(e) {
 
 function endItemDrag(e, cancel = false) {
     if (pendingDrag && (!e || e.pointerId === pendingDrag.pointerId))
-        pendingDrag = null;
+        clearPendingDrag();
     const d = dragged;
     if (!d || (e && e.pointerId !== d.pointerId))
         return;
@@ -1823,7 +2044,9 @@ dragContent.addEventListener('pointerdown', e => {
     if (!el || !el.classList.contains('occupied'))
         return;
     if (el.dataset.spellId) {
+        if (spellView !== 'mine') return;
         pendingDrag = { p: c(), i: el.dataset.spellId, kind: 'spell', el, pointerId: e.pointerId, x: e.clientX, y: e.clientY };
+        if (e.pointerType === 'touch') waitForSpellDrag(pendingDrag);
         return;
     }
     const kind = el.dataset.bag !== undefined ? 'bag' : 'gear';
@@ -1834,6 +2057,10 @@ dragContent.addEventListener('pointerdown', e => {
         return;
     pendingDrag = { p: c(), i, kind, el, pointerId: e.pointerId, x: e.clientX, y: e.clientY };
 });
+window.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' && !e.isPrimary && (pendingDrag?.spellTouch || dragged?.spellTouch))
+        endItemDrag(null, true);
+}, true);
 window.addEventListener('pointermove', updateItemDrag, { passive: false });
 window.addEventListener('pointerup', e => endItemDrag(e));
 window.addEventListener('pointercancel', e => endItemDrag(e, true));
@@ -1876,6 +2103,7 @@ function inspectItem(el) {
     const ammo = ghost && x.attack === 'Distância' && x.ammo?.enabled;
     const color = RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0];
     const rows = [];
+    if (!ammo&&forgeInfo(x)) rows.push(forgeInfo(x));
     if (ammo)
         rows.push('Munição: ' + x.ammo.name, `${x.ammo.current} / ${x.ammo.max}`);
     else {
@@ -1894,13 +2122,13 @@ function inspectItem(el) {
             rows.push(`${x.consumption?.type || 'Narrativo'} · ${diceText(x.consumption?.amount)}`);
         if (stackable(x))
             rows.push('Quantidade: ' + x.quantity);
-        for (const b of x.bonuses || [])
+        for (const b of bonuses815(x))
             rows.push(`${b.kind}: ${sign(b.value)}`);
         for (const eff of x.effects || [])
             rows.push(`${eff.kind} · ${eff.chance ?? 100}%`);
     }
     inspect.style.setProperty('--item-rarity', color);
-    inspect.innerHTML = `<div class="inspect-art">${ammo ? `<img src="${artCatalog.Aljava}" alt="Aljava">` : imageMarkup(x)}</div><div class="inspect-details"><h3>${esc(ammo ? 'Aljava' : x.name)}</h3><small>${esc(x.rarity + ' · ' + x.category)}</small>${rows.map(t => `<p>${esc(t)}</p>`).join('')}${eq && !compatible(p, x) ? '<p class="inspect-warn">Sem proficiência: bônus adicionais positivos -2; proteção física normal.</p>' : ''}${!ammo && (x.legendaryKey || x.uniqueArtifact || x.description) ? `<p class="inspect-desc">${esc(x.legendaryKey || x.uniqueArtifact ? 'Arma lendária única' : x.description)}</p>` : ''}</div>`;
+    inspect.innerHTML = `<div class="inspect-art">${ammo ? `<img src="${artCatalog.Aljava}" alt="Aljava">` : imageMarkup(x)}</div><div class="inspect-details"><h3>${esc(ammo ? 'Aljava' : itemName813(x))}</h3><small style="color:var(--item-rarity)">${esc(x.forgeRule?x.rarity:x.rarity + ' · ' + x.category)}</small>${rows.map(t => `<p>${inscription813(t,x.forgeSpell?.name)}</p>`).join('')}${!ammo && (x.legendaryKey || x.uniqueArtifact || x.description) && !(eq && !compatible(p,x) && [...generatedDescriptions87.values()].includes(x.description)) ? `<p class="inspect-desc">${esc(x.legendaryKey || x.uniqueArtifact ? 'Arma lendária única' : x.description)}</p>` : ''}</div>`;
     inspected = el;
     inspect.hidden = false;
     const r = el.getBoundingClientRect(), w = inspect.offsetWidth, h = inspect.offsetHeight;
@@ -1942,7 +2170,7 @@ new MutationObserver(() => {
 // ==============================================================================
 let pendingPotion = null;
 function consumeItem(p, i) {
-    if (arenaState()?.participants.some(x => x.kind === 'player' && x.playerId === p.marketId))
+    if (deployed42(p.marketId)||arenaState()?.participants.some(x => x.kind === 'player' && x.playerId === p.marketId))
         return toast('Use os consumíveis pela Arena durante o encontro.');
     const x = bag(p)[i];
     if (!x || x.category !== 'Consumíveis' || x.quantity < 1 || pendingPotion)
@@ -2076,7 +2304,7 @@ function preparedWeaponList(p) {
         if (!it)
             return `<button type="button" class="prepared-row ${locked ? 'locked' : ''}" data-weapon-empty ${locked ? `data-locked-kind="weapon" data-locked-index="${i}" aria-disabled="true"` : ''}><img src="${gearArt[3]}" alt=""><div>${locked ? 'Bloqueado' : '+ Preparar arma'}<small>${locked ? 'Indisponível' : 'Clique ou arraste da mochila'}</small></div></button>`;
         const { x, k } = it;
-        return `<button type="button" class="prepared-row prepared-weapon ${k === 'active' ? 'weapon-active' : ''} ${locked ? 'weapon-overflow' : ''}" data-prepared-weapon="${k}">${k === 'active' || k === 'offhand' ? equippedLegendaryMarkup(x) : imageMarkup(x)}<div><span>${esc(x.name)}</span><small>${k === 'active' ? '✦ Ativa' : k === 'offhand' ? '✦ Mão auxiliar · Preparada' : locked ? 'Acima do limite' : 'Preparada'}${x.ammo?.enabled ? ' · ' + esc(x.ammo.name) + ': ' + x.ammo.current + '/' + x.ammo.max : ''}${x.charges?.enabled ? ' · Cargas: ' + x.charges.current + '/' + x.charges.max : ''}</small></div></button>`;
+        return `<button type="button" class="prepared-row prepared-weapon ${k === 'active' ? 'weapon-active' : ''} ${locked ? 'weapon-overflow' : ''}" data-prepared-weapon="${k}">${k === 'active' || k === 'offhand' ? equippedLegendaryMarkup(x) : imageMarkup(x)}<div><span>${esc(itemName813(x))}</span><small>${k === 'active' ? '✦ Ativa' : k === 'offhand' ? '✦ Mão auxiliar · Preparada' : locked ? 'Acima do limite' : 'Preparada'}${x.ammo?.enabled ? ' · ' + esc(x.ammo.name) + ': ' + x.ammo.current + '/' + x.ammo.max : ''}${x.charges?.enabled ? ' · Cargas: ' + x.charges.current + '/' + x.charges.max : ''}</small></div></button>`;
     }).join('')}</div><small>${items.length} / ${limit} preparados</small>${items.length > limit ? '<p class="weapon-overflow-note">Limite excedido: devolva reservas à mochila ou libere a mão auxiliar.</p>' : ''}`;
 }
 
@@ -2105,7 +2333,7 @@ function prepareFromBag(p, i) {
 function choosePrepared() {
     if (preparedTotal() >= preparedCapacity('weapon', c()))
         return toast('Limite de armas preparadas atingido.');
-    const opts = bag().map((x, i) => x?.category === 'Armas' ? `<button type="button" data-prepare-bag="${i}">${esc(x.name)}</button>` : '').join('');
+    const opts = bag().map((x, i) => x?.category === 'Armas' ? `<button type="button" data-prepare-bag="${i}">${esc(itemName813(x))}</button>` : '').join('');
     itemDialog.innerHTML = '<h2>Preparar arma da mochila</h2>' + (opts || '<p>Nenhuma arma na mochila.</p>') + '<button type="button" data-item-close>Cancelar</button>';
     itemDialog.showModal();
 }
@@ -2175,7 +2403,7 @@ function preparedMenu(k) {
     if (!x)
         return;
     const i = Number(k), aux = k === 'offhand', locked = !aux && k !== 'active' && i + (activeWeapon() ? 1 : 0) + (offhandWeapon() ? 1 : 0) >= preparedCapacity('weapon', c());
-    itemDialog.innerHTML = `<div class="item-heading">${k === 'active' || aux ? equippedLegendaryMarkup(x) : imageMarkup(x)}<h2>${esc(x.name)}</h2></div><p>${esc(itemDetails(x))}</p>${k === 'active' ? '<p>Arma ativa</p>' : `<button type="button" data-activate-weapon="${k}" ${locked ? 'disabled' : ''}>Tornar ativa</button>`}${weaponResourceButtons(x, k)}${k === 'active' ? '<button type="button" data-unequip="3">Devolver à mochila</button>' : aux ? '<button type="button" data-unequip="5">Desequipar da mão auxiliar</button>' : `<button type="button" data-return-weapon="${k}">Devolver à mochila</button>`}<button type="button" data-item-close>Fechar</button>`;
+    itemDialog.innerHTML = `<div class="item-heading">${k === 'active' || aux ? equippedLegendaryMarkup(x) : imageMarkup(x)}<h2>${esc(itemName813(x))}</h2></div><p>${inscription813(itemDetails(x),x.forgeSpell?.name)}</p>${k === 'active' ? '<p>Arma ativa</p>' : `<button type="button" data-activate-weapon="${k}" ${locked ? 'disabled' : ''}>Tornar ativa</button>`}${weaponResourceButtons(x, k)}${k === 'active' ? '<button type="button" data-unequip="3">Devolver à mochila</button>' : aux ? '<button type="button" data-unequip="5">Desequipar da mão auxiliar</button>' : `<button type="button" data-return-weapon="${k}">Devolver à mochila</button>`}<button type="button" data-item-close>Fechar</button>`;
     itemDialog.showModal();
 }
 $('content').addEventListener('click', e => {
@@ -2230,4 +2458,5 @@ itemDialog.addEventListener('click', async (e) => {
     }
 });
 // Habilidades: modelos imutáveis, cópias independentes por ficha e perfis de evolução.
+
 

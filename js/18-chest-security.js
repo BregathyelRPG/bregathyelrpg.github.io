@@ -1,3 +1,4 @@
+
 'use strict';
 // v1.1.14 — Proteções independentes dos conteúdos do baú.
 // O teste só passa se resultado > CD; d20 natural 1 ao arrombar destrói tudo.
@@ -58,7 +59,8 @@ function chestSecurityNeedsAttention(chest){
 }
 function chestSecurityActor(p){return (state.characters||[]).includes(p) && !!p.marketId;}
 function chestSecurityOpenDialog(slot){
- const entry=caravanInit().slots[slot];if(!entry||entry.kind!=='chest'||caravanSlotBlocked(slot))return;
+ const field=slot===-1;
+ const entry=field?{kind:'chest',chest:roadChest()}:caravanInit().slots[slot];if(!entry?.chest||entry.kind!=='chest'||(!field&&caravanSlotBlocked(slot)))return;
  const chest=entry.chest,s=chestSecurityConfig(chest),st=chestSecurityStatus(chest),locked=s.locked&&!st.unlocked,trap=s.trap&&!st.disarmed&&!st.triggered;
  const people=(state.characters||[]).filter(chestSecurityActor),defaultId=people.some(p=>p.marketId===st.lastActor)?st.lastActor:(people.find(p=>p===c())||people[0])?.marketId;
  const buttons=[];
@@ -67,9 +69,9 @@ function chestSecurityOpenDialog(slot){
  if(trap)buttons.push(`<button type="button" data-cv-security-action="disarm" data-cv-security-slot="${slot}">🛠️ Desarmar (CD ${s.trapCD})</button>`);
  if(trap&&s.trapTrigger==='manual')buttons.push(`<button type="button" data-cv-security-action="trap" data-cv-security-slot="${slot}">⚠️ Acionar armadilha</button>`);
  if(!locked)buttons.push(`<button type="button" data-cv-security-action="open" data-cv-security-slot="${slot}">📦 Abrir baú</button>`);
- caravanDialogOpen(`<h2>${esc(chest.name)}</h2><div class="cv-dialog-item"><img src="${esc(chestArt(chest))}" alt="Arte do baú"><div><strong>${locked?'🔒 Trancado':'🔓 Destrancado'}</strong><small>${s.locked?(s.lockKind==='magical'?'Tranca mágica':'Tranca comum'):'Sem tranca'}${trap?' · Armadilha ativa':''}</small></div></div><div class="cv-security-note">${locked?'É necessário destrancar ou arrombar antes de acessar o conteúdo.':'O baú pode ser aberto.'} ${trap?'A armadilha é independente da fechadura.':''} Em todos os testes, somente um resultado maior que a CD tem sucesso.</div>
+ (field?roadWindow:caravanDialogOpen)(`<h2>${esc(chest.name)}</h2><div class="cv-dialog-item"><img src="${esc(chestArt(chest))}" alt="Arte do baú"><div><strong>${locked?'🔒 Trancado':'🔓 Destrancado'}</strong><small>${s.locked?(s.lockKind==='magical'?'Tranca mágica':'Tranca comum'):'Sem tranca'}${trap?' · Armadilha ativa':''}</small></div></div><div class="cv-security-note">${locked?'É necessário destrancar ou arrombar antes de acessar o conteúdo.':'O baú pode ser aberto.'} ${trap?'A armadilha é independente da fechadura.':''} Em todos os testes, somente um resultado maior que a CD tem sucesso.</div>
  <label class="cv-security-actor">Personagem que tentará a ação<select id="cvChestActor">${people.map(p=>`<option value="${esc(p.marketId)}" ${p.marketId===defaultId?'selected':''}>${esc(p.name||'Personagem')} · ${esc(p.class||'Sem classe')}</option>`).join('')}</select></label>
- <div class="cv-security-buttons">${buttons.join('')}<button type="button" class="cv-delete-chest" data-cv-delete-chest="${slot}">Excluir baú</button></div>
+ <div class="cv-security-buttons">${buttons.join('')}${field?'':`<button type="button" class="cv-delete-chest" data-cv-delete-chest="${slot}">Excluir baú</button>`}</div>
  ${st.lastResult?`<p class="cv-security-last" role="status">${esc(st.lastResult)}</p>`:''}`);
 }
 // v1.1.15 — rolagem animada, com confirmação, sem aplicar o resultado
@@ -88,11 +90,11 @@ function chestSecurityDiceDone(){
  summary.append(line);
  const actions=document.createElement('div');actions.className='dice-inline-actions';
  const btn=document.createElement('button');btn.type='button';btn.className='dice-confirm-primary';
- btn.dataset.chestSecurityConfirm='1';btn.textContent='Confirmar resultado';
+ btn.dataset.chestSecurityConfirm='1';btn.textContent=$('diceDialog').classList.contains('warDice46')?'Continuar':'Confirmar resultado';
  actions.append(btn);panel.append(summary,actions);
  $('diceSummary').after(panel);
 }
-function chestSecurityDiceVisual(title,types,evaluate){
+function chestSecurityDiceVisual(title,types,evaluate,faces46){
  return new Promise((resolve,reject)=>{
    if(chestSecurityDicePending||$('diceDialog').open){reject(Error('Aguarde a rolagem anterior terminar.'));return;}
    try{
@@ -104,7 +106,7 @@ function chestSecurityDiceVisual(title,types,evaluate){
      chestSecurityDicePending={resolve,reject,evaluate,ready:false,result:null};
      // appendDie é o lançador animado real da Arena. Não sorteamos novamente
      // nos cálculos do baú: os resultados são os dados exibidos ao jogador.
-     types.forEach(appendDie);
+     types.forEach((d,i)=>appendDie(d,faces46?{face46:faces46[i]}:null));
      if(!types.length)throw Error('Nenhum dado configurado.');
    }catch(err){
      chestSecurityDicePending=null;$('diceClose').disabled=false;
@@ -189,8 +191,9 @@ function chestSecurityDamageFeedback(actor,damage){
 }
 let chestSecurityBusy=false;
 async function chestSecurityAction(slot,action){
- if(chestSecurityBusy||$('diceDialog').open||!['unlock','force','disarm','trap','open'].includes(action)||caravanSlotBlocked(slot))return;
- const w=caravanInit(),entry=w.slots[slot];if(!entry||entry.kind!=='chest')return;
+ const field=slot===-1,oldRoad=state.roadChests;
+ if(chestSecurityBusy||$('diceDialog').open||!['unlock','force','disarm','trap','open'].includes(action)||(!field&&caravanSlotBlocked(slot)))return;
+ const w=caravanInit(),entry=field?{kind:'chest',chest:roadChest()}:w.slots[slot];if(!entry?.chest||entry.kind!=='chest')return;
  const chest=entry.chest,s=chestSecurityConfig(chest),st=chestSecurityStatus(chest);
  const selected=caravanDialog.querySelector('#cvChestActor')?.value,actor=(state.characters||[]).find(p=>p.marketId===selected);
  if(!chestSecurityActor(actor)){toast('Selecione um personagem para tentar abrir o baú.');return;}
@@ -209,7 +212,7 @@ async function chestSecurityAction(slot,action){
    }else if(action==='force'){
       const r=await chestSecurityRollTest(actor,'force',s.forceCD);
       if(r.die===1){
-          destroyed=true;chestRememberLegendaries([chest]);w.slots[slot]=null;
+          destroyed=true;chestRememberLegendaries([chest]);if(field)state.roadChests=oldRoad.slice(1);else w.slots[slot]=null;
           result=`${actor.name} tirou 1 natural ao arrombar: o baú e TODO seu conteúdo foram destruídos definitivamente.`;
       }else{
           if(r.success)st.unlocked=true;
@@ -230,18 +233,19 @@ async function chestSecurityAction(slot,action){
        result+=await applyTrap();
    if(!destroyed)st.lastResult=result;
    await Store.flush();
-   if(destroyed){caravanDialog.close();caravanRefresh();toast(result);}
+   if(destroyed){if(field)roadAdvance();else{caravanDialog.close();caravanRefresh();}toast(result);}
    else{
       // A tela principal e o histórico do personagem refletem o dano imediatamente.
       if(actor.hp!==oldHp)render();
-      if(!chestSecurityNeedsAttention(chest))caravanSlotMenu(slot);
+      if(!chestSecurityNeedsAttention(chest)){if(field)roadShow();else caravanSlotMenu(slot);}
       else chestSecurityOpenDialog(slot);
       chestSecurityDamageFeedback(actor,actualDamage);
       toast(result);
    }
  }catch(err){
-   w.slots[slot]={kind:'chest',chest:before};actor.hp=oldHp;state.legendaryTreasuresFound=oldLegend;
+   if(field)state.roadChests=[before,...oldRoad.slice(1)];else w.slots[slot]={kind:'chest',chest:before};actor.hp=oldHp;state.legendaryTreasuresFound=oldLegend;
    toast('Não foi possível salvar. O baú e o personagem foram restaurados.');
    chestSecurityOpenDialog(slot);
  }finally{chestSecurityBusy=false;}
 }
+

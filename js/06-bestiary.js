@@ -1,3 +1,4 @@
+
 // ==============================================================================
 // BESTIÁRIO
 // ==============================================================================
@@ -15,7 +16,7 @@ function bestiary() {
 }
 
 function beastImage(x) {
-    return x.image || BEAST_ART[x.art] || BEAST_ART.Goblin;
+    return x.image || BEAST_ART[x.art] || (x.npcRole?racePortrait('Humano'):BEAST_ART.Goblin);
 }
 
 function blankBeast(art = 'Goblin') {
@@ -56,7 +57,7 @@ const BEAST_PRESET_DATA = [
 ];
 function beastPresetAttack(name, bonus, sides, level) {
     return {
-        id: itemId(), name, description: 'Ataque do modelo padrão; ajuste conforme a campanha.',
+        id: itemId(), name, description: '',
         hitBonus: bonus, type: /sopro|espectral|flamejante|corrosivo/i.test(name) ? 'Mágico' : 'Físico',
         target: 'Inimigos', maxTargets: /sopro/i.test(name) ? 3 : 1,
         cost: /sopro/i.test(name) ? 10 : 0, cooldown: /sopro/i.test(name) ? 3 : 0,
@@ -165,9 +166,7 @@ function beastBalanceToLevel(x, target, fromLevel) {
     x.ca = Math.max(1, Math.round(x.ca + delta / 4));
     x.attrs = x.attrs.map(v => Math.max(1, Math.round(v + delta / 3)));
     x.initiative = Math.round(x.initiative + delta / 4);
-    if (x.mp > 0 || x.learnedSpells?.length) {
-        x.mp = Math.max(level * 3, Math.round(x.mp * ratio));
-    }
+    x.mp = Math.max(level * 3, Math.round((Number(x.mp)||0) * ratio));
     for (const atk of x.attacks || []) {
         atk.hitBonus = Math.round((Number(atk.hitBonus) || 0) + delta);
         // Mantém o tipo dos dados e os efeitos do ataque original.
@@ -189,7 +188,7 @@ function beastStandardModels() {
         const beast = blankBeast(art);
         beast.id = 'beast-standard-' + (idx + 1);
         beast.name = name;
-        beast.description = 'Modelo padrão de nível ' + level + '. Equipamentos e poderes são cópias independentes dos modelos existentes. Balanceamento inicial ajustável pelo mestre.';
+        beast.description = '';
         beast.level = level; beast.balanceLevel = level; beast.hp = hp; beast.mp = mp; beast.ca = ca;
         beast.attrs = [main, Math.max(8, main-2), Math.max(10, main-1), Math.max(8, main-5), Math.max(8, main-4), Math.max(8, main-5)];
         beast.initiative = Math.floor((beast.attrs[1]-10)/2);
@@ -228,6 +227,7 @@ function beastRead() {
     if (!f)
         return;
     const v = k => f.elements[k].value, n = k => Number(v(k));
+    if(f.elements.family32)beastDraft.family32=v('family32');
     Object.assign(beastDraft, {
         name: v('name').trim(), description: v('description'), level: n('level'), hp: n('hp'), mp: n('mp'), ca: n('ca'), initiative: n('initiative'), movement: n('movement'), attrs: names.map((_, i) => n('a' + i))
     });
@@ -235,7 +235,14 @@ function beastRead() {
 
 function beastForm() {
     const x = beastDraft;
-    beastDialog.innerHTML = `<form id="beastForm"><h2>${bestiary().some(b => b.id === x.id) ? 'Editar' : 'Cadastrar'} criatura</h2><div class="beast-heading"><img id="beastPreview" src="${beastImage(x)}" alt="Retrato"><div>${field('Nome', 'name', x.name, 'text', 'required maxlength="120"')}<button type="button" data-beast-art>Usar arte já existente</button><label>Enviar imagem<input id="beastUpload" type="file" accept="image/*"></label></div></div><div class="beast-fields">${[['Nível', 'level', 1], ['PV máximo', 'hp', 1], ['PM máximo', 'mp', 0], ['CA', 'ca', 0], ['Iniciativa (bônus)', 'initiative', null], ['Deslocamento (m)', 'movement', 0]].map(([l, k, m]) => field(l, k, x[k], 'number', `required step="1" ${m === null ? '' : 'min="' + m + '"'}`)).join('')}</div><div class="beast-balance-tools"><button type="button" data-beast-balance>Balancear para este nível</button><small>Recalcula PV, PM, CA, atributos, ataques, magias e habilidades (dano, cura, defesa e custos) somente nesta cópia. Confira os valores antes de salvar.</small></div><h3>Atributos</h3><div class="beast-fields">${names.map((n, i) => field(n, 'a' + i, x.attrs[i], 'number', 'required min="1" step="1"')).join('')}</div><label>Descrição<textarea name="description" rows="2">${esc(x.description)}</textarea></label>${`<section class="beast-section"><div class="beast-top"><h3>Equipamentos e consumíveis (${(x.equipment || []).length})</h3><button type="button" data-beast-equipment-add>+ Adicionar modelo</button></div>${(x.equipment || []).map((a,i) => `<div class="beast-entry"><span>${esc(a.name)} · ${esc(a.category)}</span><button type="button" data-beast-equipment-remove="${i}">Remover</button></div>`).join('') || '<small>Nenhum cadastrado.</small>'}</section>`}${[['Ataques', 'attacks', 'attack'], ['Habilidades', 'learnedSkills', 'skill'], ['Magias', 'learnedSpells', 'spell']].map(([label, key, kind]) => `<section class="beast-section"><div class="beast-top"><h3>${label} (${x[key].length})</h3><button type="button" data-beast-add="${kind}">+ Adicionar</button></div>${x[key].map((a, i) => `<div class="beast-entry ${kind !== 'attack' ? 'beast-power-entry' : ''}" ${kind !== 'attack' ? `data-beast-preview-kind="${kind}" data-index="${i}"` : ''}><span>${esc(a.name)}${kind === 'attack' ? ` · ${sign(a.hitBonus)} acerto · ${esc(diceText(a.dice))} dano` : ''}</span><button type="button" data-beast-action="${kind}" data-index="${i}">Editar</button><button type="button" data-beast-remove="${kind}" data-index="${i}">Remover</button></div>`).join('') || '<small>Nenhum cadastrado.</small>'}</section>`).join('')}<p id="beastError" role="alert"></p><div class="beast-bottom"><button type="submit">Salvar criatura</button>${bestiary().some(b => b.id === x.id) ? '<button type="button" data-beast-duplicate>Duplicar</button><button type="button" data-beast-delete>Excluir</button>' : ''}<button type="button" data-beast-back>Cancelar</button></div></form>`;
+    beastDialog.innerHTML = `<form id="beastForm"><h2>${bestiary().some(b => b.id === x.id) ? 'Editar' : 'Cadastrar'} criatura</h2><div class="beast-heading"><img id="beastPreview" src="${beastImage(x)}" alt="Retrato"><div>${field('Nome', 'name', x.name, 'text', 'required maxlength="120"')}<button type="button" data-beast-art>Usar arte já existente</button><label>Enviar imagem<input id="beastUpload" type="file" accept="image/*"></label></div></div><div class="beast-fields">${[['Nível', 'level', 1], ['PV máximo', 'hp', 1], ['PM máximo', 'mp', 0], ['CA', 'ca', 0], ['Iniciativa (bônus)', 'initiative', null], ['Deslocamento (m)', 'movement', 0]].map(([l, k, m]) => field(l, k, x[k], 'number', `required step="1" ${m === null ? '' : 'min="' + m + '"'}`)).join('')}</div><div class="beast-balance-tools"><button type="button" data-beast-balance>Balancear para este nível</button><small>Ajusta os atributos e poderes desta ficha ao nível escolhido.</small></div><h3>Atributos</h3><div class="beast-fields">${names.map((n, i) => field(n, 'a' + i, x.attrs[i], 'number', 'required min="1" step="1"')).join('')}</div><label>Descrição<textarea name="description" rows="2">${esc(x.description)}</textarea></label>${`<section class="beast-section"><div class="beast-top"><h3>Equipamentos e consumíveis (${(x.equipment || []).length})</h3><button type="button" data-beast-equipment-add>+ Adicionar modelo</button></div>${(x.equipment || []).map((a,i) => `<div class="beast-entry"><span>${esc(a.name)} · ${esc(a.category)}${a.arenaGear?' · <b>Arena</b>':''}${a.category==='Armas'&&a.basicAttack!==false?' · '+esc(diceText(a.damage)):['Armaduras','Escudos'].includes(a.category)?' · CA '+sign(number(a.ca)):''}</span><button type="button" data-beast-gear-edit="${i}">Editar</button><button type="button" data-beast-equipment-remove="${i}">Remover</button></div>`).join('') || '<small>Nenhum cadastrado.</small>'}</section>`}${[['Ataques', 'attacks', 'attack'], ['Habilidades', 'learnedSkills', 'skill'], ['Magias', 'learnedSpells', 'spell']].map(([label, key, kind]) => `<section class="beast-section"><div class="beast-top"><h3>${label} (${x[key].length})</h3><button type="button" data-beast-add="${kind}">+ Adicionar</button></div>${x[key].map((a, i) => `<div class="beast-entry ${kind !== 'attack' ? 'beast-power-entry' : ''}" ${kind !== 'attack' ? `data-beast-preview-kind="${kind}" data-index="${i}"` : ''}><span>${esc(a.name)}${kind === 'attack' ? ` · ${sign(a.hitBonus)} acerto · ${esc(diceText(a.dice))} dano` : ''}</span><button type="button" data-beast-action="${kind}" data-index="${i}">Editar</button><button type="button" data-beast-remove="${kind}" data-index="${i}">Remover</button></div>`).join('') || '<small>Nenhum cadastrado.</small>'}</section>`).join('')}<p id="beastError" role="alert"></p><div class="beast-bottom"><button type="submit">Salvar criatura</button>${bestiary().some(b => b.id === x.id) ? '<button type="button" data-beast-duplicate>Duplicar</button><button type="button" data-beast-delete>Excluir</button>' : ''}<button type="button" data-beast-back>Cancelar</button></div></form>`;
+    if(beastDialog.dataset.npcEditor)npcEditorSetup(x);
+    else {
+      const group=$('beastForm').querySelector('.beast-heading>div')
+      const field=document.createElement('label')
+      field.innerHTML='Categoria<select name="family32"><option value="">Automática pela arte</option>'+families32.map(v=>'<option '+(x.family32===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'
+      group.querySelector('button').before(field)
+    }
 }
 
 
@@ -276,7 +283,7 @@ function beastShowPreview(tile) {
 
 function beastAttackForm() {
     let a = beastAttackDraft;
-    beastDialog.innerHTML = `<form id="beastAttackForm"><h2>Configurar ataque</h2>${field('Nome', 'name', a.name, 'text', 'required maxlength="120"')}<div class="beast-fields">${field('Bônus de acerto (D20 + bônus)', 'hitBonus', a.hitBonus, 'number', 'required step="1"')}${selectField('Tipo', 'type', ['Físico', 'Distância', 'Mágico'], a.type)}${selectField('Alvos permitidos', 'target', ['Inimigos', 'Aliados', 'Qualquer personagem', 'Próprio conjurador'], a.target)}${field('Máximo de alvos', 'maxTargets', a.maxTargets, 'number', 'required min="1" step="1"')}${field('Custo de PM', 'cost', a.cost, 'number', 'required min="0" step="1"')}${field('Recarga (0 = nenhuma)', 'cooldown', a.cooldown, 'number', 'required min="0" step="1"')}${clockSelect('cooldownUnit', a.cooldownUnit, 'Contar recarga em')}</div>${check('Exige teste de acerto', 'requiresHit', a.requiresHit)}<h3>Dano</h3><div class="dice-fields">${[...DICE_KINDS, 'fixed'].map(k => field(k === 'fixed' ? 'Fixo' : 'D' + k, 'd' + k, a.dice[k] || 0, 'number', k === 'fixed' ? 'required step="1"' : 'required min="0" max="40" step="1"')).join('')}</div><label>Descrição<textarea name="description" rows="2">${esc(a.description)}</textarea></label><h3>Efeitos adicionais</h3>${a.effects.map((e, i) => skillEffectForm(e, i).replace('data-skill-effect-remove', 'data-beast-effect-remove')).join('')}<button type="button" data-beast-effect-add>+ Adicionar efeito</button><p id="beastError" role="alert"></p><div class="beast-bottom"><button type="submit">Salvar ataque</button><button type="button" data-beast-attack-back>Cancelar</button></div></form>`;
+    beastDialog.innerHTML = `<form id="beastAttackForm"><h2>Configurar ataque</h2>${field('Nome', 'name', a.name, 'text', 'required maxlength="120"')}<div class="beast-fields">${field('Bônus de acerto (D20 + bônus)', 'hitBonus', a.hitBonus, 'number', 'required step="1"')}${selectField('Tipo', 'type', ['Físico', 'Distância', 'Mágico'], a.type)}${selectField('Alvos permitidos', 'target', ['Inimigos', 'Aliados', 'Qualquer personagem', 'Próprio conjurador'], a.target)}${field('Máximo de alvos', 'maxTargets', a.maxTargets, 'number', 'required min="1" step="1"')}${field('Custo de PM', 'cost', a.cost, 'number', 'required min="0" step="1"')}${field('Recarga (0 = nenhuma)', 'cooldown', a.cooldown, 'number', 'required min="0" step="1"')}${clockSelect('cooldownUnit', a.cooldownUnit, 'Contar recarga em')}${check('Exige teste de acerto', 'requiresHit', a.requiresHit)}</div><h3>Dano</h3><div class="dice-fields">${[...DICE_KINDS, 'fixed'].map(k => field(k === 'fixed' ? 'Fixo' : 'D' + k, 'd' + k, a.dice[k] || 0, 'number', k === 'fixed' ? 'required step="1"' : 'required min="0" max="40" step="1"')).join('')}</div><label>Descrição<textarea name="description" rows="2">${esc(a.description)}</textarea></label><h3>Efeitos adicionais</h3>${a.effects.map((e, i) => skillEffectForm(e, i).replace('data-skill-effect-remove', 'data-beast-effect-remove')).join('')}<button type="button" data-beast-effect-add>+ Adicionar efeito</button><p id="beastError" role="alert"></p><div class="beast-bottom"><button type="submit">Salvar ataque</button><button type="button" data-beast-attack-back>Cancelar</button></div></form>`;
 }
 
 function beastReadAttack() {
@@ -295,7 +302,101 @@ function beastReadAttack() {
     });
 }
 
-function beastAction(kind, i = -1) {
+function choose81(title,groups,done,blank=false){
+ const dlg=restDialogMake('choose81'), tabs=Object.keys(groups);
+ let active=tabs[0];
+ dlg.innerHTML=`<div class="gallery-heading"><h2>${esc(title)}</h2><button type="button" aria-label="Fechar" data-exit>×</button></div>
+ <div class="gallery-tabs">${tabs.map((t,i)=>`<button type="button" data-gallery-tab="${i}">${esc(t)}</button>`).join('')}</div>
+ <div class="tools">${groups.Humanos?`<select aria-label="Raça"><option value="">Todas as raças</option>${Object.keys(races).map(t=>`<option>${esc(t)}</option>`).join('')}</select>`:''}<input aria-label="Pesquisar" type="search" placeholder="Pesquisar">${blank?'<button type="button" data-zero>+ Criar do zero</button>':''}</div><div class="gallery"></div>`;
+ const input=dlg.querySelector('input'),box=dlg.querySelector('.gallery');
+ const key=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ function draw(){
+  dlg.querySelectorAll('[data-gallery-tab]').forEach((b,i)=>b.setAttribute('aria-pressed',String(tabs[i]===active)));
+  if(filter)filter.hidden=active!=="Humanos";
+  box.innerHTML=groups[active].map(({name,src},i)=>(!filter||filter.hidden||!filter.value||name.startsWith(filter.value+" · "))&&key(name).includes(key(input.value.trim()))?`<button type="button" data-pick="${i}"><span class="gallery-photo">${src?`<img width="120" height="120" alt="" loading="lazy" src="${esc(src)}">`:'✦'}</span><span class="gallery-label">${esc(name)}</span></button>`:'').join('')||'<p>Nenhum resultado.</p>';
+  box.scrollTop=0;
+ }
+ input.oninput=draw;
+ const filter=dlg.querySelector('select');
+ if(filter)filter.onchange=draw;
+ dlg.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if('galleryTab' in b.dataset){active=tabs[+b.dataset.galleryTab];input.value='';draw();return}
+   dlg.close();
+   if('pick' in b.dataset)done(groups[active][+b.dataset.pick]);
+   if('zero' in b.dataset)done(null);
+ };
+ dlg.onclose=()=>{if(!dlg.open){dlg.onclick=null;dlg.innerHTML=''}};
+ draw();dlg.showModal();
+}
+function portrait81(){
+ const people=[];
+ Object.keys(races).forEach((race,i)=>['Macho','Fêmea'].forEach((sex,j)=>{
+   const name=race+' · '+sex;
+   people.push({name,src:'assets/images/npc_'+(2*i+j)+'.webp'});
+ }));
+ Object.keys(races).forEach(race=>[raceArt,raceArtFemale].forEach((set,i)=>{
+   if(set[race])people.push({name:race+' · '+(i?'Fêmea':'Macho')+' II',src:set[race]});
+ }));
+ const labels=['Cavalariço','Herborista','Camponês','Cavaleira','Capitão','Mercador','Asceta','Sacerdotisa','Nobre','Sábia','Bardo','Viajante','Ancião','Curandeira','Ferreiro','Guerreira','Chefe','Padeira','Mineiro','Artesã','Sacerdote','Matriarca','Cozinheiro','Ourives','Âmbar','Pérola','Esmeralda','Safira','Mensageiro','Fazendeira','Estalajadeira','Musicista','Diplomata','Estudiosa','Inventor','Dançarina'];
+ labels.forEach((label,i)=>{
+  const race=Object.keys(races)[i<24?Math.floor(i/6):4+Math.floor((i-24)/4)];
+  people.push({name:race+' · '+label,src:'assets/images/npc_'+(16+i)+'.webp'});
+ });
+ choose81('Retrato do NPC',{Humanos:people,Criaturas:Object.entries(BEAST_ART).map(([name,src])=>({name,src}))},item=>{
+   beastDraft.image=item.src;beastDraft.art='';
+   $('beastPreview').src=item.src;
+ });
+}
+function powerPicker81(k,done){
+ const skill=k==='skills', rows=list=>list.map(x=>({name:x.name,src:skill?skillImage(x):spellImage(x),x}));
+ choose81(skill?'Adicionar habilidade':'Adicionar magia',{'Padrão':rows(skill?SKILL_LIBRARY:SPELL_LIBRARY),'Meus modelos':rows(libList(k))},item=>{
+   if(!item)return done(null);
+   const copy=libTemplate(k,item.x);copy.id=itemId();done(copy);
+ },true);
+}
+let gear81=null;
+itemDialog.addEventListener('close',()=>{if(!itemDialog.open)gear81=null});
+function editGear81(x,i=-1){
+ const d={...newDraft(x.category),...cloneItem(x)};
+ if(i<0)d.id=itemId();
+ gear81={owner:beastDraft,i};
+ openItemForm(d,-1,true);
+ if(CATEGORIES.slice(0,4).includes(d.category)){
+   const label=document.createElement('label');label.className='gear-use';
+   label.innerHTML='<input type="checkbox" name="useGear"> Usar na Arena';
+   label.firstChild.checked=i<0||!!x.arenaGear;
+   $('itemForm').prepend(label);
+ }
+}
+function pickGear81(){
+ const groups=Object.fromEntries(CATEGORIES.map(k=>[k,[]]));
+ for(const x of [...BAG_BASIC_MODELS,...libList('equipment')]){
+   if(CATEGORIES.includes(x.category)&&!isHiddenLegendaryTreasure(x)&&!isDecorativeQuiverV0935(x))
+    groups[x.category].push({name:x.name,src:itemArt(x),x});
+ }
+ choose81('Equipamentos e consumíveis',groups,item=>editGear81(item.x));
+}
+function equipped81(x){
+ return x?.kind==='beast'?(x.beast?.equipment||[]).filter(w=>w.arenaGear&&CATEGORIES.slice(0,4).includes(w.category)):[];
+}
+function gearBonus81(x,k){
+ return equipped81(x).reduce((n,w)=>n+(k==='CA'&&['Armaduras','Escudos'].includes(w.category)?number(w.ca):0)
+  +(w.forgeRune?.kind===k?number(w.forgeRune.value):0)
+  +(w.effects||[]).reduce((a,e)=>a+(e.kind==='Bônus passivo'&&e.trigger==='Enquanto estiver equipado'&&e.bonusKind===k&&(!e.charged||w.charges?.enabled&&number(w.charges.current)>=Math.max(1,number(e.cost)))&&Number.isInteger(Number(e.intensity))?number(e.intensity):0),0)
+  +bonuses815(w).reduce((a,b)=>a+(b.kind===k?number(b.value):0),0),0);
+}
+function attacks81(x){
+ return equipped81(x).filter(w=>w.category==='Armas'&&w.basicAttack!==false).map((w,i)=>{
+  const charged=chargeReady(w);
+  return {key:'gear-'+i,name:itemName813(w),dice:w.damage,weapon:w,target:'Inimigos',requiresHit:true,cost:0,
+   hit:number(w.hit)+powerAttr(x,w.attribute||'Força')+powerBonus(x,'Acerto')+(charged?number(w.charges.hit):0),
+   fixed:forgeLevel(w)+powerBonus(x,'Dano'),blocked:!!(w.ammo?.enabled&&number(w.ammo.current)<Math.max(1,number(w.ammo.cost))),charged,extraDamage:charged?w.charges.damage:null};
+ });
+}
+
+function beastAction(kind,i=-1,template){
+    if(i<0&&kind!=='attack'&&template===undefined)return powerPicker81(kind==='skill'?'skills':'spells',copy=>beastAction(kind,-1,copy));
     beastRead();
     const k = ({ attack: 'attacks', skill: 'learnedSkills', spell: 'learnedSpells' })[kind], a = beastDraft[k][i];
     if (kind === 'attack') {
@@ -305,13 +406,13 @@ function beastAction(kind, i = -1) {
         return;
     }
     if (kind === 'skill') {
-        skillDialog.dataset.detail = '';
-        openSkillForm(a || skillBlank(), a?.id || null);
+        delete skillDialog.dataset.libraryOwner;skillDialog.dataset.detail = '';
+        openSkillForm(a || template || skillBlank(), a?.id || null);
         skillOwner = beastDraft;
     }
     else {
         spellDialog.dataset.detail = '';
-        openSpellForm(a || spellBlank(), a?.id || null);
+        openSpellForm(a || template || spellBlank(), a?.id || null);
         spellOwner = beastDraft;
     }
 }
@@ -357,6 +458,19 @@ beastDialog.addEventListener('change', e => {
     }
     if (e.target.id !== 'beastUpload')
         return;
+    if(beastDialog.dataset.npcEditor){
+        const file=e.target.files[0],draft=beastDraft,form=$('beastForm');
+        if(!file||!form)return;
+        const url=URL.createObjectURL(file);
+        form.inert=true;
+        compactPortrait(url).then(src=>{
+            if(beastDraft!==draft||!form.isConnected)return;
+            draft.image=src;
+            $('beastPreview').src=src;
+        }).catch(()=>{if(form.isConnected)$('beastError').textContent='Não foi possível abrir esta foto.';})
+        .finally(()=>{form.inert=false;URL.revokeObjectURL(url);});
+        return;
+    }
     let f = e.target.files[0], d = beastDraft;
     if (!f)
         return;
@@ -402,6 +516,7 @@ beastDialog.addEventListener('click', async (e) => {
         return;
     }
     if (has('beastBack')) {
+        if(beastDialog.dataset.npcEditor){beastDialog.close();return;}
         if (beastDialog.dataset.libraryOwner === '1')
             beastDialog.close();
         else
@@ -425,6 +540,7 @@ beastDialog.addEventListener('click', async (e) => {
         return;
     }
     if (has('beastArt')) {
+        if(beastDialog.dataset.npcEditor)return portrait81();
         openExistingArtPicker('Escolher arte da criatura', Object.entries(BEAST_ART).map(([name,src])=>({name,src})), name => {
             if (!$('beastForm')) return;
             beastDraft.art = name;
@@ -436,19 +552,8 @@ beastDialog.addEventListener('click', async (e) => {
         });
         return;
     }
-    if (has('beastEquipmentAdd')) {
-        beastRead();
-        const entries = BAG_BASIC_MODELS.filter(x => ['Armas','Armaduras','Escudos','Acessórios','Consumíveis','Utilidades'].includes(x.category));
-        beastDialog.innerHTML = `<h2>Adicionar equipamento existente</h2><div class="beast-grid">${entries.map((x,i) => `<button type="button" class="beast-tile" data-beast-equipment-choice="${i}">${esc(x.name)} <small>${esc(x.category)}</small></button>`).join('')}</div><button type="button" data-beast-equipment-back>Voltar</button>`;
-        return;
-    }
-    if (has('beastEquipmentChoice')) {
-        const source = BAG_BASIC_MODELS[Number(d.beastEquipmentChoice)];
-        if (source) (beastDraft.equipment ??= []).push(cloneItem(source));
-        beastForm();
-        return;
-    }
-    if (has('beastEquipmentBack')) { beastForm(); return; }
+    if(has('beastEquipmentAdd')) {beastRead();return pickGear81()}
+    if(has('beastGearEdit')) {beastRead();const i=Number(d.beastGearEdit);return editGear81(beastDraft.equipment[i],i)}
     if (has('beastEquipmentRemove')) {
         beastRead();
         (beastDraft.equipment ??= []).splice(Number(d.beastEquipmentRemove), 1);
@@ -533,6 +638,7 @@ beastDialog.addEventListener('submit', e => {
         $('beastError').textContent = 'Informe o nome da criatura.';
         return;
     }
+    if(beastDialog.dataset.npcEditor){void npcSave(x);return;}
     if (beastDialog.dataset.libraryOwner === '1') {
         const msg = libSaveModel('bestiary', x, bestiary().some(z => z.id === x.id) ? x.id : null);
         if (msg) {
@@ -552,4 +658,5 @@ beastDialog.addEventListener('submit', e => {
     toast('Criatura salva.');
 });
 // Arena — estrutura de encontros e turnos (v0.8.2).
+
 

@@ -1,3 +1,4 @@
+
 'use strict';
 // v1.1.11 — Mochila interativa, sacos utilizáveis e entregas únicas.
 const CARAVAN_TIERS = Object.freeze([
@@ -45,6 +46,7 @@ function caravanFreeSlot(){return caravanUsableEmptySlots()[0]??-1;}
 // Nem reparos, nem movimentações de itens transferem recompensas automaticamente.
 function caravanDeliveredUniqueKeys(){
     const keys=new Set(state.legendaryTreasuresDelivered||[]);
+    for(const o of state.realm?.orgs||[])for(const lot of o.warehouse39?.slots||[])if(lot?.item.legendaryKey)keys.add(lot.item.legendaryKey);
     for(const slot of caravanInit().slots){
         if(slot?.kind==='chest')for(const drop of slot.chest?.contents||[])if(drop.item?.legendaryKey)keys.add(drop.item.legendaryKey);
         if(slot?.kind==='item'&&slot.item?.legendaryKey)keys.add(slot.item.legendaryKey);
@@ -60,8 +62,12 @@ async function caravanDeliverChest(chest,fromPending=false){
     if(!source.some(x=>x.id===chest.id)){
         toast('Este baú já foi transferido ou não está mais cadastrado.');return false;
     }
-    const slot=caravanFreeSlot();
-    if(slot<0){toast('Sem espaço operacional na carroça. Repare ou libere uma vaga antes de entregar este baú.');return false;}
+    const direct=!travelAllowed(4);
+    if(direct&&!state.characters.length){const el=$('chestEditorMsg');if(el)el.textContent='Crie um personagem antes de abrir o baú.';else toast('Crie um personagem antes de abrir o baú.');return false;}
+    if(direct&&(!await openSiteDialog({title:'Abrir sem carroça?',message:'O baú sairá da biblioteca. Ao encerrar o saque, o que sobrar será perdido.',confirm:true})))return false;
+    if(direct&&(!(fromPending?chestPendingList():chestList()).some(x=>x.id===chest.id)||caravanChestDelivering.has(chest.id)))return false;
+    const slot=direct?-1:caravanFreeSlot();
+    if(!direct&&slot<0){toast('Sem espaço operacional na carroça. Repare ou libere uma vaga antes de entregar este baú.');return false;}
     const uniqueKeys=(chest.contents||[]).map(d=>d.item?.legendaryKey).filter(Boolean);
     const already=caravanDeliveredUniqueKeys();
     if(uniqueKeys.some(key=>already.has(key))){toast('Esta lendária única já foi entregue na campanha. Não é possível duplicá-la.');return false;}
@@ -69,7 +75,9 @@ async function caravanDeliverChest(chest,fromPending=false){
     const oldFound=state.legendaryTreasuresFound;
     caravanChestDelivering.add(chest.id);
     // A mesma unidade física deixa a biblioteca/fila antes de entrar na carroça.
-    w.slots[slot]={kind:'chest',chest:cloneItem(chest)};
+    const beforeRoad=state.roadChests;
+    if(direct)state.roadChests=[...(beforeRoad||[]),cloneItem(chest)];
+    else w.slots[slot]={kind:'chest',chest:cloneItem(chest)};
     if(fromPending)state.pendingCaravanChests=chestPendingList().filter(x=>x.id!==chest.id);
     else state.contentLibraries.chests=oldLibrary.filter(x=>x.id!==chest.id);
     state.legendaryTreasuresDelivered=[...new Set([...(oldDelivered||[]),...uniqueKeys])];
@@ -79,9 +87,9 @@ async function caravanDeliverChest(chest,fromPending=false){
         if(!fromPending&&typeof chestDialog!=='undefined'&&chestDialog.open)chestDialog.close();
         if(tab===4)renderTab();
         if(!fromPending&&typeof libDraw==='function'&&typeof libDialog!=='undefined'&&libDialog.open)libDraw();
-        toast('Baú transferido à carroça.');return true;
+        if(direct)roadResume();else toast('Baú transferido à carroça.');return true;
     }catch(err){
-        w.slots[slot]=null;state.pendingCaravanChests=oldPending;
+        if(direct)state.roadChests=beforeRoad;else w.slots[slot]=null;state.pendingCaravanChests=oldPending;
         state.contentLibraries.chests=oldLibrary;
         state.legendaryTreasuresDelivered=oldDelivered;state.legendaryTreasuresFound=oldFound;
         toast('Não foi possível salvar a entrega.');return false;
@@ -90,6 +98,7 @@ async function caravanDeliverChest(chest,fromPending=false){
 // O mestre pode entregar diretamente um saco cadastrado, sem obrigá-lo a
 // incluir o saco em um baú. Cada entrega ocupa um espaço e preserva o modelo.
 async function caravanDeliverSack(sack){
+ if(!travelAllowed(4)){const el=$('sackPreviewMsg');if(el)el.textContent='A carroça está bloqueada.';return false;}
  if(!sack||!['Pequeno','Médio','Grande'].includes(sack.size)||!validMoney(sack.coins)||
     chestCoinValue(sack.coins)>CHEST_SACK_MAX_GOLD[sack.size]*10000){
    toast('Saco de moedas inválido. Confira o cadastro antes de entregar.');return false;
@@ -109,7 +118,7 @@ function caravanTopNav(){
         `<span class="market-tab-divider" aria-hidden="true"></span><button type="button" class="market-top-control cv-integrity-control" data-caravan-integrity title="${caravanCondition()} · ${caravanOperationalLimit()} espaços operacionais; ajustar integridade">Integridade <span class="cv-integrity-meter"><i style="width:${w.integrity}%"></i></span><b>${w.integrity}/100</b><small>${caravanCondition()}</small></button>`;
 }
 function caravanItemArt(e){return e?.kind==='chest'?chestArt(e.chest):itemArt(e?.item);}
-function caravanItemName(e){return e?.kind==='chest'?e.chest?.name||'Baú':e?.item?.name||'Item';}
+function caravanItemName(e){return e?.kind==='chest'?e.chest?.name||'Baú':itemName813(e?.item)||'Item';}
 function caravanTile(entry,slot){
     const n=entry?caravanItemName(entry):'Espaço livre',rarity=entry?(entry.kind==='chest'?entry.chest?.rarity:entry.item?.rarity):'Comum',color=RAR_COLORS[RARITIES.indexOf(rarity)]||RAR_COLORS[0];
     const art=entry?caravanItemArt(entry):'';
@@ -124,7 +133,7 @@ function caravanPanel(){
     const anim=caravanSlide;caravanSlide='';
     return `<div class="market-layout cv-layout">
        <section class="cv-player-panel cv-bag-dropzone" data-cv-zone="bag"><div class="cv-col-heading"><h2 class="bag-heading">Mochila <small>${bagCount(p)} / ${cap}</small></h2><small>${esc(p.name||'Personagem')}</small></div>
-          <div class="bag cv-player-bag">${b.map((x,i)=>`<button type="button" class="slot bag-slot ${i>=cap?'locked':''} ${x?'occupied':''}" data-caravan-bag="${i}" data-bag="${i}" draggable="false" ${x&&i<cap?`style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)]||RAR_COLORS[0]}" data-tip="${esc(x.name+' · '+itemDetails(x))}" title="${esc(x.name)}"`:`${i>=cap?'disabled':''} title="${i>=cap?'Bloqueado':'Espaço livre'}"`} aria-label="${x?esc(x.name):'Espaço livre'}">${x?imageMarkup(x).replace(/<img\b/g,'<img draggable="false"')+(stackable(x)&&x.quantity>1?`<span class="item-qty">${x.quantity}</span>`:''):i>=cap?'<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>':''}</button>`).join('')}</div>
+          <div class="bag cv-player-bag">${b.map((x,i)=>`<button type="button" class="slot bag-slot ${i>=cap?'locked':''} ${x?'occupied':''}" data-caravan-bag="${i}" data-bag="${i}" draggable="false" ${x&&i<cap?`style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)]||RAR_COLORS[0]}" data-tip="${esc(itemName813(x)+' · '+itemDetails(x))}" title="${esc(itemName813(x))}"`:`${i>=cap?'disabled':''} title="${i>=cap?'Bloqueado':'Espaço livre'}"`} aria-label="${x?esc(itemName813(x)):'Espaço livre'}">${x?imageMarkup(x).replace(/<img\b/g,'<img draggable="false"')+(stackable(x)&&x.quantity>1?`<span class="item-qty">${x.quantity}</span>`:''):i>=cap?'<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>':''}</button>`).join('')}</div>
        </section>
        <section class="cv-wagon-panel"><div class="cv-col-heading"><h2 class="bag-heading">Carroça ${esc(t.name)} <small title="Ocupados / espaços operacionais; itens já guardados são preservados">${caravanUsed()} / ${caravanOperationalLimit()}</small></h2>${pending?`<small class="cv-pending">${pending} baú(s) aguardando decisão do mestre</small>`:''}</div>
           <div class="cv-stage cv-stage-dropzone" data-cv-zone="wagon" aria-label="Carroça ${esc(t.name)}">
@@ -146,7 +155,7 @@ function caravanChangeLevel(level){
 }
 function caravanOpenIntegrity(){
     const w=caravanInit();
-    caravanDialogOpen(`<h2>Integridade da carroça</h2><div class="cv-health-track"><span style="width:${w.integrity}%"></span></div><p class="cv-health-value">${w.integrity}/100 · ${caravanCondition()}</p><p class="cv-integrity-summary" id="cvIntegritySummary">${caravanOperationalLimit()} de ${caravanTier().capacity} espaços operacionais · ${caravanFreeAllowance()} livres</p><label class="cv-health-label">Integridade atual <input id="cvHealthValue" type="number" min="0" max="100" step="1" value="${w.integrity}"></label><p class="cv-integrity-help">Danos bloqueiam os espaços finais da carroça, inclusive os itens que estiverem neles (em preto e branco). Nada é perdido. Ao reparar, os espaços e seus itens voltam a ficar disponíveis.</p><div class="cv-dialog-actions"><button type="button" data-cv-health-adjust="-10">−10</button><button type="button" data-cv-health-adjust="10">+10</button><button type="button" data-cv-health-save>Aplicar</button></div>`);
+    caravanDialogOpen(`<h2>Integridade da carroça</h2><div class="cv-health-track"><span style="width:${w.integrity}%"></span></div><p class="cv-health-value">${w.integrity}/100 · ${caravanCondition()}</p><p class="cv-integrity-summary" id="cvIntegritySummary">${caravanOperationalLimit()} de ${caravanTier().capacity} espaços operacionais · ${caravanFreeAllowance()} livres</p><label class="cv-health-label">Integridade atual <input id="cvHealthValue" type="number" min="0" max="100" step="1" value="${w.integrity}"></label><p class="cv-integrity-help">Os itens nos espaços bloqueados ficam disponíveis após o reparo.</p><div class="cv-dialog-actions"><button type="button" data-cv-health-adjust="-10">−10</button><button type="button" data-cv-health-adjust="10">+10</button><button type="button" data-cv-health-save>Aplicar</button></div>`);
 }
 function caravanCommitIntegrity(){const input=caravanDialog.querySelector('#cvHealthValue'),n=Number(input?.value);if(!Number.isInteger(n)||n<0||n>100){toast('Informe um valor de 0 a 100.');return;}caravanInit().integrity=n;caravanDialog.close();caravanRefresh();}
 function caravanStoreItemAt(item,slot){
@@ -237,7 +246,7 @@ function caravanSlotMenu(i){
     }
     const x=entry.item;
     if(x?.treasureSack){sackStorageOpen('wagon',i);return;}
-    caravanDialogOpen(`<h2>${esc(x.name)}</h2><div class="cv-dialog-item">${imageMarkup(x)}<div><strong>${esc(x.category)} · ${esc(x.rarity)}</strong><small>${esc(itemDetails(x))}</small></div></div>`);
+    caravanDialogOpen(`<h2>${esc(itemName813(x))}</h2><div class="cv-dialog-item">${imageMarkup(x)}<div><strong>${esc(x.category)} · ${esc(x.rarity)}</strong><small>${inscription813(itemDetails(x),x.forgeSpell?.name)}</small></div></div>`);
 }
 async function caravanDeleteChest(i){
     if(caravanSlotBlocked(i))return;
@@ -388,3 +397,4 @@ function caravanHealthPreview(){
     const bar=caravanDialog.querySelector('.cv-health-track span');if(bar)bar.style.width=v+'%';
 }
 caravanDialog.addEventListener('input',e=>{if(e.target.id==='cvHealthValue')caravanHealthPreview();});
+
