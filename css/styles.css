@@ -1,3 +1,26 @@
+img[src="assets/images/a54dfa272a44a7ffee2e92fc.webp"]{translate:-9.0% -0.7%}
+img[src="assets/images/95ef397015357741fbaec1b0.webp"]{translate:-3.0% -1.4%}
+img[src="assets/images/a9e3998b87b60496e0e63ea8.webp"]{translate:1.0% -1.2%}
+img[src="assets/images/8bfbd03acc6ad1d330e566a7.webp"]{translate:6.9% -1.8%}
+img[src="assets/images/47f8ac24ba79035fc86ea471.webp"]{translate:-9.0% -1.1%}
+img[src="assets/images/52388a01e67b1a1706f2ef8e.webp"]{translate:-3.2% -0.6%}
+img[src="assets/images/8c8b622cc2f8c67e01bb3001.webp"]{translate:2.8% -1.4%}
+img[src="assets/images/b72c42ab49d963b787ea6674.webp"]{translate:5.8% -1.1%}
+img[src="assets/images/f12eeba0fbd62ff7da45a387.webp"]{translate:-9.1% 1.7%}
+img[src="assets/images/2ea9da6666cf4e1f4ba97084.webp"]{translate:-2.5% 2.1%}
+img[src="assets/images/f3d72bb17c995b27f5166646.webp"]{translate:-3.9% 1.8%}
+img[src="assets/images/7a25e3c993244277d57fc318.webp"]{translate:5.0% 1.7%}
+img[src="assets/images/614a3e8732ff05226e5f0d12.webp"]{translate:-6.8% -0.1%}
+img[src="assets/images/cd73c9607c3d285b30bf3d3a.webp"]{translate:-3.6% 0.4%}
+img[src="assets/images/1b6018f7fde80847b19e99ae.webp"]{translate:3.8% -0.3%}
+img[src="assets/images/ee783b2c57a722c17b29eb81.webp"]{translate:-8.4% -0.7%}
+img[src="assets/images/245f9b493d731bd76ac22275.webp"]{translate:2.9% -1.0%}
+img[src="assets/images/6e88fbb8b218b202b266b457.webp"]{translate:11.1% -2.1%}
+img[src="assets/images/7ebcdc1881894e7553ce8412.webp"]{translate:-2.8% 0.2%}
+img[src="assets/images/9b7efd9d014b4308cd4e960f.webp"]{translate:-3.0% -0.8%}
+img[src="assets/images/8ed88f8dbf9fd95ff0d1bc52.webp"]{translate:4.3% -0.3%}
+img[src="assets/images/8496cae5d9198e471972c649.webp"]{translate:-0.3% -1.6%}
+img[src="assets/images/eb51ac9321df470bdbfbfede.webp"]{translate:0.7% 1.1%}
 
 :root {
   --gold: #ad8545;
@@ -2102,8 +2125,12 @@ body.item-dragging .slot:after {
   margin: 0;
 }
 .skill-tile[data-spell-id] {
-  touch-action: none;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
+.skill-tile[data-spell-id] img { -webkit-user-drag: none; }
 .skill-tile.item-drag-tile {
   pointer-events: none;
   z-index: 100000;
@@ -9262,3 +9289,4 @@ body.light #killDialog .kill-history h3,body.light #killDialog .kill-history-row
 #newCampaignDialog .campaign-new-actions{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0 0;justify-content:flex-end}
 #newCampaignDialog label{display:grid;gap:7px;margin:10px 0}
 #newCampaignDialog input{width:100%;max-width:480px}
+

@@ -90,3 +90,4 @@
 #caravanDialog .cv-security-buttons button{flex:1 1 155px}
 #caravanDialog .cv-security-last{color:#f2d092;white-space:normal;line-height:1.4}
 @media(max-width:650px){#chestEditorDialog .chest-security-grid{grid-template-columns:1fr}}
+
