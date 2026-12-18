@@ -12,17 +12,41 @@ const LEGENDARY_DATA = [
   ['Fúria dos Ancestrais','furia_dos_ancestrais','Machado','Bárbaro',2,'Físico','Força'],
   ['Abraço da Floresta','abraco_da_floresta','Foice','Druida',2,'Mágico','Sabedoria'],
   ['Última Canção','ultima_cancao','Espada','Bardo',1,'Físico','Destreza'],
-  ['Punhos do Trovão','punhos_do_trovao','Manopla','Monge',1,'Físico','Destreza'],
+  ['Punhos do Trovão','punhos_do_trovao','Manopla','Monge',2,'Físico','Destreza'],
   ['Coração da Tempestade','coracao_da_tempestade','Varinha','Feiticeiro',1,'Mágico','Carisma'],
   ['Pacto do Abismo','pacto_do_abismo','Foice','Bruxo',2,'Mágico','Carisma']
 ];
+const relicTraits21={
+ matadora_de_dragoes:['Dano',3],
+ olho_do_infinito:['Acerto',3],
+ cajado_do_eclipse:['PM máximos',8],
+ ultimo_sussurro:['Envenenamento',30,'1D6','Envenenado'],
+ luz_da_redencao:['Roubo de vida',35,'1D6'],
+ juramento_eterno:['CA',2],
+ furia_dos_ancestrais:['Força',4],
+ abraco_da_floresta:['PV máximos',10],
+ ultima_cancao:['Carisma',4],
+ punhos_do_trovao:['Aplicar condição',15,'1','Atordoado'],
+ coracao_da_tempestade:['Queimadura',30,'1D8','Queimando'],
+ pacto_do_abismo:['Roubo de vida',25,'1D12']
+};
+function relic21(w){
+ weaponRoll21(w,true);
+ const [kind,value,intensity,condition]=relicTraits21[w.legendaryKey];
+ if(!intensity)w.bonuses=[{kind,value}];
+ else {
+   w.effects=[{kind,trigger:'Ao acertar um ataque',chance:value,intensity,condition,duration:1,durationUnit:'Turnos próprios',dotUnit:'Turnos próprios',resistance:'Nenhuma',charged:false,details:''}];
+   w.description=(condition||kind)+' · '+value+'% ao acertar'+(intensity==='1'?'':' · '+intensity);
+ }
+ return w;
+}
 const LEGENDARY_MODELS = LEGENDARY_DATA.map(([name,slug,type,classe,hands,attack,attribute])=>{
     const a=newDraft('Armas');
     Object.assign(a,{ id:'legendary-'+slug,name,rarity:'Lendário',weaponType:type,art:type,
       image:TREASURE_ASSETS[slug],description:'Arma lendária única',
-      attack,attribute,hands,damage:{10:2},basicAttack:true,spellEnabled:attack==='Mágico',spellCapacity:1,
+      attack,attribute,hands,basicAttack:true,spellEnabled:attack==='Mágico',spellCapacity:1,
       legendaryKey:slug,uniqueArtifact:true});
-    return a;
+    return relic21(a);
 });
 // Arsenal lendário secreto: NUNCA registrar em artCatalog ou BAG_BASIC_MODELS.
 // Apenas o sorteio de baús consulta LEGENDARY_MODELS.
@@ -130,14 +154,14 @@ function chestGeneratedWeaponEffect(theme,rarity){
  if(passive)e.details='Bônus de '+theme.bonusKind+' enquanto a arma estiver equipada.';
  return e;
 }
-const CHEST_WEAPON_BASE={Comum:{4:1},Incomum:{6:1},Raro:{8:1},'Épico':{8:2},'Lendário':{10:2}};
+
 // Cada tamanho mantém uma progressão própria: uma poção grande comum nunca
 // recupera menos que sua receita original. Valores definidos em dados de jogo.
 const CHEST_POTION_DICE={
- Comum:{Pequena:{4:1},Média:{4:2},Grande:{6:2}},
- Incomum:{Pequena:{4:2},Média:{4:3},Grande:{6:3}},
- Raro:{Pequena:{6:2},Média:{6:3},Grande:{6:4}},
- 'Épico':{Pequena:{8:3},Média:{8:4},Grande:{8:5}},
+ Comum:{Pequena:healingDice212.pequena,Média:healingDice212.média,Grande:healingDice212.grande},
+ Incomum:{Pequena:{4:2},Média:{6:3},Grande:{8:4}},
+ Raro:{Pequena:{6:2},Média:{8:3},Grande:{8:5}},
+ 'Épico':{Pequena:{8:3},Média:{8:4},Grande:{8:6}},
  'Lendário':{Pequena:{10:4},Média:{10:5},Grande:{10:6}}
 };
 function chestPotionSize(item){
@@ -296,9 +320,9 @@ function chestCreateEnhanced(source,rarity,existingNames=[]){
  const x=cloneItem(source);x.id=itemId();x.quantity=1;x.rarity=rarity;
  const magic=['Raro','Épico','Lendário'].includes(rarity);
  if(x.category==='Armas'){
-   x.damage=cloneItem(CHEST_WEAPON_BASE[rarity]);
+   weaponRoll21(x);
    // Não herdar poderes de um item-fonte de raridade diferente.
-   x.effects=[];x.bonuses=[];x.hit=0;
+   x.effects=[];x.bonuses=[];
    let mainTheme=null;
    if(magic){
      const numberOfEffects=rarity==='Lendário'?2:rarity==='Épico'&&Math.random()<.45?2:1;
@@ -331,6 +355,7 @@ function chestCreateEnhanced(source,rarity,existingNames=[]){
    const t=x.consumption.type;
    if(['Restaurar PV','Restaurar PM'].includes(t)){
      x.consumption.amount=cloneItem(CHEST_POTION_DICE[rarity][chestPotionSize(source)]);
+     if(/^Poção (vermelha|azul) /i.test(source.art||source.name))x.description='Recupera '+diceText(x.consumption.amount)+(t==='Restaurar PV'?' PV.':' PM.');
    }else if(['Remover condições','Remover condição'].includes(t)){
      // Poções verdes mantêm seu efeito, mas podem remover mais condições.
      x.consumption.type='Remover condições';

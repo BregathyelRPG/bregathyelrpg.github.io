@@ -1541,7 +1541,7 @@ function heroAction42(w,x,i,selected,reaction=false){
       const d=die41(20),attr=a.kind==='spell'?a.s.attribute:e.attr||'Força'
       const bonus=(armed?o.hit:mod41(x,attr)+x.m.level+1+(p?equipmentBonus(p,'Acerto'):0)+powerBonus(u,'Acerto'))+bonus42(x,'Acerto')
       const ca=armor41(t)+(condition42(x,'Cego')?5:0)
-      const hit=d+bonus>ca
+      const hit=d===20||(d!==1&&d+bonus>ca)
       hits.set(t.id,{d,hit})
       line.push('d20 · '+d+' '+signs41(bonus)+' / CA '+ca)
       if(!hit){lines.push(t.m.name+' · '+line.join(' · ')+' · Errou');results.push({id:t.id,hit:false,delta:0})}
@@ -1629,7 +1629,7 @@ function postHit42(w,x,results){
      const o=arenaAttackOptions(u)[0],roll=die41(20)
      if(o?.blocked)continue
      if(o?.weapon?.ammo?.enabled)o.weapon.ammo.current-=Math.max(1,number(o.weapon.ammo.cost))
-     if(roll+(o?.hit??mod41(owner,'Força')+owner.m.level+1)>armor41(target))hit41(w,target,Math.max(0,rollSet42(dice,roll===20)),false,line)
+     if(roll===20||(roll!==1&&roll+(o?.hit??mod41(owner,'Força')+owner.m.level+1)>armor41(target)))hit41(w,target,Math.max(0,rollSet42(dice,roll===20)),false,line)
      else line.push('Errou')
     }else continue
     if(e.charged){item.charges.current-=Math.max(1,number(e.cost));item.chargeArmed=false}
@@ -1955,7 +1955,7 @@ function action41(w,i,ids){
  for(const y of selected){
   const entry=[],before=y.hp
   const roll=a.hit?die41(20):0,bonus=mod41(x,a.attribute)+a.accuracy+bonus42(x,"Acerto")-(condition42(x,"Cego")?5:0)
-  const hit=!a.hit||roll+bonus>armor41(y)
+  const hit=!a.hit||roll===20||(roll!==1&&roll+bonus>armor41(y))
   if(a.hit)entry.push('d20 · '+roll+' '+signs41(bonus)+' / CA '+armor41(y))
   if(!hit)entry.push('Errou')
   else if(['Bônus de CA','Redução de dano','Interceptação'].includes(a.effect)){

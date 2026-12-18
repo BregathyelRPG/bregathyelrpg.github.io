@@ -188,14 +188,14 @@ const GREEN_POTION_CLEANSE_V0934 = Object.freeze({
 // Benefícios modestos e permanentes, aplicados somente enquanto equipado.
 // Não usam efeitos especiais nem rolagens extras.
 const ACCESSORY_BONUSES_V0933 = Object.freeze({
-    "Anel de rubi": { kind: "PV máximos", value: 1 },
-    "Anel de safira": { kind: "PM máximos", value: 1 },
+    "Anel de rubi": { kind: "PV máximos", value: 2 },
+    "Anel de safira": { kind: "PM máximos", value: 2 },
     "Anel de esmeralda": { kind: "Constituição", value: 1 },
     "Anel de ametista": { kind: "Sabedoria", value: 1 },
     "Anel dourado": { kind: "Carisma", value: 1 },
     "Anel sombrio": { kind: "Destreza", value: 1 },
-    "Colar de rubi": { kind: "PV máximos", value: 2 },
-    "Colar de safira": { kind: "PM máximos", value: 2 },
+    "Colar de rubi": { kind: "PV máximos", value: 3 },
+    "Colar de safira": { kind: "PM máximos", value: 3 },
     "Colar lunar": { kind: "Sabedoria", value: 1 },
     "Colar da natureza": { kind: "Constituição", value: 1 },
     "Colar solar": { kind: "Carisma", value: 1 },
@@ -328,7 +328,7 @@ function itemDetails(x) {
         return `Utilidades · Saco de moedas ${sack.size||'Pequeno'} · ${moneyText(coins)} · capacidade ${CHEST_SACK_MAX_GOLD[sack.size]||20} ouro(s) equivalente(s)`;
     }
     return [
-        x.category, x.rarity, forgeInfo(x), x.category === 'Armas' ? (x.basicAttack === false ? `Sem ataque convencional · ${x.hands} mão(s)` : `${x.attack} · ${x.hands} mão(s) · ${diceText(x.damage)} · Acerto ${sign(x.hit || 0)}`) : '', canConjureWith(x) ? `Conjuração · ${clamp(Math.trunc(number(x.spellCapacity ?? 1)), 1, 5)} espaço(s)` : '', x.category === 'Armaduras' ? `${x.armorType} · CA ${sign(x.ca || 0)}` : '', x.category === 'Escudos' ? `CA ${sign(x.ca || 0)}` : '', bonuses815(x).map(b => `${b.kind} ${sign(b.value)}`).join(', '), x.effects?.map(e => e.kind + (e.charged ? ' (carga)' : '')).join(', '), x.category === 'Consumíveis' ? `${x.consumption?.type || 'Narrativo'}${['Restaurar PV', 'Restaurar PM'].includes(x.consumption?.type) ? ' ' + diceText(x.consumption.amount) : x.consumption?.type === 'Remover condições' ? ' · até ' + consumableCleanseLimit(x) + ' negativas' + consumableCleanseDetail(x) : ''}` : '', x?.legendaryKey || x?.uniqueArtifact ? 'Arma lendária única' : x.description
+        x.category, x.rarity, forgeInfo(x), food212(x)?'Somente fora de combate':'', x.category === 'Armas' ? (x.basicAttack === false ? `Sem ataque convencional · ${weaponTwoHand(x)?2:1} mão(s)` : `${family21(x)} · ${x.attack} · ${x.attribute} · ${weaponTwoHand(x)?2:1} mão(s) · ${diceText(x.damage)} · Acerto ${sign(x.hit || 0)}`) : '', canConjureWith(x) ? `Conjuração · ${clamp(Math.trunc(number(x.spellCapacity ?? 1)), 1, 5)} espaço(s)` : '', x.category === 'Armaduras' ? `${x.armorType} · CA ${sign(x.ca || 0)}` : '', x.category === 'Escudos' ? `CA ${sign(x.ca || 0)}` : '', bonuses815(x).map(b => `${b.kind} ${sign(b.value)}`).join(', '), x.effects?.map(e => x.legendaryKey ? (e.condition||e.kind)+' · '+e.chance+'% ao acertar'+(e.intensity==='1'?'':' · '+e.intensity) : e.kind + (e.charged ? ' (carga)' : '')).join(', '), x.category === 'Consumíveis' ? `${x.consumption?.type || 'Narrativo'}${['Restaurar PV', 'Restaurar PM'].includes(x.consumption?.type) ? ' ' + diceText(x.consumption.amount) : x.consumption?.type === 'Remover condições' ? ' · até ' + consumableCleanseLimit(x) + ' negativas' + consumableCleanseDetail(x) : ''}` : '', x?.legendaryKey || x?.uniqueArtifact ? 'Arma lendária única' : x.description
     ].filter(Boolean).join(' · ');
 }
 
@@ -373,7 +373,7 @@ function compatible(p, item) {
 }
 
 function activeEquipment(p) {
-    return equipment(p).filter((x, i) => x && !(i === 5 && x.category === 'Armas') && !(i === 5 && equipment(p)[3]?.hands === 2));
+    return equipment(p).filter((x, i) => x && !(i === 5 && x.category === 'Armas') && !(i === 5 && weaponTwoHand(equipment(p)[3])));
 }
 
 function armorMagicBonus(p, x, value) {
@@ -382,9 +382,25 @@ function armorMagicBonus(p, x, value) {
     const v = number(value);
     return ['Armaduras','Escudos'].includes(x.category) && !compatible(p, x) && v > 0 ? Math.max(0, v - 2) : v;
 }
+// Compare as runas depois de aplicar a penalidade por falta de proficiência.
+function bestRune212(gear,kind,p=null){
+    let best=null, value=0;
+    for(const x of gear){
+        if(x.forgeRune?.kind!==kind)continue;
+        const n=p?armorMagicBonus(p,x,x.forgeRune.value):number(x.forgeRune.value);
+        if(n>value){best=x;value=n;}
+    }
+    return {best,value};
+}
+function runeStatus212(p,x){
+    if(!x.forgeRune)return '';
+    const r=bestRune212(activeEquipment(p),x.forgeRune.kind,p);
+    if(r.best!==x)return ' · Runa inativa';
+    return r.value!==number(x.forgeRune.value)?' · Runa efetiva +'+r.value:'';
+}
 function equipmentBonus(p, kind) {
-    return activeEquipment(p).reduce((sum, x) => sum
-        + (x.forgeRune?.kind === kind ? armorMagicBonus(p, x, x.forgeRune.value) : 0)
+    const gear=activeEquipment(p);
+    return bestRune212(gear,kind,p).value + gear.reduce((sum, x) => sum
         + bonuses815(x).reduce((n, b) => n + (b.kind === kind ? armorMagicBonus(p, x, b.value) : 0), 0)
         + (x.effects || []).reduce((n, e) => n + (e.kind === 'Bônus passivo' && e.trigger === 'Enquanto estiver equipado' && e.bonusKind === kind && (!e.charged || x.charges?.enabled && number(x.charges.current) >= Math.max(1, number(e.cost))) && /^[+-]?\d+$/.test(String(e.intensity).trim()) ? armorMagicBonus(p, x, e.intensity) : 0), 0), 0);
 }
@@ -405,7 +421,7 @@ function heroStats(p) {
     let base = 10 + (idx === undefined ? 0 : Rules.mod(a[idx]));
     if (armor && armor.armorType !== 'Vestimenta')
         base = compatible(p, armor) ? 10 + Rules.mod(a[({ Leve: 1, 'Média': 2, Pesada: 0 })[armor.armorType]]) : 10;
-    const armorBonus = activeEquipment(p).reduce((n, x) => n + (['Armaduras', 'Escudos'].includes(x.category) ? number(x.ca) : 0), 0), caBonus = equipmentBonus(p, 'CA'), moveBonus = equipmentBonus(p, 'Deslocamento'), heavy = heavyPenalty(p);
+    const armorBonus = activeEquipment(p).reduce((n, x) => n + physicalDefense21(p,x), 0), caBonus = equipmentBonus(p, 'CA'), moveBonus = equipmentBonus(p, 'Deslocamento'), heavy = heavyPenalty(p);
     const rows = [{
             label: 'CA', value: defenseCA(p), lines: [['Base pela classe/armadura', base], ['Armadura e escudo', sign(armorBonus)], ['Bônus por nível', sign(playerLevelCABonus(p))], ['Outros bônus de CA', sign(caBonus)], ['CA efetiva', defenseCA(p)]]
         }];
@@ -463,7 +479,7 @@ function combatStat(p, i) {
 }
 
 function weaponTwoHand(x) {
-    return x?.category === 'Armas' && Number(x.hands) === 2;
+    return x?.category === 'Armas' && (Number(x.hands) === 2 || weaponTypeOf(x)==='Manopla');
 }
 
 function possibleSlots(x) {
@@ -606,7 +622,7 @@ function gearPanel() {
     const p = c(), es = equipment(p);
     return `<div><h2>Equipamentos</h2><div class="equipment">${gear.map((n, i) => {
         const ghost = i === 5 && weaponTwoHand(es[3]), x = ghost ? es[3] : es[i], bad = x && !compatible(p, x), ammo = ghost && x.attack === 'Distância' && x.ammo?.enabled;
-        return `<button type="button" class="slot gear-slot ${x ? 'occupied' : ''} ${ghost ? 'gear-ghost' : ''} ${bad ? 'gear-incompatible' : ''}" data-gear="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}"` : ''} data-tip="${esc(x ? (ghost ? (ammo ? 'Munição: ' + x.ammo.name + ' · ' + x.ammo.current + '/' + x.ammo.max : 'Ocupado por arma de duas mãos') : bad ? 'Sem proficiência · ' + itemName813(x) : itemName813(x) + ' · ' + itemDetails(x)) : n)}" aria-label="${esc(n + (x ? ' · ' + itemName813(x) : ''))}">${x ? (ammo ? `<span class="gear-ammo"><img class="item-art" src="${artCatalog.Aljava}" alt="Aljava"><small class="ammo-count">${x.ammo.current}</small></span>` : (i === 3 || i === 5) && !ghost && typeof equippedLegendaryMarkup === 'function' ? equippedLegendaryMarkup(x) : imageMarkup(x)) + (bad ? '<span class="gear-warning">!</span>' : '') : (`<img class="gear-art" src="${gearArt[i]}" alt="${n}">`)}</button>`;
+        return `<button type="button" class="slot gear-slot ${x ? 'occupied' : ''} ${ghost ? 'gear-ghost' : ''} ${bad ? 'gear-incompatible' : ''}" data-gear="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}"` : ''} data-tip="${esc(x ? (ghost ? (ammo ? 'Munição: ' + x.ammo.name + ' · ' + x.ammo.current + '/' + x.ammo.max : 'Ocupado por arma de duas mãos') : bad ? (x.category==='Escudos'?itemName813(x):'Sem proficiência · ' + itemName813(x)) : itemName813(x) + ' · ' + itemDetails(x)) + (ghost?'':runeStatus212(p,x)) : n)}" aria-label="${esc(n + (x ? ' · ' + itemName813(x) : ''))}">${x ? (ammo ? `<span class="gear-ammo"><img class="item-art" src="${artCatalog.Aljava}" alt="Aljava"><small class="ammo-count">${x.ammo.current}</small></span>` : (i === 3 || i === 5) && !ghost && typeof equippedLegendaryMarkup === 'function' ? equippedLegendaryMarkup(x) : imageMarkup(x)) + (bad ? '<span class="gear-warning">!</span>' : '') : (`<img class="gear-art" src="${gearArt[i]}" alt="${n}">`)}</button>`;
     }).join('')}</div></div>`;
 }
 
@@ -793,6 +809,34 @@ let bagLibCategory = CATEGORIES[0], bagLibSlot = -1, bagLibChosen = null, bagLib
 let bagLibWeaponType = ''; // vazio = todas; mantido ao voltar da prévia
 let bagLibTypeScroll = 0, bagLibSort = 'default'; // estado visual, não altera os itens salvos
 
+// Perfil de fábrica: usado na criação, nunca sobregrava dados editados pelo mestre.
+const weaponFamilies21={
+ Leve:['Adaga','Chicote','Varinha','Manopla'],
+ Média:['Espada','Katana','Machado','Maça','Arco','Cajado','Cimitarra','Grimório'],
+ Pesada:['Martelo','Lança','Besta','Foice']
+};
+const damageScale21={
+ Leve:[[4,1],[6,1],[8,1],[6,2],[8,2],[6,3]],
+ Média:[[6,1],[8,1],[10,1],[8,2],[10,2],[8,3]],
+ Pesada:[[8,1],[10,1],[12,1],[10,2],[12,2],[10,3]]
+};
+function family21(w){
+ const type=weaponTypeOf(w);
+ if((type==='Espada'||type==='Machado')&&w.hands===2)return 'Pesada';
+ return Object.keys(weaponFamilies21).find(k=>weaponFamilies21[k].includes(type))||(w.hands===2?'Pesada':'Média');
+}
+function weaponRoll21(w,unique=false){
+ const family=family21(w);
+ const [die,count]=damageScale21[family][unique?5:Math.max(0,RARITIES.indexOf(w.rarity))];
+ w.damage={[die]:count};
+ w.hit=family==='Leve'?1:0;
+}
+function shieldPenalty21(w){return w.ca>=3?-2:-1}
+function physicalDefense21(p,w){
+ if(w.category==='Escudos'&&!compatible(p,w)&&number(w.ca)>0)return shieldPenalty21(w);
+ return ['Armaduras','Escudos'].includes(w.category)?number(w.ca):0;
+}
+const healingDice212={pequena:{6:1},média:{6:2},grande:{8:3}};
 function basicBagModels() {
     // Cada poção já tem nome próprio e arte por tamanho; não criar duplicatas.
     const presets = CATEGORIES.flatMap(category => (artOptions[category] || [])
@@ -806,20 +850,18 @@ function basicBagModels() {
         x.rarity = uncommonFamily ? 'Incomum' : 'Comum';
         x.quantity = 1;
         x.description = uncommonFamily
-            ? 'Versão incomum de ' + uncommonFamily + ', com dano base 1D6. Mantém as regras da família original.'
+            ? 'Versão incomum de ' + uncommonFamily + '.'
             : 'Item comum de aventura. Pode ser personalizado antes de ser adicionado à mochila.';
         if (category === 'Armas') {
             const family = uncommonFamily || art;
             x.weaponType = family;
-            const ranged = ['Arco', 'Besta', 'Varinha'];
-            const magic = ['Cajado', 'Grimório'];
-            x.attack = magic.includes(family) ? 'Mágico' : ranged.includes(family) ? 'Distância' : 'Físico';
-            x.attribute = x.attack === 'Distância' ? 'Destreza' : x.attack === 'Mágico' ? 'Inteligência' : 'Força';
-            x.hands = ['Arco', 'Besta', 'Lança', 'Foice', 'Cajado', 'Martelo'].includes(family) ? 2 : 1;
-            // Regras somente para os modelos novos; itens existentes nos saves permanecem intactos.
-            x.damage = uncommonFamily ? { 6: 1 } : { 4: 1 };
+            const magic=['Varinha','Grimório','Cajado'].includes(family);
+            x.attack=magic?'Mágico':['Arco','Besta'].includes(family)?'Distância':'Físico';
+            x.attribute=magic?'Inteligência':['Arco','Besta','Adaga','Chicote','Manopla','Katana','Cimitarra'].includes(family)?'Destreza':'Força';
+            x.hands=['Arco','Besta','Lança','Foice','Cajado','Martelo','Manopla'].includes(family)?2:1;
+            weaponRoll21(x);
             x.basicAttack = family !== 'Grimório';
-            x.spellEnabled = magic.includes(family);
+            x.spellEnabled = ['Cajado','Grimório'].includes(family);
             x.spellCapacity = 1;
         }
         if (category === 'Armaduras') {
@@ -856,7 +898,7 @@ function basicBagModels() {
             x.consumption.type = cleanse ? 'Remover condições' : recovery || 'Narrativo';
             x.consumption.amount = recovery ? art === 'Pão' ? { fixed: 1 }
                 : art === 'Carne' ? { fixed: 5 }
-                : size === 'grande' ? { 6: 2 } : size === 'média' ? { 4: 2 } : { 4: 1 } : {};
+                : {...healingDice212[size]} : {};
             if (cleanse) {
                 x.consumption.conditionCount = cleanse;
                 x.consumption.conditionKinds = []; // Padrão: sortear entre todas as condições negativas.
@@ -1220,6 +1262,15 @@ function openItemForm(d, slot = -1, editing = false) {
     if (!itemDialog.open)
         itemDialog.showModal();
     const f = $('itemForm');
+    if(weapon){
+        const syncHands=()=>{
+            const locked=f.elements.weaponType.value==='Manopla';
+            if(locked)f.elements.hands.value='2';
+            f.elements.hands.disabled=locked;
+        };
+        f.elements.weaponType.addEventListener('change',syncHands);
+        syncHands();
+    }
     if (acc && !editing)
         f.elements.accessory.addEventListener('change', () => {
             if (editImage || f.dataset.artManual === '1')
@@ -1312,7 +1363,7 @@ function saveItem(f) {
             fixedSlots814(d,p);
         }
         d.attribute = v('attribute');
-        d.hands = n('hands', 1);
+        d.hands = d.weaponType==='Manopla'?2:n('hands', 1);
         d.hit = n('hit');
         d.damage = readDice('damage');
         d.ammo = { enabled: is('ammoEnabled'), name: v('ammoName'), max: n('ammoMax'), current: n('ammoCurrent'), cost: n('ammoCost') };
@@ -1727,13 +1778,17 @@ function usableConsumableEffect(item){
     const food=label==='pao'?1:label==='carne'?5:0;
     return food?{type:'Restaurar PV',amount:{fixed:food}}:explicit||null;
 }
+function food212(item){
+    if(item?.category!=='Consumíveis')return false;
+    return [item.name,item.art].some(v=>/^(pão|pao|carne)$/i.test(String(v||'').trim()));
+}
 function usableConsumableItem(item){
     return item?.category === 'Consumíveis' && Number.isSafeInteger(Number(item.quantity)) && Number(item.quantity) > 0;
 }
 function quickConsumableEligible(p, i) {
     if (!p || !Number.isInteger(i) || pendingPotion || $('diceDialog').open)
         return false;
-    if (arenaState()?.participants?.some(v => v.kind === 'player' && v.playerId === p.marketId))
+    if (deployed42(p.marketId)||arenaState()?.participants?.some(v => v.kind === 'player' && v.playerId === p.marketId))
         return false;
     const x = bag(p)[i];
     return usableConsumableItem(x) &&
@@ -2108,7 +2163,7 @@ function inspectItem(el) {
         rows.push('Munição: ' + x.ammo.name, `${x.ammo.current} / ${x.ammo.max}`);
     else {
         if (x.category === 'Armas') {
-            rows.push(`${x.attack} · ${x.hands} mão(s)`, `Acerto: ${sign(x.hit || 0)}`, `Dano: ${diceText(x.damage)}`);
+            rows.push(`${family21(x)} · ${x.attack} · ${x.attribute} · ${weaponTwoHand(x)?2:1} mão(s)`, `Acerto: ${sign(x.hit || 0)}`, `Dano: ${diceText(x.damage)}`);
             if (x.ammo?.enabled)
                 rows.push(`${x.ammo.name}: ${x.ammo.current}/${x.ammo.max}`);
             if (x.charges?.enabled)
@@ -2118,6 +2173,7 @@ function inspectItem(el) {
             rows.push(x.armorType);
         if (['Armaduras', 'Escudos'].includes(x.category))
             rows.push('CA ' + sign(x.ca || 0));
+
         if (x.category === 'Consumíveis')
             rows.push(`${x.consumption?.type || 'Narrativo'} · ${diceText(x.consumption?.amount)}`);
         if (stackable(x))
@@ -2203,6 +2259,8 @@ function consumeItem(p, i) {
         toast('Este efeito será integrado ao sistema de condições e combate.');
         return;
     }
+    const full=type==='Restaurar PV'?p.hp>=Rules.maxHP(p):p.mp>=Rules.maxMP(p);
+    if(full&&!(x.consumption?.extraEffects||[]).length)return toast(type==='Restaurar PV'?'PV completos.':'PM completos.');
     // Recuperações fixas não devem abrir rolagem ou herdar dados anteriores.
     const fixedAmount = Number(x.consumption?.amount?.fixed || 0);
     if (!DICE_KINDS.some(k => Number(x.consumption?.amount?.[k]) > 0)) {

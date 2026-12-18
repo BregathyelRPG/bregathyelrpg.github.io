@@ -170,6 +170,7 @@ const artIds86={smith:[0,1,2],armor:[9,10,11,12,13,14,3,4,5],magic:[6,7,8,15,16,
 function tier86(rarity){return Math.max(0,tiers86.indexOf(rarity))}
 function bonus86(service,rarity,kind){
  if(service==='jewel')return 1;
+ if(service==='armor'&&kind==='CA')return tier86(rarity)+1;
  return (service==='smith'?[1,2,4]:['PV máximos','PM máximos'].includes(kind)?[5,10,15]:[2,4,6])[tier86(rarity)];
 }
 function effect86(r){

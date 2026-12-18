@@ -439,9 +439,9 @@ const FIXED_MERCHANTS = ['Massamune', 'Hyn Paracelso', 'Filippa Uffberth', 'Elso
 function fixedMerchant(n) { return !!n && FIXED_MERCHANTS.includes(n.name) && (n.region || 'Padrão') === 'Padrão'; }
 // Oito produtos por comerciante, usando apenas modelos que já existem no jogo.
 const MARKET_SEED = {
-    'Massamune': [['Espada',3,0,0],['Adaga',0,35,0],['Machado',2,25,0],['Martelo',2,0,0],['Lança',0,90,0],['Katana',12,0,0],['Espada de Aço Temperado',6,0,0],['Machado de Guerra',5,0,0]],
+    'Massamune': [['Espada',1,50,0],['Adaga',0,80,0],['Machado',1,50,0],['Martelo',2,0,0],['Lança',2,0,0],['Katana',1,80,0],['Espada de Aço Temperado',3,0,0],['Machado de Guerra',3,0,0]],
     'Hyn Paracelso': [['Poção vermelha pequena',0,15,0],['Poção vermelha média',0,45,0],['Poção vermelha grande',1,20,0],['Poção azul pequena',0,15,0],['Poção azul média',0,45,0],['Poção azul grande',1,20,0],['Poção verde pequena',0,30,0],['Poção verde média',0,85,0]],
-    'Filippa Uffberth': [['Gibão de Couro',0,50,0],['Couro Reforçado',1,30,0],['Cota de Malha',4,0,0],['Armadura de Placas',35,0,0],['Escudo de Madeira',0,25,0],['Escudo de Ferro',1,40,0],['Armadura de Escamas',7,0,0],['Couraça do Guardião',18,0,0]],
+    'Filippa Uffberth': [['Gibão de Couro',0,60,0],['Couro Reforçado',1,50,0],['Cota de Malha',1,50,0],['Armadura de Placas',3,50,0],['Escudo de Madeira',0,50,0],['Escudo de Ferro',1,25,0],['Armadura de Escamas',3,50,0],['Couraça do Guardião',8,0,0]],
     'Elson Vespúcio': [['Pão',0,0,10],['Corda',0,2,0],['Tocha',0,0,30],['Chave',0,3,0],['Pergaminho',0,8,0],['Minério',0,5,0],['Carne',0,0,40],['Botas de couro',0,60,0]]
 };
 const MARKET_START_CASH = {'Massamune':[35,60,0],'Hyn Paracelso':[18,45,0],'Filippa Uffberth':[30,40,0],'Elson Vespúcio':[12,45,80]};
@@ -587,6 +587,11 @@ function marketShelfLibrary(id, slot, category='Armas') {
     mkOpen(`<h2>Biblioteca de itens · Estoque</h2><div class="baglib-tabs">${tabs}</div><div class="baglib-grid market-shelf-library">${models.map(({item},i)=>`<button type="button" class="baglib-tile" style="--rar:${RAR_COLORS[RARITIES.indexOf(item.rarity)] || RAR_COLORS[0]}" data-mk="shelf-pick" data-id="${esc(id)}" data-i="${slot}" data-category="${esc(category)}" data-model="${i}">${imageMarkup(item)}<span>${esc(item.name)}</span></button>`).join('')}</div>${mkBack}`);
 }
 function marketShelfPrice(x) {
+    if(['Armas','Armaduras','Escudos'].includes(x.category)){
+        const base=BAG_BASIC_MODELS.find(m=>m.category===x.category&&m.name===x.name&&m.rarity===x.rarity);
+        const entry=base&&Object.values(MARKET_SEED).flat().find(v=>v[0]===x.name);
+        if(entry)return entry.slice(1);
+    }
     const nm = String(x.name || '').toLowerCase();
     if (nm.includes('poção')) return nm.includes('grande') ? [1,20,0] : nm.includes('média') ? [0,45,0] : [0,15,0];
     if (x.category === 'Armas') return [1,0,0];

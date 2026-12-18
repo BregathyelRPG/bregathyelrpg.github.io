@@ -214,7 +214,7 @@ const selector32=(()=>{
  function header(label){return `<div class="top32"><h2>${E(label)}</h2><button type="button" aria-label="Fechar" data-a32="close" class="close32">×</button></div>`}
  function gallery(){
   const beast=mode==='beast',npc=mode==='npc'
-  let opts=select('sort','Ordenar',[['name','Nome A–Z'],['desc','Maior nível'],['asc','Menor nível']])
+  let opts=select('sort','Ordenar',beast?[['asc','Menor nível'],['desc','Maior nível'],['name','Nome A–Z']]:[['name','Nome A–Z'],['desc','Maior nível'],['asc','Menor nível']])
   if(npc)opts+=select('org','Organização',[['','Organizações'],['-','Sem organização'],...orgs().map(o=>[o.id,o.title])])+select('role','Perfil',[['','Todos os perfis'],['fighter','Combatentes'],['civil','Indefesos']])
   if(beast)opts+=select('category','Categoria',[['','Categorias'],...families32.map(k=>[k,k])])+select('origin','Origem',[['','Todas as origens'],['custom','Cadastradas'],['standard','Padrão']])+'<div class="level32">Nv. <input type="number" aria-label="Nível mínimo" min="1" placeholder="Mín." id="filter32min"> – <input type="number" aria-label="Nível máximo" min="1" placeholder="Máx." id="filter32max"></div>'
   dlg.innerHTML=header(kinds[mode][0])+`<div class="filters32"><input id="filter32q" type="search" autocomplete="off" aria-label="Buscar" placeholder="${beast?'Buscar criatura':'Nome ou cargo'}">${opts}<label class="favOnly32"><input id="filter32fav" type="checkbox">Favoritos</label>${button('reset','Limpar')}</div>
@@ -251,7 +251,7 @@ const selector32=(()=>{
   const ca=p?defenseCA(x):civil?10:Number(x.ca)+gearBonus81({kind:'beast',beast:x},'CA')
   const powers=civil?[]:[...(x.attacks||[]),...(x.learnedSkills||[]),...(x.learnedSpells||[])]
   const gear=p?[]:(x.equipment||[]).filter(t=>t.arenaGear)
-  const meta=[e.sub,mode==='beast'?(e.custom?'Cadastrada':'Padrão'):e.org.map(o=>o.title).join(' · ')].filter(Boolean)
+  const meta=[e.sub,mode==='beast'?rank213(x):'',mode==='beast'?(e.custom?'Cadastrada':'Padrão'):e.org.map(o=>o.title).join(' · ')].filter(Boolean)
   el.innerHTML=`<img src="${E(e.img)}" alt=""><div><h3>${E([e.title,x.name].filter(Boolean).join(' '))}</h3><small>${E(meta.join(' · '))}</small><p>Nv. ${e.lv} · ${x.hp} PV · ${civil?0:x.mp||0} PM · CA ${E(ca)}</p>${[gear,powers].filter(a=>a.length).map(a=>'<p>'+E(a.slice(0,6).map(v=>v.name).join(' · '))+(a.length>6?' …':'')+'</p>').join('')}</div>`
   el.scrollTop=0
  }
@@ -926,16 +926,29 @@ function arenaAttackOpen(preselected = null) {
         toast('Nenhuma arma ativa ou ataque cadastrado.');
         return;
     }
-    arenaAttackDialog.innerHTML = `<form><h2>Atacar — ${esc(arenaData(x).name)}</h2><label>Ataque<select name="attack">${options.map(o => `<option value="${esc(o.key)}">${esc(o.name)}</option>`).join('')}</select></label><label>Alvo<select name="target"></select></label><p class="attack-info"></p><p class="attack-error" role="alert"></p><div class="arena-buttons"><button type="submit">Rolar ataque</button><button type="button" data-close>Cancelar</button></div></form>`;
+    arenaAttackDialog.innerHTML = `<form><h2>Atacar — ${esc(arenaData(x).name)}</h2><label>Ataque<select name="attack">${options.map(o => `<option value="${esc(o.key)}">${esc(o.name)}</option>`).join('')}</select></label><label>Alvo<select name="target"></select></label><fieldset class="targets213" hidden></fieldset><p class="attack-info"></p><p class="attack-error" role="alert"></p><div class="arena-buttons"><button type="submit">Rolar ataque</button><button type="button" data-close>Cancelar</button></div></form>`;
     const f = arenaAttackDialog.querySelector('form'), refresh = () => {
         const o = options.find(z => z.key === f.elements.attack.value), targets = arenaAttackTargets(a, x, o), sel = f.elements.target, old = sel.value;
         sel.innerHTML = targets.map(t => `<option value="${esc(t.id)}">${esc(arenaData(t).name)} · CA ${arenaData(t).ca}${conditionHas(x, 'Cego') ? ' (+5 pela cegueira)' : ''}</option>`).join('');
         if (targets.some(t => t.id === old))
             sel.value = old;
+        const area=f.querySelector('.targets213'), limit=Math.min(targets.length,maxTargets213(o));
+        sel.parentElement.hidden=limit>1;
+        sel.parentElement.style.display=limit>1?'none':'';
+        area.hidden=limit<=1;
+        area.style.display=limit<=1?'none':'grid';
+        area.innerHTML=limit<=1?'':'<legend>Alvos · até '+limit+'</legend>'+targets.map(t=>`<label><input type="checkbox" name="target213" value="${esc(t.id)}"><span>${esc(arenaData(t).name)}</span><small>CA ${arenaData(t).ca}</small></label>`).join('');
+        area.onchange=()=>{
+          const count=area.querySelectorAll(':checked').length;
+          for(const cb of area.querySelectorAll('input'))cb.disabled=!cb.checked&&count>=limit;
+          area.querySelector('legend').textContent='Alvos · '+count+' / '+limit;
+          f.querySelector('.attack-error').textContent=err;
+          f.querySelector('[type=submit]').disabled=!!err||!count;
+        };
         f.querySelector('.attack-info').textContent = `${o.requiresHit ? 'D20 ' + sign(o.hit + number(conditionList(x).find(v => v.kind === 'Concentrando')?.focus)) : 'Sem teste de acerto'} · Dano ${diceText(o.dice)}${o.charged ? ' + ' + diceText(o.extraDamage) + ' (carga)' : ''}${o.cost ? ' · ' + o.cost + ' PM' : ''}`;
         const err = o.blocked ? 'Munição insuficiente.' : arenaData(x).mp < o.cost ? 'PM insuficientes.' : !targets.length ? 'Nenhum alvo disponível.' : number(x.cooldowns?.[o.key]) > 0 ? 'Ataque em recarga.' : '';
         f.querySelector('.attack-error').textContent = err;
-        f.querySelector('[type=submit]').disabled = !!err;
+        f.querySelector('[type=submit]').disabled = !!err||limit>1;
     };
     f.elements.attack.onchange = refresh;
     f.querySelector('[data-close]').onclick = () => arenaAttackDialog.close();
@@ -944,8 +957,10 @@ function arenaAttackOpen(preselected = null) {
         const opt = arenaAttackOptions(x).find(z => z.key === f.elements.attack.value), t = a.participants.find(z => z.id === f.elements.target.value);
         if (!opt || !arenaAttackTargets(a, x, opt).includes(t) || arenaState() !== a || arenaCurrent(a) !== x || !conditionCanAct(a, x) || opt.blocked || arenaData(x).mp < opt.cost || number(x.cooldowns?.[opt.key]) > 0)
             return;
+        const targets=f.querySelector('.targets213').hidden?[t]:[...f.querySelectorAll('[name=target213]:checked')].map(cb=>a.participants.find(v=>v.id===cb.value));
+        if(!attackSelection213(a,x,opt,targets))return;
         arenaAttackDialog.close();
-        arenaAttackStart(a, x, t, opt);
+        arenaAttackStart(a, x, targets[0], opt,targets.slice(1));
     };
     if (preselected !== null && options[preselected]) {
         f.elements.attack.value = options[preselected].key;
@@ -965,7 +980,15 @@ function arenaDamageDice(o, crit) {
     return { dice, fixed: number(o.dice?.fixed) + number(o.extraDamage?.fixed) + number(o.fixed) };
 }
 
-function arenaAttackStart(a, x, t, o) {
+function maxTargets213(o){
+    return Math.max(1,Math.trunc(number(o.spec?.maxTargets))||1);
+}
+function attackSelection213(a,x,o,targets){
+    const legal=arenaAttackTargets(a,x,o);
+    return targets.length>0&&targets.length<=maxTargets213(o)&&new Set(targets).size===targets.length&&targets.every(t=>legal.includes(t));
+}
+function arenaAttackStart(a, x, t, o, others=[]) {
+    if(!attackSelection213(a,x,o,[t,...others]))return;
     if ($('diceDialog').open || arenaAttackPending || !conditionCanAct(a, x) || !arenaAttackTargets(a, x, o).includes(t) || o.blocked || arenaData(x).mp < number(o.cost) || number(x.cooldowns?.[o.key]) > 0)
         return;
     const d = arenaDamageDice(o, true);
@@ -978,7 +1001,7 @@ function arenaAttackStart(a, x, t, o) {
     o = { ...o, hit: o.hit + (o.requiresHit ? number(focus?.focus) : 0) };
     if (focus && o.requiresHit)
         conditionRemove(a, x, 'Concentrando', 'consumido pelo ataque');
-    const r = arenaAttackPending = { a, x, t, o, phase: 'hit', sum: 0, maxDie: false, effectArmed: !!o.weapon?.chargeArmed };
+    const r = arenaAttackPending = { a, x, t, o, others:[...others], phase: 'hit', sum: 0, maxDie: false, effectArmed: !!o.weapon?.chargeArmed };
     $('diceTitle').textContent = 'Ataque — ' + arenaData(x).name + ' → ' + arenaData(t).name;
     $('dicePick').hidden = true;
     $('diceClear').hidden = true;
@@ -1024,6 +1047,34 @@ function arenaAttackNextButton(label, fn) {
     };
 }
 
+function finishTarget213(r){
+    while(r.others?.length&&arenaAlive(r.x)){
+        const t=r.others.shift();
+        if(!arenaAttackTargets(r.a,r.x,r.o).includes(t))continue;
+        r.phase='between';
+        persist();
+        arenaAttackNextButton('Próximo alvo · '+arenaData(t).name,()=>{
+            if(arenaAttackPending!==r)return;
+            r.t=t;r.sum=0;r.maxDie=false;r.critical=false;r.phase='hit';
+            clearDiceTable();
+            $('diceTitle').textContent='Ataque — '+arenaData(r.x).name+' → '+arenaData(t).name;
+            if(r.o.requiresHit)appendDie(20);else arenaAttackHit(r,null);
+        });
+        return;
+    }
+    arenaAttackEnd();
+}
+function beastHit213(r,damage){
+ const attack=r.o.spec;
+ if(!attack||r.x.kind!=='beast'||!arenaAlive(r.x))return;
+ if(attack.drain213&&damage>0)powerHeal(r.a,r.x,'hp',Math.min(damage,effectRoll({6:2}).total));
+ for(const e of attack.effects||[]){
+  if(e.trigger!=='Ao acertar ataque'||e.kind!=='Aplicar condição'||e.requiresHit)continue;
+  const target=e.target==='Próprio personagem'?r.x:r.t;
+  if(!arenaAlive(target)||!['Um inimigo','Qualquer alvo','Próprio personagem'].includes(e.target))continue;
+  if(rollValue(100)<=number(e.chance??100))powerApplyCondition(r.a,r.x,target,e);
+ }
+}
 function arenaAttackEnd() {
     arenaAttackPending = null;
     $('arenaDamageNext').hidden = true;
@@ -1032,7 +1083,7 @@ function arenaAttackEnd() {
 }
 
 function arenaAttackHit(r, n) {
-    const ca = arenaData(r.t).ca + (conditionHas(r.x, 'Cego') ? 5 : 0), total = n === null ? null : n + r.o.hit, hit = n === null || total > ca;
+    const ca = arenaData(r.t).ca + (conditionHas(r.x, 'Cego') ? 5 : 0), total = n === null ? null : n + r.o.hit, hit = n === null || n === 20 || (n !== 1 && total > ca);
     r.critical = n === 20 && hit;
     const log = `${arenaData(r.x).name} — ${r.o.name} contra ${arenaData(r.t).name}: ${n === null ? 'sem teste' : `${n} ${sign(r.o.hit)} = ${total} contra CA ${ca}`} · ${hit ? (r.critical ? 'CRÍTICO' : 'acerto') : 'falha'}.`;
     arenaLog(r.a, log);
@@ -1040,7 +1091,7 @@ function arenaAttackHit(r, n) {
     if (!hit) {
         fxEmit(r.a, r.t, { kind: "miss", source: r.x.id, style: fxAttackStyle(r.o) });
         effectDispatch(r, false, 0);
-        arenaAttackEnd();
+        finishTarget213(r);
         return;
     }
     r.phase = 'ready';
@@ -1079,8 +1130,9 @@ function arenaAttackFinishDamage(r) {
     else if (before > after)
         playResourceSound('damage');
     arenaAttackSummary(`Dados: ${r.sum} ${sign(r.fixed)} fixo${conditionHas(r.x, 'Exausto') ? ' −5 exaustão' : ''} · ${d.name}: ${before} → ${after} PV`, damage);
+    beastHit213(r,before-after);
     effectDispatch(r, true, before - after);
-    arenaAttackEnd();
+    finishTarget213(r);
 }
 
 function arenaAttackDiceDone() {
@@ -1695,7 +1747,7 @@ function effectApply(r, owner, target, item, e, damage) {
             arenaLog(a, `${label}: D20 ${n} ${sign(hit)} contra CA ${ca}.`);
             if (opt?.weapon?.ammo?.enabled)
                 opt.weapon.ammo.current -= Math.max(1, number(opt.weapon.ammo.cost));
-            if (n + hit <= ca)
+            if (n === 1 || (n !== 20 && n + hit <= ca))
                 return;
             crit = n === 20;
         }
@@ -2048,7 +2100,7 @@ async function powerExecute(a, x, s, kind, jobs, attackGroups = null) {
                             }
                             const [v] = await powerDice(`${s.name}${groups.length > 1 ? ' ' + (shot + 1) + '/' + groups.length : ''} — ${d.name} → ${arenaData(t).name}`, [20]);
                             const ca = arenaData(t).ca + (conditionHas(x, 'Cego') ? 5 : 0);
-                            hit = v.n + bonus > ca;
+                            hit = (v.n === 20 || (v.n !== 1 && v.n + bonus > ca));
                             crit = hit && v.n === 20;
                             hits.set(t.id, { hit, crit });
                             if (!hit)
@@ -2360,7 +2412,7 @@ async function autoExecute(a, x, s, q, trigger, eventTarget, eventCritical, jobs
                             focusUsed = true;
                         }
                         const [v] = await powerDice(`${s.name} — ${d.name} → ${arenaData(t).name}`, [20]);
-                        const ca = arenaData(t).ca + (conditionHas(x, 'Cego') ? 5 : 0), hit = v.n + bonus > ca;
+                        const ca = arenaData(t).ca + (conditionHas(x, 'Cego') ? 5 : 0), hit = (v.n === 20 || (v.n !== 1 && v.n + bonus > ca));
                         hits.set(t.id, { hit, crit: v.n === 20 && hit });
                         if (!hit)
                             fxEmit(a, t, { kind: "miss", source: x.id, style: fxPowerStyle(s, e, opt), reaction: true });
@@ -2528,8 +2580,11 @@ document.addEventListener('close', autoPromptLater, true);
 // ==============================================================================
 // ARENA — consumíveis e desfecho da batalha
 // ==============================================================================
+function combatConsumable212(item){
+    return usableConsumableItem(item)&&!food212(item);
+}
 function arenaConsumableItems(p){
-    return bag(p).map((item,i)=>({item,i})).filter(v=>usableConsumableItem(v.item));
+    return bag(p).map((item,i)=>({item,i})).filter(v=>combatConsumable212(v.item));
 }
 function arenaConsumablesOpen(a, preselected = null) {
     const x = arenaCurrent(a), p = x?.kind === 'player' ? arenaPlayer(x) : null;
@@ -2592,7 +2647,7 @@ async function arenaConsume(a, x, t, index, id) {
     const p = arenaPlayer(x);
     if (!p || !Number.isInteger(index) || index < 0 || index >= 40) return;
     const item = bag(p)[index];
-    if (!usableConsumableItem(item) || item.id !== id || powerRun || $('diceDialog').open || !conditionCanAct(a, x) || t.side !== x.side)
+    if (!combatConsumable212(item) || item.id !== id || powerRun || $('diceDialog').open || !conditionCanAct(a, x) || t.side !== x.side)
         return;
     const cons = usableConsumableEffect(item)||{}, type = cons.type || 'Narrativo';
     if (!arenaAlive(t) && type !== 'Restaurar PV')
@@ -2630,7 +2685,7 @@ async function arenaConsume(a, x, t, index, id) {
             }
         }
         // A mochila pode ter mudado durante a rolagem.
-        if (bag(p)[index] !== item || item.id !== id || !usableConsumableItem(item)) return;
+        if (bag(p)[index] !== item || item.id !== id || !combatConsumable212(item)) return;
         item.quantity--;
         if (item.quantity === 0)
             bag(p)[index] = null;

@@ -594,7 +594,7 @@ function libArt(k, x) {
 
 function libDescription(k, x) {
     if(k==='forge')return x.description;
-    return k === 'market' ? `${x.merchants.length} comerciante(s)` : k === 'equipment' ? itemDetails(x) : k === 'skills' ? `${x.type} · ${x.reference}` : k === 'spells' ? `${x.type} · ${x.attribute}` : `Nível ${x.level} · PV ${x.hp} · CA ${x.ca}`;
+    return k === 'market' ? `${x.merchants.length} comerciante(s)` : k === 'equipment' ? itemDetails(x) : k === 'skills' ? `${x.type} · ${x.reference}` : k === 'spells' ? `${x.type} · ${x.attribute}` : `Nível ${x.level} · ${rank213(x)} · PV ${x.hp} · CA ${x.ca}`;
 }
 
 // A opção "Copiar modelos" consulta somente os catálogos padrão, nunca
@@ -619,7 +619,7 @@ function libPreviewLines(k, x) {
 }
     if (k === 'market') return [libDescription(k,x), ...x.merchants.map(n => n.name + ' · ' + n.type)];
     if (k === 'bestiary') return [
-        `Nível ${x.level} · PV ${x.hp} · PM ${x.mp} · CA ${x.ca}`,
+        `Nível ${x.level} · ${rank213(x)} · PV ${x.hp} · PM ${x.mp} · CA ${x.ca}`,
         `Iniciativa ${x.initiative >= 0 ? '+' : ''}${x.initiative} · Deslocamento ${x.movement} m`,
         Array.isArray(x.attrs) ? names.map((n, i) => `${n.slice(0,3).toUpperCase()} ${x.attrs[i]}`).join(' · ') : '',
         x.attacks?.length ? 'Ataques: ' + x.attacks.map(a => a.name).join(', ') : '',
@@ -706,6 +706,7 @@ function libRows() {
     host.className = 'lib-content-grid';
     libShownSources = libSource ? libSources(k) : [];
     const rows = libSource ? libShownSources.map((v, i) => ({ ...v, index: i })) : libList(k).map(x => ({ x }));
+    if(k==='bestiary')rows.sort((a,b)=>compareBeasts213(a.x,b.x));
     if(k==='forge')return forgeRows84(host,rows,query);
     host.innerHTML = rows.filter(({x})=>k!=='equipment'||!isHiddenLegendaryTreasure(x)).filter(({ x, origin }) => (x.name + ' ' + (origin || '') + ' ' + (x.category || '') + (k === 'market' ? ' ' + x.merchants.map(n => n.name).join(' ') : '')).toLocaleLowerCase('pt-BR').includes(query))
       .map(({x, origin, index}) => libTile(k, x, origin, index)).join('') || `<p class="empty-note">${libSource ? 'Nenhum modelo padrão disponível.' : 'Nenhum conteúdo encontrado.'}</p>`;

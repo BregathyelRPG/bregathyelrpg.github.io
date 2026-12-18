@@ -156,33 +156,94 @@ function beastRequiredPM(beast) {
     const attackCosts = (beast.attacks || []).map(a => Math.max(0, Number(a.cost) || 0));
     return Math.max(0, ...spellCosts, ...attackCosts);
 }
-function beastBalanceToLevel(x, target, fromLevel) {
-    const source = Math.max(1, Math.min(20, Math.trunc(Number(fromLevel) || 1)));
-    const level = Math.max(1, Math.min(20, Math.trunc(Number(target) || 1)));
-    const delta = level - source;
-    const before = JSON.stringify(x);
-    const ratio = (level + 3) / (source + 3);
-    x.hp = Math.max(1, Math.round(x.hp * ratio));
-    x.ca = Math.max(1, Math.round(x.ca + delta / 4));
-    x.attrs = x.attrs.map(v => Math.max(1, Math.round(v + delta / 3)));
-    x.initiative = Math.round(x.initiative + delta / 4);
-    x.mp = Math.max(level * 3, Math.round((Number(x.mp)||0) * ratio));
-    for (const atk of x.attacks || []) {
-        atk.hitBonus = Math.round((Number(atk.hitBonus) || 0) + delta);
-        // Mantém o tipo dos dados e os efeitos do ataque original.
-        const dice = atk.dice || {};
-        for (const side of DICE_KINDS) if ((dice[side] || 0) > 0)
-            dice[side] = Math.max(1, Math.min(40, Math.round(dice[side] * ratio)));
-        if ((atk.cost || 0) > 0) atk.cost = Math.max(1, Math.round(atk.cost * ratio));
-    }
-    x.learnedSpells = (x.learnedSpells || []).map(spell => beastTuneSpell(spell, level));
-    x.learnedSkills = (x.learnedSkills || []).map(skill => beastTuneSkill(skill, level));
-    const neededPM = beastRequiredPM(x);
-    if (neededPM > 0) x.mp = Math.max(x.mp, neededPM * 2, level * 3);
-    x.level = level;
-    x.balanceLevel = level;
-    return JSON.stringify(x) !== before;
+const ranks213={'Frágil':[.6,.8],Comum:[1,1],Elite:[1.5,1.2],Chefe:[2.5,1.4],'Chefe supremo':[4,1.6]};
+const rank213=x=>Object.hasOwn(ranks213,x.rank213)?x.rank213:'Comum';
+const compareBeasts213=(a,b)=>number(a.level)-number(b.level)||String(a.name).localeCompare(b.name,'pt-BR');
+function tunePreset213(b,i){
+ const rank=['Frágil','Comum','Frágil','Comum','Comum','Comum','Comum','Comum','Comum','Comum','Comum','Comum','Elite','Elite','Elite','Elite','Comum','Elite','Elite','Elite','Elite','Chefe','Chefe','Chefe supremo'][i];
+ b.rank213=b.appliedRank213=rank;
+ // Os perfis originais já incorporam a dificuldade de cada criatura.
+ const hits=[ [4],[6,4],[4],[6],[6],[6],[8],[8],[8],[8],[10],[8],[6],[8],[10,8],[8,6],[8],[10,8],[12],[12],[8],[10],[12,10],[12,12,20] ][i];
+ b.ca=[11,12,12,12,12,10,15,13,13,14,11,14,15,15,18,18,19,19,22,21,21,24,26,30][i];
+ b.attacks.forEach((a,j)=>a.dice={[hits[j]]:b.level<7?1:b.level<15?2:3});
+ const effect=(j,condition,chance,die=0,turns=1)=>{
+   b.attacks[j].effects.push(skillEffect('Aplicar condição',{target:'Um inimigo',trigger:'Ao acertar ataque',condition,chance,turns,dice:{...skillDice(),...(die?{[die]:1}:{})},durationUnit:'Turnos próprios',dotUnit:'Turnos próprios'}));
+ };
+ switch(b.name){
+  case 'Aranha Gigante':effect(0,'Envenenado',25,4,2);break;
+  case 'Serpente':effect(0,'Envenenado',30,4,2);break;
+  case 'Geleia':effect(0,'Exausto',25);break;
+  case 'Ogro':effect(0,'Atordoado',15);break;
+  case 'Minotauro':effect(1,'Caído',25);b.attacks[1].cooldown=2;break;
+  case 'Fantasma':effect(0,'Amedrontado',35,0,2);break;
+  case 'Lobisomem':effect(1,'Exausto',30);break;
+  case 'Elemental de Fogo':effect(0,'Queimando',30,6,2);break;
+  case 'Necromante':effect(0,'Cego',30);break;
+  case 'Vampiro':b.attacks[0].drain213=true;break;
+  case 'Demônio':effect(0,'Queimando',25,6,2);effect(1,'Amedrontado',35);break;
+  case 'Dragão':b.attacks[1].dice.fixed=6;break;
+ }
+ return b;
 }
+function beastBalanceToLevel(x,target,fromLevel){
+ const level=clamp(Math.trunc(Number(target)||1),1,20),source=clamp(Math.trunc(Number(fromLevel)||1),1,20);
+ const before=JSON.stringify(x),rank=rank213(x);
+ const previous=Object.hasOwn(ranks213,x.appliedRank213)?x.appliedRank213:'Comum';
+ const ratio=(r,k,base)=>ranks213[r][k]/ranks213[base][k];
+ // Cada valor manual novo passa a ser sua própria referência, sem arredondar ajustes anteriores.
+ if(!x.scale213||typeof x.scale213!=='object'||Array.isArray(x.scale213))x.scale213={};
+ const anchors=x.scale213;
+ function scale(key,v,fn){
+   let ref=anchors[key];
+   if(!ref||ref.last!==v||!Number.isFinite(ref.value)||!Object.hasOwn(ranks213,ref.rank)||!Number.isFinite(ref.level))
+      ref=anchors[key]={level:source,rank:previous,value:v};
+   ref.last=fn(ref.value,level-ref.level,ref.rank,ref.level);
+   return ref.last;
+ }
+ const hpAt=n=>10+5*n+Math.floor(n*n/12);
+ x.hp=scale('hp',x.hp,(v,d,r,n)=>Math.max(1,Math.round(v*hpAt(level)/hpAt(n)*ratio(rank,0,r))));
+ x.ca=scale('ca',x.ca,(v,d)=>Math.max(1,v+d));
+ x.initiative=scale('ini',x.initiative,(v,d)=>v+Math.round(d/4));
+ x.attrs=x.attrs.map((a,i)=>scale('a'+i,a,(v,d)=>Math.max(1,v+Math.round(d/3))));
+ for(const a of x.attacks||[]){
+   const key='attack:'+(a.id||x.attacks.indexOf(a))+':';
+   a.hitBonus=scale(key+'hit',number(a.hitBonus),(v,d)=>v+d);
+   const dice=a.dice||{};
+   const shape=()=>JSON.stringify([...DICE_KINDS,'fixed'].map(k=>number(dice[k])));
+   let base=anchors[key+'dice'];
+   if(!base||base.last!==shape()||!Object.hasOwn(ranks213,base.rank)||!Number.isFinite(base.level)||!base.dice)
+     base=anchors[key+'dice']={dice:{...dice},level:source,rank:previous};
+   const mult=(level+4)/(base.level+4)*ratio(rank,1,base.rank);
+   const src=base.dice;
+   if(mult===1)a.dice={...src};
+   else{
+     let left=40,expected=number(src.fixed)*mult,rolled=0;
+     const fresh={};
+     for(const d of DICE_KINDS)if(src[d]>0){
+       expected+=src[d]*(d+1)/2*mult;
+       const count=Math.min(left,Math.floor(src[d]*mult));
+       if(count){fresh[d]=count;rolled+=count*(d+1)/2;left-=count}
+     }
+     if(!rolled&&expected>0&&DICE_KINDS.some(d=>src[d]>0)){
+       const side=[...DICE_KINDS].sort((a,b)=>b-a).find(d=>(d+1)/2<=expected+.5);
+       if(side){fresh[side]=1;rolled=(side+1)/2}
+     }
+     const fixed=Math.round(expected-rolled);
+     if(fixed||!rolled)fresh.fixed=fixed;
+     a.dice=fresh;
+   }
+   base.last=JSON.stringify([...DICE_KINDS,'fixed'].map(k=>number(a.dice[k])));
+   if(a.cost>0)a.cost=scale(key+'cost',a.cost,(v,d,r,n)=>Math.max(1,Math.round(v*(level+3)/(n+3))));
+ }
+ x.learnedSpells=(x.learnedSpells||[]).map(v=>beastTuneSpell(v,level));
+ x.learnedSkills=(x.learnedSkills||[]).map(v=>beastTuneSkill(v,level));
+ const need=beastRequiredPM(x);
+ x.mp=scale('mp',number(x.mp),(v,d,r,n)=>d===0?v:Math.max(need*2,need||v||x.npcRole?level*3:0,Math.round(v*(level+3)/(n+3))));
+ x.level=x.balanceLevel=level;
+ x.appliedRank213=rank;
+ return before!==JSON.stringify(x);
+}
+
 function beastStandardModels() {
     return BEAST_PRESET_DATA.map(([name, art, level, hp, mp, ca, main, attacks, items, magics, abilities], idx) => {
         const beast = blankBeast(art);
@@ -200,7 +261,7 @@ function beastStandardModels() {
         beast.learnedSkills = abilities.map(n => SKILL_LIBRARY.find(x => x.name === n)).filter(Boolean).map(x => beastTuneSkill(x, level));
         const neededPM = beastRequiredPM(beast);
         if (neededPM > 0) beast.mp = Math.max(beast.mp, neededPM * 2, level * 3);
-        return beast;
+        return tunePreset213(beast,idx);
     });
 }
 
@@ -215,7 +276,7 @@ function beastCardFace(x) {
 }
 
 function beastListTiles() {
-    return bestiary().filter(x => x.name.toLocaleLowerCase('pt-BR').includes(beastSearch.toLocaleLowerCase('pt-BR'))).map(x => `<button type="button" class="beast-tile" data-beast-edit="${esc(x.id)}">${beastCardFace(x)}</button>`).join('') || '<p>Nenhuma criatura cadastrada.</p>';
+    return bestiary().slice().sort(compareBeasts213).filter(x => x.name.toLocaleLowerCase('pt-BR').includes(beastSearch.toLocaleLowerCase('pt-BR'))).map(x => `<button type="button" class="beast-tile" data-beast-edit="${esc(x.id)}">${beastCardFace(x)}</button>`).join('') || '<p>Nenhuma criatura cadastrada.</p>';
 }
 
 function beastList() {
@@ -228,6 +289,7 @@ function beastRead() {
         return;
     const v = k => f.elements[k].value, n = k => Number(v(k));
     if(f.elements.family32)beastDraft.family32=v('family32');
+    if(f.elements.rank213)beastDraft.rank213=v('rank213');
     Object.assign(beastDraft, {
         name: v('name').trim(), description: v('description'), level: n('level'), hp: n('hp'), mp: n('mp'), ca: n('ca'), initiative: n('initiative'), movement: n('movement'), attrs: names.map((_, i) => n('a' + i))
     });
@@ -242,6 +304,7 @@ function beastForm() {
       const field=document.createElement('label')
       field.innerHTML='Categoria<select name="family32"><option value="">Automática pela arte</option>'+families32.map(v=>'<option '+(x.family32===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'
       group.querySelector('button').before(field)
+      field.insertAdjacentHTML('afterend',skillSelect('Dificuldade','rank213',Object.keys(ranks213),rank213(x)))
     }
 }
 
@@ -283,7 +346,7 @@ function beastShowPreview(tile) {
 
 function beastAttackForm() {
     let a = beastAttackDraft;
-    beastDialog.innerHTML = `<form id="beastAttackForm"><h2>Configurar ataque</h2>${field('Nome', 'name', a.name, 'text', 'required maxlength="120"')}<div class="beast-fields">${field('Bônus de acerto (D20 + bônus)', 'hitBonus', a.hitBonus, 'number', 'required step="1"')}${selectField('Tipo', 'type', ['Físico', 'Distância', 'Mágico'], a.type)}${selectField('Alvos permitidos', 'target', ['Inimigos', 'Aliados', 'Qualquer personagem', 'Próprio conjurador'], a.target)}${field('Máximo de alvos', 'maxTargets', a.maxTargets, 'number', 'required min="1" step="1"')}${field('Custo de PM', 'cost', a.cost, 'number', 'required min="0" step="1"')}${field('Recarga (0 = nenhuma)', 'cooldown', a.cooldown, 'number', 'required min="0" step="1"')}${clockSelect('cooldownUnit', a.cooldownUnit, 'Contar recarga em')}${check('Exige teste de acerto', 'requiresHit', a.requiresHit)}</div><h3>Dano</h3><div class="dice-fields">${[...DICE_KINDS, 'fixed'].map(k => field(k === 'fixed' ? 'Fixo' : 'D' + k, 'd' + k, a.dice[k] || 0, 'number', k === 'fixed' ? 'required step="1"' : 'required min="0" max="40" step="1"')).join('')}</div><label>Descrição<textarea name="description" rows="2">${esc(a.description)}</textarea></label><h3>Efeitos adicionais</h3>${a.effects.map((e, i) => skillEffectForm(e, i).replace('data-skill-effect-remove', 'data-beast-effect-remove')).join('')}<button type="button" data-beast-effect-add>+ Adicionar efeito</button><p id="beastError" role="alert"></p><div class="beast-bottom"><button type="submit">Salvar ataque</button><button type="button" data-beast-attack-back>Cancelar</button></div></form>`;
+    beastDialog.innerHTML = `<form id="beastAttackForm"><h2>Configurar ataque</h2>${field('Nome', 'name', a.name, 'text', 'required maxlength="120"')}<div class="beast-fields">${field('Bônus de acerto (D20 + bônus)', 'hitBonus', a.hitBonus, 'number', 'required step="1"')}${selectField('Tipo', 'type', ['Físico', 'Distância', 'Mágico'], a.type)}${selectField('Alvos permitidos', 'target', ['Inimigos', 'Aliados', 'Qualquer personagem', 'Próprio conjurador'], a.target)}${field('Máximo de alvos', 'maxTargets', a.maxTargets, 'number', 'required min="1" step="1"')}${field('Custo de PM', 'cost', a.cost, 'number', 'required min="0" step="1"')}${field('Recarga (0 = nenhuma)', 'cooldown', a.cooldown, 'number', 'required min="0" step="1"')}${clockSelect('cooldownUnit', a.cooldownUnit, 'Contar recarga em')}${check('Exige teste de acerto', 'requiresHit', a.requiresHit)}${check('Roubo de vida', 'drain213', !!a.drain213)}</div><h3>Dano</h3><div class="dice-fields">${[...DICE_KINDS, 'fixed'].map(k => field(k === 'fixed' ? 'Fixo' : 'D' + k, 'd' + k, a.dice[k] || 0, 'number', k === 'fixed' ? 'required step="1"' : 'required min="0" max="40" step="1"')).join('')}</div><label>Descrição<textarea name="description" rows="2">${esc(a.description)}</textarea></label><h3>Efeitos adicionais</h3>${a.effects.map((e, i) => skillEffectForm(e, i).replace('data-skill-effect-remove', 'data-beast-effect-remove')).join('')}<button type="button" data-beast-effect-add>+ Adicionar efeito</button><p id="beastError" role="alert"></p><div class="beast-bottom"><button type="submit">Salvar ataque</button><button type="button" data-beast-attack-back>Cancelar</button></div></form>`;
 }
 
 function beastReadAttack() {
@@ -292,7 +355,7 @@ function beastReadAttack() {
         return;
     let a = beastAttackDraft, g = k => [...f.querySelectorAll(`[name="${k}"]`)].find(el => !el.closest('.skill-effect')), v = k => g(k).value, n = k => Number(v(k));
     Object.assign(a, {
-        name: v('name').trim(), description: v('description'), hitBonus: n('hitBonus'), type: v('type'), target: v('target'), maxTargets: n('maxTargets'), cost: n('cost'), cooldown: n('cooldown'), cooldownUnit: clockUnit(v('cooldownUnit')), requiresHit: g('requiresHit').checked, dice: Object.fromEntries([...DICE_KINDS, 'fixed'].map(k => [k, n('d' + k)]))
+        name: v('name').trim(), description: v('description'), hitBonus: n('hitBonus'), type: v('type'), target: v('target'), maxTargets: n('maxTargets'), cost: n('cost'), cooldown: n('cooldown'), cooldownUnit: clockUnit(v('cooldownUnit')), requiresHit: g('requiresHit').checked, drain213:g('drain213').checked, dice: Object.fromEntries([...DICE_KINDS, 'fixed'].map(k => [k, n('d' + k)]))
     });
     a.effects = [...f.querySelectorAll('.skill-effect')].map(el => {
         const g = k => el.querySelector(`[name="${k}"]`), v = k => g(k).value, n = k => Number(v(k));
@@ -381,8 +444,8 @@ function equipped81(x){
  return x?.kind==='beast'?(x.beast?.equipment||[]).filter(w=>w.arenaGear&&CATEGORIES.slice(0,4).includes(w.category)):[];
 }
 function gearBonus81(x,k){
- return equipped81(x).reduce((n,w)=>n+(k==='CA'&&['Armaduras','Escudos'].includes(w.category)?number(w.ca):0)
-  +(w.forgeRune?.kind===k?number(w.forgeRune.value):0)
+ const gear=equipped81(x);
+ return bestRune212(gear,k).value+gear.reduce((n,w)=>n+(k==='CA'&&['Armaduras','Escudos'].includes(w.category)?number(w.ca):0)
   +(w.effects||[]).reduce((a,e)=>a+(e.kind==='Bônus passivo'&&e.trigger==='Enquanto estiver equipado'&&e.bonusKind===k&&(!e.charged||w.charges?.enabled&&number(w.charges.current)>=Math.max(1,number(e.cost)))&&Number.isInteger(Number(e.intensity))?number(e.intensity):0),0)
   +bonuses815(w).reduce((a,b)=>a+(b.kind===k?number(b.value):0),0),0);
 }
@@ -532,11 +595,11 @@ beastDialog.addEventListener('click', async (e) => {
         const old = Math.max(1, Math.min(20, Math.trunc(Number(beastDraft.balanceLevel ?? beastDraft.level) || 1)));
         beastRead();
         if (!beastBalanceToLevel(beastDraft, raw, old)) {
-            $('beastError').textContent = 'Nenhum ajuste necessário neste nível. Você ainda pode editar os valores manualmente.';
+            $('beastError').textContent = 'Ficha já ajustada.';
             return;
         }
         beastForm();
-        toast('Criatura balanceada para o nível ' + raw + '. Revise e salve a ficha.');
+        toast('Nível '+raw+' · '+rank213(beastDraft));
         return;
     }
     if (has('beastArt')) {
@@ -634,6 +697,8 @@ beastDialog.addEventListener('submit', e => {
         return;
     beastRead();
     let x = beastDraft;
+    if (!beastDialog.dataset.npcEditor && rank213(x)!==(x.appliedRank213||'Comum') && x.level>=1&&x.level<=20)
+        beastBalanceToLevel(x,x.level,x.balanceLevel||x.level);
     if (!x.name) {
         $('beastError').textContent = 'Informe o nome da criatura.';
         return;
