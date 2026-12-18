@@ -1203,7 +1203,7 @@ function initiative48(w){
   const done=x.roll!==null,active=field41(x),label=org(x.owner).title
   return `<article class="initCard48 ${color41(w,x)}">${art41(x)}<div><b>${E(x.m.name)}</b><small>${E(label)}</small><strong>${!active?'Fora de combate':done?x.roll+' '+signs41(x.m.ini)+' = '+(x.roll+x.m.ini):'Iniciativa '+signs41(x.m.ini)}</strong></div>${active&&!done?btn('Rolar D20','one48',x.id):''}</article>`
  }).join('')
- return `<section class="initiative48"><div class="tools48">${head(reinforce?'Iniciativa dos reforços':'Iniciativa dos combatentes')}<span>${pool.length-left} / ${pool.length}</span>${left?btn('Rolar todas','all48','','lit'):btn(reinforce?'Confirmar reforços':'Iniciar batalha','begin48','','lit')}</div><div class="pool48">${cards}</div></section>`
+ return `<section class="initiative48"><div class="tools48">${head(reinforce?'Iniciativa dos reforços':'Iniciativa dos combatentes')}<span>${pool.length-left} / ${pool.length}</span>${btn('Dados','freeDice201')}${left?btn('Rolar todas','all48','','lit'):btn(reinforce?'Confirmar reforços':'Iniciar batalha','begin48','','lit')}</div><div class="pool48">${cards}</div></section>`
 }
 function roll48(w,k,all){
  const todo=pool48(w).filter(x=>x.roll===null&&field41(x)&&(all||x.id===k))
@@ -1228,7 +1228,7 @@ function begin48(w){
 }
 
 function orderView46(w){
- return `<div class="order46">${order41(w).filter(field41).map(x=>`<div class="rollRow46"><button type="button" data-r="inspect41" data-k="${E(x.id)}" class="${current41(w)===x?'lit':''}">${art41(x)}<span>${E(x.m.name)}<small>${E(org(x.owner).title)}</small></span><b>${x.roll} ${signs41(x.m.ini)} = ${x.roll+x.m.ini}</b></button><button type="button" data-r="replay46" data-k="${E(x.id)}" title="Rever iniciativa" aria-label="Rever iniciativa de ${E(x.m.name)}"><img src="assets/images/menu_dados.png" alt=""></button></div>`).join('')}</div>`
+ return `<div class="order46" role="list">${order41(w).filter(field41).map(x=>`<div class="rollRow46 ${current41(w)===x?'lit':''}" role="listitem" ${current41(w)===x?'aria-current="true"':''}>${art41(x)}<span>${E(x.m.name)}<small>${E(org(x.owner).title)}</small></span><b>${x.roll} ${signs41(x.m.ini)} = ${x.roll+x.m.ini}</b></div>`).join('')}</div>`
 }
 function players46(w){
  const positions=w.sides.flatMap(s=>s.ids.filter(k=>!mourning39(org(k))).flatMap(k=>[['f'+k,org(k).title+' · Frente'],['b'+k,org(k).title+' · Retaguarda']]))
@@ -2282,10 +2282,10 @@ function fight(){
  const x=current41(w),view=find(units41(w),peek41)||x
  const legal=choice41>=0&&!blocked41(w,x,choice41)&&commands41(w,x)?targets41(w,x,x.m.actions[choice41]):null
  const menus=w.end?'':`<details class="menu46"><summary>Iniciativa</summary>${orderView46(w)}</details>${armyMenu47(w)}<details class="menu46"><summary>Jogadores</summary><div>${players46(w)}</div></details>`
- const control=(w.end?'':btn('Card','jumpCard45','','jump45'))+btn('Próximo turno','next41','','lit')
+ const control=(w.end?'':btn('Card','jumpCard45','','jump45'))+btn('Dados','freeDice201')+btn('Próximo turno','next41','','lit')
  const end=w.end?`<div id="detail41" class="result41">${head(w.end)}${report41(w)}${w.sides.map(s=>box(head(labels42(s))+s.cards.map(y=>row(E(y.m.name)+' · '+(y.hero?y.hp+' PV':living41(y)+' / '+y.sent)+(y.retired&&y.hp?' · Recuou':''))).join(''))).join('')}</div>`:''
  return warChoice44(w)+`<div class="turn41" data-active="${E(x.id)}"><b>Rodada ${w.round}</b>${menus}${control}</div>
- <div class="arena41"><div class="terrain41"><img alt="" class="scene41" src="assets/images/arena_scene_ruins_day.webp">${sideView41(w,w.sides[1],1,legal)}${sideView41(w,w.sides[0],0,legal)}</div>
+ <div class="arena41"><div class="terrain41"><img alt="" class="scene41" src="assets/images/arena_scene_war.webp">${sideView41(w,w.sides[1],1,legal)}${sideView41(w,w.sides[0],0,legal)}</div>
  ${end||('<div class="focus45">'+btn('Voltar ao campo','board45','','jump45')+detail41(w,view,legal)+'</div>')}</div><div class="below41">${!w.end?btn('Encerrar por acordo','peace'):''}${more('Registro de batalha',w.log.map(l=>row(E(l))).join(''))}</div>`
 }
 
@@ -2396,14 +2396,8 @@ async function run(a,k,f={}){let opening20=false;
  }
 
  if(['day','today','month','stop'].includes(a))panel=''
- if(a==='replay46'){
-  if(!war||tab!==3||!active(o)||war.secret&&!gm)return
-  const x=find(units41(war),k)
-  if(!x||!field41(x))return
-  lock=true
-  try{await dice46('Iniciativa · '+x.m.name,[{d:20,n:x.roll}],[initiative46(x)])}
-  catch(e){toast(initiative46(x))}
-  finally{lock=false}
+ if(a==='freeDice201'){
+  if(tab===3&&war&&!war.end&&active(o))openRoll()
   return
  }
  if(a==='jumpCard45'||a==='board45'){

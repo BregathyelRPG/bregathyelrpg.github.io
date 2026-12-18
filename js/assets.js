@@ -239,6 +239,7 @@ const localFiles = new Map([
   "assets/images/arena_scene_forest_moon.webp",
   "assets/images/arena_scene_lava_forge.webp",
   "assets/images/arena_scene_ruins_day.webp",
+  "assets/images/arena_scene_war.webp",
   "assets/images/arena_scene_snow_pass.webp",
   "assets/images/arena_scene_swamp_moon.webp",
   "assets/images/b1c746d0c2fb31072064eefc.webp",
