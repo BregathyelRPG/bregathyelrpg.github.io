@@ -4,7 +4,82 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#100e0c">
-<title>Bregathyel 2.1</title>
+<title>Bregathyel RPG – Fichas e ferramentas para RPG de mesa</title>
+<meta name="description" content="Gerencie suas campanhas de RPG de mesa com fichas de personagens, arena de batalha, rolagem de dados, bestiário, inventário, mercado, missões e ferramentas para mestres.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://bregathyelrpg.github.io/">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/images/bregathyel-favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bregathyel RPG">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://bregathyelrpg.github.io/">
+<meta property="og:title" content="Bregathyel RPG – Fichas e ferramentas para RPG de mesa">
+<meta property="og:description" content="Gerencie suas campanhas de RPG de mesa com fichas de personagens, arena de batalha, rolagem de dados, bestiário, inventário, mercado, missões e ferramentas para mestres.">
+<meta property="og:image" content="https://bregathyelrpg.github.io/assets/images/bregathyel-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logotipo dourado do Bregathyel e aventureiros reunidos em uma fogueira.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bregathyel RPG – Fichas e ferramentas para RPG de mesa">
+<meta name="twitter:description" content="Gerencie suas campanhas de RPG de mesa com fichas de personagens, arena de batalha, rolagem de dados, bestiário, inventário, mercado, missões e ferramentas para mestres.">
+<meta name="twitter:image" content="https://bregathyelrpg.github.io/assets/images/bregathyel-preview.jpg">
+<meta name="twitter:image:alt" content="Logotipo dourado do Bregathyel e aventureiros reunidos em uma fogueira.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://bregathyelrpg.github.io/#website",
+      "url": "https://bregathyelrpg.github.io/",
+      "name": "Bregathyel RPG",
+      "alternateName": "Bregathyel",
+      "inLanguage": "pt-BR"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://bregathyelrpg.github.io/#webpage",
+      "url": "https://bregathyelrpg.github.io/",
+      "name": "Bregathyel RPG – Fichas e ferramentas para RPG de mesa",
+      "description": "Gerencie suas campanhas de RPG de mesa com fichas de personagens, arena de batalha, rolagem de dados, bestiário, inventário, mercado, missões e ferramentas para mestres.",
+      "isPartOf": {
+        "@id": "https://bregathyelrpg.github.io/#website"
+      },
+      "primaryImageOfPage": {
+        "@id": "https://bregathyelrpg.github.io/#preview"
+      },
+      "mainEntity": {
+        "@id": "https://bregathyelrpg.github.io/#app"
+      },
+      "inLanguage": "pt-BR"
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://bregathyelrpg.github.io/#app",
+      "name": "Bregathyel RPG",
+      "url": "https://bregathyelrpg.github.io/",
+      "description": "Gerencie suas campanhas de RPG de mesa com fichas de personagens, arena de batalha, rolagem de dados, bestiário, inventário, mercado, missões e ferramentas para mestres.",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Web",
+      "browserRequirements": "Navegador com JavaScript habilitado",
+      "inLanguage": "pt-BR",
+      "image": {
+        "@id": "https://bregathyelrpg.github.io/#preview"
+      }
+    },
+    {
+      "@type": "ImageObject",
+      "@id": "https://bregathyelrpg.github.io/#preview",
+      "contentUrl": "https://bregathyelrpg.github.io/assets/images/bregathyel-preview.jpg",
+      "url": "https://bregathyelrpg.github.io/assets/images/bregathyel-preview.jpg",
+      "width": 1200,
+      "height": 630,
+      "caption": "Logotipo dourado do Bregathyel e aventureiros reunidos em uma fogueira."
+    }
+  ]
+}
+</script>
 <link rel="stylesheet" href="css/styles.css?v=2.1">
 <link rel="stylesheet" href="css/chests.css?v=2.1">
 <link rel="stylesheet" href="css/caravan.css?v=2.1">
@@ -15,7 +90,7 @@
 <div id="storageLoading" role="status">Carregando campanha do Bregathyel…</div>
 <div id="storageStatus" role="status" aria-live="polite">Armazenamento local: iniciando…</div>
 <div id="campScene" aria-hidden="true"><div id="campArt"></div><div id="campShade"></div></div>
-<header><img src="assets/images/bregathyel_logo_v1.png" alt="Bregathyel">
+<header><img src="assets/images/bregathyel_logo_v1.png" alt="Bregathyel RPG">
 <div id="realmHeader"><button type="button" id="campaignLabel" aria-haspopup="dialog"></button><button type="button" id="realmDateLink" data-world="calendar" aria-haspopup="dialog"></button></div>
 <nav><div class="menu"><button>Ficha ▾</button><div class="drop"><button data-act="new">+ Novo</button><div class="switch-wrap"><button type="button" id="switchButton">Trocar ▸</button><div id="switchList" class="switch-list"></div></div><button data-act="import">Importar</button><button data-act="export">Exportar ficha</button><button data-act="delete">Excluir</button></div></div><div class="menu"><button>Área do Mestre ▾</button><div class="drop"><button data-act="bestiary">Bibliotecas</button><button data-act="access">Acessos da campanha</button><button data-act="backup">Backup completo</button><button data-act="new-campaign">Nova campanha</button><button data-act="save">Salvar (Ctrl+S)</button></div></div><div class="menu settings-menu" id="settingsMenu"><button type="button" id="settingsTrigger" aria-expanded="false" aria-controls="settingsDrop">⚙ Configurações ▾</button><div class="drop" id="settingsDrop"><button type="button" id="themeSwitch" data-act="theme" role="switch" aria-checked="true" class="theme-switch"><span>Modo Escuro</span><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></button><button data-act="tutorial">Tutorial</button><button data-act="history">História</button><label>Volume <input id="volume" type="range" min="0" max="100" value="70"></label></div></div></nav>
 <time id="lastCampaignSave" hidden></time>
