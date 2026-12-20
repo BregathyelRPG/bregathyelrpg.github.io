@@ -4,17 +4,18 @@
  const toggle=document.getElementById('travelToggle');
  const links=document.getElementById('travelLinks');
  const routes=[
-   ['Organizações','organizacoes',{world:'orgs'}],
+   ['Rolar dados','dados',{id:'openDice'}],
    ['Arena de Batalha','arena',{act:'arena'}],
    ['Mercado','mercado',{tab:3}],
    ['Carroça','carroca',{tab:4}],
-   ['Rolar dados','dados',{id:'openDice'}],
+   ['Organizações','organizacoes',{world:'orgs'}],
    ['Diário e missões','diario_missoes',{act:'journal'}],
    ['Descansar','descansar',{act:'rest'}]
  ];
  routes.forEach(([label,icon,route],index)=>{
    const button=document.createElement('button');
    button.type='button';
+   button.dataset.shortcutIndex=String(index);
    button.setAttribute('aria-label',label);
    if(route.id) button.id=route.id;
    else Object.assign(button.dataset,route);
@@ -29,6 +30,37 @@
    button.style.setProperty('--delay',index*17+'ms');
    links.append(button);
  });
+
+ const storageKey='bregathyel.shortcuts.v1';
+ const defaults=()=>routes.map((_,i)=>({code:'Digit'+(i+1),alt:true,ctrl:false,shift:false,meta:false}));
+ let prefs={enabled:true,keys:defaults()};
+ try {const p=JSON.parse(localStorage.getItem(storageKey));if(p&&Array.isArray(p.keys)&&p.keys.length===routes.length&&p.keys.every(k=>k&&typeof k.code==='string'))prefs={enabled:p.enabled!==false,keys:p.keys};}catch(_){}
+ function store(){try{localStorage.setItem(storageKey,JSON.stringify(prefs))}catch(_){} }
+ function format(k){return [k.ctrl?'Ctrl':'',k.alt?'Alt':'',k.shift?'Shift':'',k.meta?'Meta':'',k.code.replace(/^Digit/,'').replace(/^Key/,'').replace(/^Numpad/,'Num ')].filter(Boolean).join(' + ')}
+ function chord(e){return {code:e.code,alt:e.altKey,ctrl:e.ctrlKey,shift:e.shiftKey,meta:e.metaKey}}
+ function same(a,b){return a.code===b.code&&!!a.alt===!!b.alt&&!!a.ctrl===!!b.ctrl&&!!a.shift===!!b.shift&&!!a.meta===!!b.meta}
+ const settings=document.getElementById('settingsDrop');
+ const entry=document.createElement('button');entry.type='button';entry.textContent='Atalhos de teclado';settings.insertBefore(entry,settings.querySelector('[data-act="tutorial"]'));
+ const dialog=document.createElement('dialog');dialog.id='shortcutSettings';dialog.className='site-dialog';dialog.setAttribute('aria-label','Atalhos de teclado');document.body.append(dialog);
+ const style=document.createElement('style');style.textContent=`#shortcutSettings{width:min(420px,calc(100vw - 32px));box-sizing:border-box}#shortcutSettings .sc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0}#shortcutSettings .sc-key{width:142px;max-width:48%;text-align:center}#shortcutSettings .sc-actions{display:flex;gap:8px;justify-content:space-between;margin-top:16px}#shortcutSettings .sc-enabled{display:flex;align-items:center;gap:8px;margin:12px 0}#shortcutSettings .sc-key:focus{outline:2px solid #c5a367}`;document.head.append(style);
+ function drawSettings(){dialog.replaceChildren();const h=document.createElement('h2');h.textContent='Atalhos de teclado';dialog.append(h);const label=document.createElement('label');label.className='sc-enabled';const check=document.createElement('input');check.type='checkbox';check.checked=prefs.enabled;label.append(check,'Ativar atalhos');dialog.append(label);check.onchange=()=>{prefs.enabled=check.checked;store();drawSettings()};
+ routes.forEach(([name],i)=>{const row=document.createElement('div');row.className='sc-row';const text=document.createElement('span');text.textContent=name;const key=document.createElement('button');key.type='button';key.className='sc-key';key.textContent=format(prefs.keys[i]);key.setAttribute('aria-label','Alterar atalho: '+name);key.onclick=()=>{key.textContent='Pressione as teclas';key.focus()};key.onblur=()=>key.textContent=format(prefs.keys[i]);key.onkeydown=e=>{if(e.key==='Tab'||e.key==='Escape')return;e.preventDefault();e.stopImmediatePropagation();if(!e.code||/^(Alt|Control|Shift|Meta)(Left|Right)$/.test(e.code))return;const next=chord(e);const other=prefs.keys.findIndex((k,j)=>j!==i&&same(k,next));if(other>=0)prefs.keys[other]=prefs.keys[i];prefs.keys[i]=next;store();drawSettings()};row.append(text,key);dialog.append(row)});
+ const actions=document.createElement('div');actions.className='sc-actions';const reset=document.createElement('button');reset.type='button';reset.textContent='Restaurar padrão';reset.onclick=()=>{prefs={enabled:true,keys:defaults()};store();drawSettings()};const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.onclick=()=>dialog.close();actions.append(reset,close);dialog.append(actions)}
+ entry.onclick=()=>{drawSettings();if(!dialog.open)dialog.showModal()};
+ const dialogIds=['diceDialog','arenaDialog',null,null,'realm','journalDialog','restDialog'];
+ document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.repeat||e.isComposing||!prefs.enabled||dialog.open||document.body.dataset.appLoading==='true')return;
+ if(e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
+ const i=prefs.keys.findIndex(k=>same(k,chord(e)));if(i<0)return;
+ const button=links.children[i];if(!button)return;
+ const opened=[...document.querySelectorAll('dialog[open]')];const own=dialogIds[i]&&document.getElementById(dialogIds[i]);
+ if(opened.length){if(opened.length===1&&own?.open){e.preventDefault();e.stopImmediatePropagation();const cancel=new Event('cancel',{cancelable:true});if(own.dispatchEvent(cancel))own.close()}return;}
+ if(button.disabled)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const travel=document.getElementById('travelLayer');if(!travel.hidden){const current=document.getElementById('travelTitle').textContent;document.getElementById('travelClose').click();if(!travel.hidden||current===routes[i][0])return;}
+ button.click();
+ },true);
+
  const tip31=document.createElement('span')
  tip31.className='travel-tip31'
  tip31.hidden=true
@@ -46,7 +78,7 @@
     if(el!==toggle&&links.inert)return
     const rect=el.getBoundingClientRect()
     if(!rect.width)return
-    tip31.textContent=el.getAttribute('aria-label')
+    tip31.textContent=el.getAttribute('aria-label')+(el!==toggle&&prefs.enabled?' · '+format(prefs.keys[Number(el.dataset.shortcutIndex)]):'')
     tip31.hidden=false
     const w=tip31.offsetWidth,h=tip31.offsetHeight
     let x=rect.right+6,y=rect.top+(rect.height-h)/2
