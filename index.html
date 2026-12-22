@@ -80,11 +80,12 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="css/styles.css?v=2.1">
-<link rel="stylesheet" href="css/chests.css?v=2.1">
-<link rel="stylesheet" href="css/caravan.css?v=2.1">
-<link rel="stylesheet" href="css/interface.css?v=2.1">
-<script src="js/assets.js?v=2.1"></script>
+<link rel="stylesheet" href="css/styles.css?v=2.2.1">
+<link rel="stylesheet" href="css/chests.css?v=2.2.1">
+<link rel="stylesheet" href="css/caravan.css?v=2.2.1">
+<link rel="stylesheet" href="css/interface.css?v=2.2.1">
+<link rel="stylesheet" href="css/unify.css?v=2.2.1">
+<script src="js/assets.js?v=2.2.1"></script>
 </head>
 <body data-app-loading="true">
 <div id="storageLoading" role="status">Carregando campanha do Bregathyel…</div>
@@ -110,35 +111,35 @@
 <button id="travelToggle" type="button" aria-expanded="false" aria-controls="travelLinks" aria-label="Abrir atalhos"><img src="assets/images/menu_bussola.png" draggable="false" alt=""></button>
 <div id="travelLinks" inert></div>
 </aside>
-<script src="js/navigation.js?v=2.1"></script>
+<script src="js/navigation.js?v=2.2.1"></script>
 <button type="button" id="campToggle" aria-controls="characterSheet" aria-expanded="true" aria-label="Recolher ficha para ver o acampamento">▴ Recolher ficha</button><input hidden type="file" id="file" accept=".json,application/json"><input hidden type="file" id="photo" accept="image/*">
 <dialog id="gmTravel" aria-label="Acessos da campanha"></dialog><dialog id="modal"></dialog>
 <dialog id="coinDialog" aria-label="Gerenciar moedas"></dialog>
 <dialog id="killDialog" aria-label="Gerenciar inimigos derrotados"></dialog>
 <dialog id="siteDialog" aria-labelledby="siteDialogTitle"><form method="dialog" id="siteDialogForm"><h2 id="siteDialogTitle"></h2><p id="siteDialogMessage" hidden></p><input type="number" step="1" id="siteDialogValue" class="dialog-value" aria-label="Valor" hidden disabled><div class="dialog-actions"><button id="siteDialogOK" value="ok" type="submit">OK</button><button id="siteDialogCancel" value="cancel" type="button">Cancelar</button></div></form></dialog>
-<dialog id="diceDialog" aria-labelledby="diceTitle"><h2 id="diceTitle">Rolar dados</h2><div class="dice-pick" id="dicePick"></div><div class="dice-toolbar"><button type="button" id="diceClear" aria-label="Limpar a mesa de dados">Limpar mesa</button></div><div class="dice-stage" id="diceStage"></div><div id="diceSummary" class="roll-summary" aria-live="polite"></div><div class="dice-actions"><button type="button" id="diceRoll">Rolar novamente</button><button type="button" id="diceApplyPrice" hidden disabled>Aplicar valor</button><button type="button" id="arenaDamageNext" hidden>Rolar dano</button><button type="button" id="diceClose">Fechar</button></div></dialog>
+<dialog id="diceDialog" aria-labelledby="diceTitle"><h2 id="diceTitle">Rolar dados</h2><div class="dice-pick" id="dicePick"></div><div class="dice-toolbar"><div id="throwTools"><div class="multiplier"><button type="button" id="fewerDice" aria-label="Diminuir quantidade">−</button><output id="throwCount">1×</output><button type="button" id="moreDice" aria-label="Aumentar quantidade">+</button></div><button type="button" id="againDice" disabled>Rolar de novo</button></div><button type="button" id="diceClear" aria-label="Limpar a mesa de dados">Limpar mesa</button></div><div class="dice-stage" id="diceStage"></div><div aria-live="polite" id="diceSummary" class="roll-summary" aria-live="polite"></div><div class="dice-actions"><button type="button" id="diceRoll">Rolar novamente</button><button type="button" id="diceApplyPrice" hidden disabled>Aplicar valor</button><button type="button" id="arenaDamageNext" hidden>Rolar dano</button><button type="button" id="diceClose">Fechar</button></div></dialog>
 <div id="notice" class="notice" hidden></div>
-<script src="js/00-storage.js?v=2.1"></script>
-<script src="js/01-core.js?v=2.1"></script>
-<script src="js/02-dice.js?v=2.1"></script>
-<script src="js/03-inventory.js?v=2.1"></script>
-<script src="js/04-powers.js?v=2.1"></script>
-<script src="js/merchant-dialogues.js?v=2.1"></script>
-<script src="js/05-market.js?v=2.1"></script>
-<script src="js/06-bestiary.js?v=2.1"></script>
-<script src="js/07-arena.js?v=2.1"></script>
-<script src="js/08-backup.js?v=2.1"></script>
-<script src="js/09-combat-ui.js?v=2.1"></script>
-<script src="js/10-libraries.js?v=2.1"></script>
-<script src="js/11-rewards.js?v=2.1"></script>
-<script src="js/11-forge.js?v=2.1"></script>
-<script src="js/12-journal.js?v=2.1"></script>
-<script src="js/13-ui-polish.js?v=2.1"></script>
-<script src="js/14-history.js?v=2.1"></script>
-<script src="js/15-treasures.js?v=2.1"></script>
-<script src="js/16-legendary-enchant.js?v=2.1"></script>
-<script src="js/17-caravan.js?v=2.1"></script>
-<script src="js/18-chest-security.js?v=2.1"></script>
-<script src="js/19-campaign.js?v=2.1"></script>
-<script src="js/20-organizations.js?v=2.1"></script></body>
+<script src="js/00-storage.js?v=2.2.1"></script>
+<script src="js/01-core.js?v=2.2.1"></script>
+<script src="js/02-dice.js?v=2.2.1"></script>
+<script src="js/03-inventory.js?v=2.2.1"></script>
+<script src="js/04-powers.js?v=2.2.1"></script>
+<script src="js/merchant-dialogues.js?v=2.2.1"></script>
+<script src="js/05-market.js?v=2.2.1"></script>
+<script src="js/06-bestiary.js?v=2.2.1"></script>
+<script src="js/07-arena.js?v=2.2.1"></script>
+<script src="js/08-backup.js?v=2.2.1"></script>
+<script src="js/09-combat-ui.js?v=2.2.1"></script>
+<script src="js/10-libraries.js?v=2.2.1"></script>
+<script src="js/11-rewards.js?v=2.2.1"></script>
+<script src="js/11-forge.js?v=2.2.1"></script>
+<script src="js/12-journal.js?v=2.2.1"></script>
+<script src="js/13-ui-polish.js?v=2.2.1"></script>
+<script src="js/14-history.js?v=2.2.1"></script>
+<script src="js/15-treasures.js?v=2.2.1"></script>
+<script src="js/16-legendary-enchant.js?v=2.2.1"></script>
+<script src="js/17-caravan.js?v=2.2.1"></script>
+<script src="js/18-chest-security.js?v=2.2.1"></script>
+<script src="js/19-campaign.js?v=2.2.1"></script>
+<script src="js/20-organizations.js?v=2.2.1"></script></body>
 </html>
