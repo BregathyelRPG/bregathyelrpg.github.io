@@ -654,7 +654,7 @@ function spellSlots(w) {
 const inventoryLock812 = '<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>';
 function spellPrepared(w, p = c()) {
     if (!w)
-        return '<p class="empty-note">Nenhuma arma permite conjuração. Ative essa opção no cadastro de uma arma na mochila.</p>';
+        return '<div class="spell-grid812" role="group" aria-label="Magias preparadas indisponíveis">'+Array.from({length:5},()=>'<span class="slot spell-cell812 locked" aria-hidden="true">'+inventoryLock812+'</span>').join('')+'</div><p class="empty-note">Nenhuma arma permite conjuração. Ative essa opção no cadastro de uma arma na mochila.</p>';
     const cap = spellLimit(w, p), slots = fixedSlots814(w,p), list = forgeSpellList(w,p);
     const count=slots.slice(0,cap).filter(id=>list.some(z=>z.id===id)).length;
     return `<div class="spell-grid812" role="group" aria-label="${count} de ${cap} magias preparadas">${Array.from({length:5},(_,i)=>{
@@ -677,7 +677,7 @@ function spellTiles(p = c()) {
 
 function spellPanel(p = c()) {
     const w = chosenSpellWeapon(p), a = magicWeapons(p);
-    return `<div class="skill-panel"><h2>Magias</h2><div class="skill-nav"><button type="button" data-spell-view="mine" class="${spellView === 'mine' ? 'selected' : ''}">Minhas magias (${spells(p).length})</button><button type="button" data-spell-view="library" class="${spellView === 'library' ? 'selected' : ''}">Biblioteca (${spellModels().length})</button></div>${spellView === 'library' ? '<div class="skill-library-toolbar"><button type="button" data-spell-new>+ Novo</button></div>' : ''}<div id="spellTiles" class="skill-tiles">${spellTiles(p)}</div></div><div class="prepared"><h2>Magias preparadas</h2>${w ? `<label>Arma mágica<select id="spellWeaponSelect">${a.map(x => `<option value="${esc(x.id)}" ${x === w ? 'selected' : ''}>${esc(itemName813(x))}${x === activeWeapon(p) ? ' (ativa)' : ''}</option>`).join('')}</select></label><div class="prepared-row">${imageMarkup(w)}<div>${esc(itemName813(w))}<small>${w === activeWeapon(p) ? 'Ativa' : 'Reserva / mochila'}</small></div></div>` : ''}${spellPrepared(w, p)}</div>`;
+    return `<div class="skill-panel${spellView === 'library' ? ' other-tab' : ''}"><h2>Magias</h2><div class="skill-nav"><button type="button" data-spell-view="mine" class="${spellView === 'mine' ? 'selected' : ''}">Minhas magias (${spells(p).length})</button><button type="button" data-spell-view="library" class="${spellView === 'library' ? 'selected' : ''}">Biblioteca (${spellModels().length})</button></div>${spellView === 'library' ? '<div class="skill-library-toolbar"><button type="button" data-spell-new>+ Novo</button></div>' : ''}<div id="spellTiles" class="skill-tiles">${spellTiles(p)}</div></div>${spellView === 'mine' ? `<div class="prepared"><h2>Magias preparadas</h2>${w ? `<label>Arma mágica<select id="spellWeaponSelect">${a.map(x => `<option value="${esc(x.id)}" ${x === w ? 'selected' : ''}>${esc(itemName813(x))}${x === activeWeapon(p) ? ' (ativa)' : ''}</option>`).join('')}</select></label><div class="prepared-row">${imageMarkup(w)}<div>${esc(itemName813(w))}<small>${w === activeWeapon(p) ? 'Ativa' : 'Reserva / mochila'}</small></div></div>` : ''}${spellPrepared(w, p)}</div>` : ''}`;
 }
 
 function canPrepareSpell(p, id, i) {

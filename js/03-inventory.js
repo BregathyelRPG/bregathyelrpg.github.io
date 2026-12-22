@@ -574,14 +574,17 @@ function clearTap24(){
 function handleGear24(e,el){
     const prev=gearTap24;
     clearTap24();
-    if(!e.detail||moving||!el.closest('.inventory')||el.classList.contains('locked'))return false;
+    if(moving||!el.closest('.inventory,#heroEquipment')||el.classList.contains('locked'))return false;
+    if(!e.detail && !('gear' in el.dataset))return false;
     const kind='gear' in el.dataset?'gear':'bag',p=c();
     let i=Number(el.dataset[kind]);
     if(!Number.isInteger(i))return false;
     if(kind==='gear'&&i===5&&weaponTwoHand(equipment(p)[3]))i=3;
     const read=()=>kind==='gear'?equipment(p)[i]:bag(p)[i];
     const x=read();
-    if(!x||!possibleSlots(x).length)return false;
+    if(!x)return kind==='gear';
+    if(kind==='bag'&&!possibleSlots(x).length)return false;
+    if(kind==='gear'&&!e.detail){quickGear24(p,kind,i);return true;}
     if(prev&&performance.now()-prev.time<=400&&prev.el===el&&prev.p===p&&prev.x===x&&prev.i===i){
         quickGear24(p,kind,i);
         return true;
@@ -591,8 +594,8 @@ function handleGear24(e,el){
         if(gearTap24!==pending)return;
         gearTap24=null;
         if(!el.isConnected||c()!==p||read()!==x||moving||dragged||pendingDrag||document.querySelector('dialog[open]'))return;
-        if(kind==='gear')gearMenu(i);else itemMenu(i);
-    },320);
+        if(kind==='bag')itemMenu(i);
+    },kind==='gear'?400:320);
     gearTap24=pending;
     return true;
 }
@@ -620,7 +623,7 @@ function commitEquipment(p, plan) {
 
 function gearPanel() {
     const p = c(), es = equipment(p);
-    return `<div><h2>Equipamentos</h2><div class="equipment">${gear.map((n, i) => {
+    return `<div><h2>Equipamentos</h2><div class="equipment">${[3,5,1,4,7,0,2,6,8].map(i => { const n = gear[i];
         const ghost = i === 5 && weaponTwoHand(es[3]), x = ghost ? es[3] : es[i], bad = x && !compatible(p, x), ammo = ghost && x.attack === 'Distância' && x.ammo?.enabled;
         return `<button type="button" class="slot gear-slot ${x ? 'occupied' : ''} ${ghost ? 'gear-ghost' : ''} ${bad ? 'gear-incompatible' : ''}" data-gear="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}"` : ''} data-tip="${esc(x ? (ghost ? (ammo ? 'Munição: ' + x.ammo.name + ' · ' + x.ammo.current + '/' + x.ammo.max : 'Ocupado por arma de duas mãos') : bad ? (x.category==='Escudos'?itemName813(x):'Sem proficiência · ' + itemName813(x)) : itemName813(x) + ' · ' + itemDetails(x)) + (ghost?'':runeStatus212(p,x)) : n)}" aria-label="${esc(n + (x ? ' · ' + itemName813(x) : ''))}">${x ? (ammo ? `<span class="gear-ammo"><img class="item-art" src="${artCatalog.Aljava}" alt="Aljava"><small class="ammo-count">${x.ammo.current}</small></span>` : (i === 3 || i === 5) && !ghost && typeof equippedLegendaryMarkup === 'function' ? equippedLegendaryMarkup(x) : imageMarkup(x)) + (bad ? '<span class="gear-warning">!</span>' : '') : (`<img class="gear-art" src="${gearArt[i]}" alt="${n}">`)}</button>`;
     }).join('')}</div></div>`;
@@ -639,19 +642,6 @@ function chooseEquip(i) {
     }
     itemDialog.innerHTML = `<h2>Equipar ${esc(itemName813(x))}</h2>${dest.map(j => `<button type="button" data-equip-dest="${j}">${gear[j]}${equipment(p)[j] ? ' · substituir ' + esc(equipment(p)[j].name) : ''}</button>`).join('')}<button type="button" data-item-close>Cancelar</button>`;
     selectedSlot = i;
-    itemDialog.showModal();
-}
-
-function gearMenu(i) {
-    const p = c();
-    if (i === 5 && weaponTwoHand(equipment(p)[3]))
-        i = 3;
-    const x = equipment(p)[i];
-    if (!x) {
-        toast('Escolha um equipamento da mochila.');
-        return;
-    }
-    itemDialog.innerHTML = `<div class="item-heading">${equippedLegendaryMarkup(x)}<h2>${esc(itemName813(x))}</h2></div><p>${inscription813(itemDetails(x),x.forgeSpell?.name)}</p>${i === 5 && x.category === 'Armas' ? '<p>Arma auxiliar: bônus de arma inativos.</p>' : ''}${i === 3 && x.category === 'Armas' ? weaponResourceButtons(x, 'active') : ''}<button type="button" data-unequip="${i}">Desequipar</button><button type="button" data-item-close>Fechar</button>`;
     itemDialog.showModal();
 }
 
@@ -732,7 +722,7 @@ function renderTab() {
         $('content').innerHTML = caravanPanel();
         return;
     }
-    $('content').innerHTML = `<div class="inventory">${gearPanel()}${tab === 0 ? `<div><h2 class="bag-heading">Inventário <small>${bagCount(p)} / ${cap}</small></h2><div class="bag">${b.map((x, i) => `<button type="button" class="slot bag-slot ${i >= cap ? 'locked' : ''} ${x ? 'occupied' : ''}" data-bag="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" data-tip="${esc(itemName813(x) + ' · ' + itemDetails(x))}" aria-label="${esc(itemName813(x))}"` : `data-tip="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" aria-label="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" ${i >= cap || !has ? 'disabled' : ''}`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') : i >= cap ? lock : ''}</button>`).join('')}</div><div class="bag-tools"><button type="button" data-bag-organize ${!has ? 'disabled' : ''}>Organizar</button></div>${bagCount(p) > cap ? '<small>Capacidade reduzida: retire itens em excesso antes de adicionar.</small>' : ''}</div><div class="prepared"><h2>Armas preparadas</h2>${preparedList('weapon')}</div>` : tab === 1 ? `${spellPanel(p)}` : tab === 2 ? skillPanel() : marketPanel()}</div>`;
+    $('content').innerHTML = `<div class="inventory">${tab === 0 ? `<div><h2 class="bag-heading">Inventário <small>${bagCount(p)} / ${cap}</small></h2><div class="bag">${b.map((x, i) => `<button type="button" class="slot bag-slot ${i >= cap ? 'locked' : ''} ${x ? 'occupied' : ''}" data-bag="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" data-tip="${esc(itemName813(x) + ' · ' + itemDetails(x))}" aria-label="${esc(itemName813(x))}"` : `data-tip="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" aria-label="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" ${i >= cap || !has ? 'disabled' : ''}`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') : i >= cap ? lock : ''}</button>`).join('')}</div><div class="bag-tools"><button type="button" data-bag-organize ${!has ? 'disabled' : ''}>Organizar</button></div>${bagCount(p) > cap ? '<small>Capacidade reduzida: retire itens em excesso antes de adicionar.</small>' : ''}</div><div class="prepared"><h2>Armas preparadas</h2>${preparedList('weapon')}</div>` : tab === 1 ? `${spellPanel(p)}` : tab === 2 ? skillPanel() : marketPanel()}</div>`;
     if (tab === 1 && spellView === 'mine') {
         const tiles = $('spellTiles');
         // On touch screens pointer capture alone cannot stop the browser from panning.
@@ -1702,7 +1692,7 @@ itemDialog.addEventListener('change', e => {
     };
     reader.readAsDataURL(f);
 });
-$('content').addEventListener('click', e => {
+onGearSurface('click', e => {
     const el = e.target.closest('[data-gear],[data-bag],[data-bag-add],[data-bag-organize]');
     if (!el || !state.characters[state.active])
         return;
@@ -1715,8 +1705,6 @@ $('content').addEventListener('click', e => {
             if (m.p === c())
                 commitEquipment(c(), equipPlan(c(), m.i, j));
         }
-        else
-            gearMenu(j);
         return;
     }
     if ('bagAdd' in el.dataset) {
@@ -1907,6 +1895,8 @@ function quickConsumeAtPortrait(p, i) {
 // ==============================================================================
 let dragged = null, pendingDrag = null, suppressDragClickUntil = 0, returnTile = null;
 const dragContent = $('content');
+function gearTargets(selector) { return [...dragContent.querySelectorAll(selector), ...$('heroEquipment').querySelectorAll(selector)]; }
+function onGearSurface(type, handler, options) { for (const root of [$('content'), $('heroEquipment')]) root.addEventListener(type, handler, options); }
 function dragPlan(p, d, el) {
     if (d.kind === 'bag' && el.dataset.gear !== undefined)
         return equipPlan(p, d.i, +el.dataset.gear);
@@ -1935,11 +1925,11 @@ function validDrop(d, el) {
 }
 
 function dragTarget(e) {
-    return document.elementFromPoint(e.clientX, e.clientY)?.closest('#characterSheet .hero .portrait,#content [data-bag],#content [data-gear],#content [data-weapon-empty], #content [data-spell-slot],#content [data-market-drop]') || null;
+    return document.elementFromPoint(e.clientX, e.clientY)?.closest('#characterSheet .hero .portrait,#content [data-bag],#content [data-gear],#heroEquipment [data-gear],#content [data-weapon-empty], #content [data-spell-slot],#content [data-market-drop]') || null;
 }
 
 function clearDragMarks() {
-    dragContent.querySelectorAll('.drop-valid,.drop-target').forEach(el => el.classList.remove('drop-valid', 'drop-target'));
+    gearTargets('.drop-valid,.drop-target').forEach(el => el.classList.remove('drop-valid', 'drop-target'));
     document.querySelector('#characterSheet .hero .portrait')?.classList.remove('drop-valid', 'drop-target');
 }
 
@@ -1948,7 +1938,7 @@ function dragTileCleanup() {
         returnTile.remove();
         returnTile = null;
     }
-    dragContent.querySelectorAll('.drag-source').forEach(el => el.classList.remove('drag-source'));
+    gearTargets('.drag-source').forEach(el => el.classList.remove('drag-source'));
 }
 
 function beginItemDrag(d, e) {
@@ -1982,7 +1972,7 @@ function beginItemDrag(d, e) {
     }
     catch {
     }
-    dragContent.querySelectorAll('[data-bag],[data-gear],[data-weapon-empty],[data-spell-slot],[data-market-drop]').forEach(el => {
+    gearTargets('[data-bag],[data-gear],[data-weapon-empty],[data-spell-slot],[data-market-drop]').forEach(el => {
         if (validDrop(d, el))
             el.classList.add('drop-valid');
     });
@@ -2003,7 +1993,7 @@ function waitForSpellDrag(d) {
         if (pendingDrag !== d) return;
         if (!d.el.isConnected || d.p !== c() || tab !== 1 || spellView !== 'mine' ||
             dragged || document.querySelector('dialog[open]') ||
-            !Array.from(dragContent.querySelectorAll('[data-spell-slot]')).some(slot => validDrop(d,slot))) {
+            !Array.from(gearTargets('[data-spell-slot]')).some(slot => validDrop(d,slot))) {
             clearPendingDrag();
             return;
         }
@@ -2032,7 +2022,7 @@ function updateItemDrag(e) {
     e.preventDefault();
     d.tile.style.left = e.clientX + 'px';
     d.tile.style.top = e.clientY + 'px';
-    dragContent.querySelectorAll('.drop-target').forEach(el => el.classList.remove('drop-target'));
+    gearTargets('.drop-target').forEach(el => el.classList.remove('drop-target'));
     document.querySelector('#characterSheet .hero .portrait')?.classList.remove('drop-target');
     const el = dragTarget(e);
     if (el?.classList.contains('drop-valid'))
@@ -2106,7 +2096,7 @@ function endItemDrag(e, cancel = false) {
         }
     }, 180);
 }
-dragContent.addEventListener('pointerdown', e => {
+onGearSurface('pointerdown', e => {
     if(tab===4)return; // O arraste da carroça controla esta tela, preservando o clique normal.
     if (e.button !== 0 || !e.isPrimary || dragged || !state.characters[state.active])
         return;
@@ -2141,13 +2131,13 @@ document.addEventListener('keydown', e => {
         endItemDrag(null, true);
     }
 });
-dragContent.addEventListener('click', e => {
+onGearSurface('click', e => {
     if (e.detail !== 0 && performance.now() < suppressDragClickUntil) {
         e.preventDefault();
         e.stopImmediatePropagation();
     }
 }, true);
-dragContent.addEventListener('dragstart', e => { if (tab !== 4) e.preventDefault(); });
+onGearSurface('dragstart', e => { if (tab !== 4) e.preventDefault(); });
 // Inspection card mounted outside inventory stacking contexts.
 // ==============================================================================
 // INSPEÇÃO DE ITENS
@@ -2210,31 +2200,29 @@ function inspectItem(el) {
     inspect.style.left = left + 'px';
     inspect.style.top = clamp(r.top + (r.height - h) / 2, 8, Math.max(8, innerHeight - h - 8)) + 'px';
 }
-$('content').addEventListener('pointerover', e => {
+onGearSurface('pointerover', e => {
     if (e.pointerType === 'touch')
         return;
     const el = e.target.closest('.slot.occupied');
     if (el && el !== inspected)
         inspectItem(el);
 });
-$('content').addEventListener('pointerout', e => {
+onGearSurface('pointerout', e => {
     if (inspected && !inspected.contains(e.relatedTarget))
         hideInspect();
 });
-$('content').addEventListener('focusin', e => {
+onGearSurface('focusin', e => {
     const el = e.target.closest('.slot.occupied');
     if (el)
         inspectItem(el);
 });
-$('content').addEventListener('focusout', hideInspect);
-$('content').addEventListener('click', hideInspect, true);
-$('content').addEventListener('dragstart', hideInspect, true);
+onGearSurface('focusout', hideInspect);
+onGearSurface('click', hideInspect, true);
+onGearSurface('dragstart', hideInspect, true);
 window.addEventListener('scroll', hideInspect, true);
 window.addEventListener('resize', hideInspect);
-new MutationObserver(() => {
-    if (inspected && !inspected.isConnected)
-        hideInspect();
-}).observe($('content'), { childList: true, subtree: true });
+const inspectObserver = new MutationObserver(() => { if (inspected && !inspected.isConnected) hideInspect(); });
+for (const root of [$('content'), $('heroEquipment')]) inspectObserver.observe(root, {childList:true,subtree:true});
 // Restore potions using the approved dice renderer; one consumption per roll.
 // ==============================================================================
 // CONSUMÍVEIS E ARMAS PREPARADAS

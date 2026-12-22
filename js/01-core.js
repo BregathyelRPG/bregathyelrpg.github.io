@@ -4,7 +4,7 @@
 // ==============================================================================
 // NÚCLEO — constantes, regras de atributos, estado e armazenamento
 // ==============================================================================
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 const appVersionLabel = document.getElementById('appVersion');
 if (appVersionLabel)
     appVersionLabel.textContent = 'Bregathyel · v' + APP_VERSION;
@@ -271,7 +271,7 @@ function render() {
     $('kills').textContent = p.kills;
     renderResources();
     $('stats').innerHTML = heroStats(p);
-    $('heroConditions').innerHTML = renderCharacterConditions(p);
+    $('heroConditions').innerHTML = renderCharacterConditions(p); $('heroEquipment').innerHTML = gearPanel();
     $('coins').innerHTML = ['Ouro', 'Prata', 'Bronze'].map((n, i) => `<div data-coin="${i}" role="button" tabindex="0" aria-label="Gerenciar ${n}"><img src="${['assets/images/beaceba8a79b8bd64ebc71c3.webp', 'assets/images/5a5405fd7fd92c6bf69f9c36.webp', 'assets/images/988dba89541f904a9c08271c.webp'][i]}"><small style="display:block">${n}</small><strong>${p.coins[i]}</strong></div>`).join('');
     $('attributes').innerHTML = (`<div><h2>Pontos de atributos</h2><small>Disponíveis: ${p.xp}</small>${!validInitialAttrs(p) && state.characters.includes(p) ? '<br><button data-act="initial-attrs" style="font-size:12px;margin-top:5px">Confirmar atributos iniciais</button>' : ''}</div>` + names.map((n, i) => `<div class="attribute"><button type="button" class="attribute-test" data-attribute-test="${i}" aria-label="Testar ${esc(n)}">${n} <span class="attribute-mod ${m[i] < 0 ? 'negative-mod' : ''}">${m[i] < 0 ? '−' + Math.abs(m[i]) : sign(m[i])}</span></button><div><button data-attr="${i}" data-delta="-1" ${canDecreaseAttr(p, i) ? '' : 'disabled'} data-tip="${validInitialAttrs(p) ? 'Mínimo inicial: ' + attrFloor(p, i) : 'Confirme os atributos iniciais'}">−</button><strong data-tip="${ea[i] !== p.attrs[i] ? `Base: ${p.attrs[i]} · Equipamentos: ${sign(ea[i] - p.attrs[i])}` : `Base: ${p.attrs[i]}`}${validInitialAttrs(p) ? ` · Inicial: ${p.initialAttrs[i]}` : ''}">${ea[i]}</strong><button data-attr="${i}" data-delta="1" ${p.xp < 1 ? 'disabled' : ''}>+</button></div></div>`).join(''));
     renderTab();
@@ -1014,3 +1014,10 @@ function defenseCA(p) {
 
 
 
+
+;
+(()=>{const header=document.querySelector('body>header'), sheet=document.getElementById('characterSheet');
+if(!header||!sheet)return;
+const measure=()=>{const height=header.getBoundingClientRect().height;if(height>0)sheet.style.setProperty('--sheet-header-height',height+'px')};
+measure();new ResizeObserver(measure).observe(header);window.addEventListener('resize',measure,{passive:true});
+})();

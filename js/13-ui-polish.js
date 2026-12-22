@@ -4,7 +4,7 @@
   // O botão original continua no DOM (oculto), para conservar seus listeners,
   // validações e comportamento de fechamento estabelecido por cada janela.
   const isClose = b => {
-    const label = (b.textContent || '').trim().toLowerCase();
+    const label = (b.textContent || '').replace(/^[✕×]\s*/, '').trim().toLowerCase();
     return label === 'fechar' || (
       label === 'cancelar' && b.matches('[data-skill-close], [data-spell-close], [data-item-close]')
     );

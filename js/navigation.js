@@ -24,10 +24,12 @@
    image.draggable=false;
    image.src='assets/images/menu_'+icon+'.png';
    button.append(image);
-   const angle=index*Math.PI/(2*(routes.length-1));
-   button.style.setProperty('--fx',Math.sin(angle).toFixed(5));
-   button.style.setProperty('--fy',(-Math.cos(angle)).toFixed(5));
-   button.style.setProperty('--delay',index*17+'ms');
+   const angle=(-3+index*13.5)*Math.PI/180;
+   const radialCenter=1.02;
+   button.style.setProperty('--fx',(Math.sin(angle)*radialCenter).toFixed(5));
+   button.style.setProperty('--fy',(-Math.cos(angle)*radialCenter).toFixed(5));
+   button.style.setProperty('--delay',((44+index*41)/2)+'ms');
+   button.style.setProperty('--exit-delay',((44+(routes.length-1-index)*41)/2)+'ms');
    links.append(button);
  });
 
@@ -52,7 +54,7 @@
  if(e.defaultPrevented||e.repeat||e.isComposing||!prefs.enabled||dialog.open||document.body.dataset.appLoading==='true')return;
  if(e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
  const i=prefs.keys.findIndex(k=>same(k,chord(e)));if(i<0)return;
- const button=links.children[i];if(!button)return;
+ const button=links.querySelectorAll('button')[i];if(!button)return;
  const opened=[...document.querySelectorAll('dialog[open]')];const own=dialogIds[i]&&document.getElementById(dialogIds[i]);
  if(opened.length){if(opened.length===1&&own?.open){e.preventDefault();e.stopImmediatePropagation();const cancel=new Event('cancel',{cancelable:true});if(own.dispatchEvent(cancel))own.close()}return;}
  if(button.disabled)return;
@@ -71,7 +73,7 @@
   clearTimeout(tipDelay31)
   tip31.hidden=true
  }
- for(const el of [toggle,...links.children]){
+ for(const el of [toggle,...links.querySelectorAll('button')]){
   function show31(){
    clearTip31()
    tipDelay31=setTimeout(()=>{
@@ -96,8 +98,22 @@
  }
  window.addEventListener('resize',clearTip31)
  window.addEventListener('blur',clearTip31)
+ const travelFanSounds={open:new Audio('assets/audio/abrir_leque.mp3'),close:new Audio('assets/audio/fechar_leque.mp3')};
+ for(const a of Object.values(travelFanSounds))a.preload='auto';
+ function playTravelFan(open){
+   const volume=Math.max(0,Math.min(1,Number(state.volume??70)/100));
+   try{
+     for(const a of Object.values(travelFanSounds)){a.pause();a.currentTime=0;}
+     if(!volume)return;
+     const a=travelFanSounds[open?'open':'close'];
+     a.volume=volume;
+     a.play().catch(()=>{});
+   }catch{}
+ }
  function setOpen(open){
    clearTip31()
+   if(toggle.getAttribute('aria-expanded')===String(open))return;
+   playTravelFan(open);
    toggle.setAttribute('aria-expanded',String(open));
    toggle.setAttribute('aria-label',open?'Fechar atalhos':'Abrir atalhos');
    links.inert=!open;
