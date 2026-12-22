@@ -104,11 +104,11 @@ body dialog:is(#itemDialog,#diceDialog,#shortcutSettings,#gmTravel,#restDialog,#
 }
 body dialog>.v092-dialog-close,body #realm .bar button[data-r="close"],body #travelBar button#travelClose{
  display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:34px!important;height:34px!important;min-width:0!important;
- padding:0!important;border:1px solid #aa8146!important;border-radius:7px!important;background:linear-gradient(150deg,#503522,#21150f)!important;
- color:#ffdb90!important;font:400 26px/1 var(--display-face)!important;box-shadow:inset 0 0 0 2px #190e09, inset 0 0 0 3px #dbac5b38,0 2px 6px #0004;cursor:pointer
+ padding:0!important;border:1px solid #e57762!important;border-radius:7px!important;background:linear-gradient(155deg,#a8332f,#651714)!important;
+ color:#fff2ec!important;font:400 26px/1 var(--display-face)!important;box-shadow:inset 0 0 0 2px #190e09, inset 0 0 0 3px #dbac5b38,0 2px 6px #0004;cursor:pointer
 }
 body dialog>.v092-dialog-close{position:absolute;right:14px;top:13px;z-index:1001}
-body dialog>.v092-dialog-close:hover,body #realm .bar button[data-r="close"]:hover,body #travelBar button#travelClose:hover{filter:brightness(1.32);border-color:#f5cd79!important}
+body dialog>.v092-dialog-close:hover,body #realm .bar button[data-r="close"]:hover,body #travelBar button#travelClose:hover{background:#c33a32!important;filter:none}
 body dialog>.v092-dialog-close:disabled{opacity:.42;cursor:default}
 body dialog :is(.dialog-actions,.baglib-actions,.rest-actions,.sc-actions){gap:9px;align-items:center;flex-wrap:wrap}
 body dialog :is(.dialog-actions,.baglib-actions,.rest-actions,.sc-actions) button{min-height:38px;border-radius:var(--r-sm);font:600 14px/1.25 var(--ui-font)}
