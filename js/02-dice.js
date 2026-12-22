@@ -1409,14 +1409,12 @@ function appendDie(d, preset46) {
     const hand = stage.querySelector('.throw-hand');
     stage.insertBefore(wrap, hand || null);
     const start = performance.now();
-    const r = wrap.getBoundingClientRect(), s = stage.getBoundingClientRect();
-    const dx = s.right - s.width * .31 - (r.left + r.width / 2), dy = s.top + s.height * .23 - (r.top + r.height / 2);
-    const it = { d, n, cv, text, wrap, end: finalMatrix(d, n), spin: [(2 + Math.random() * 2) * Math.PI * 2, (2 + Math.random() * 2) * Math.PI * 2, (Math.random() - .5) * Math.PI * 4], start, dx, dy, done: false };
+    const it = { d, n, cv, text, wrap, end: finalMatrix(d, n), spin: [(2 + Math.random() * 2) * Math.PI * 2, (2 + Math.random() * 2) * Math.PI * 2, (Math.random() - .5) * Math.PI * 4], start, dx:0, dy:0, placed:false, done: false };
     tableDice.push(it);
     diceBusy = true;
     $('diceRoll').disabled = true;
     if (!preset46?.quiet22) showThrowHand();
-    diceDraw(cv, d, matMul(rx(it.spin[0]), it.end));
+
     cv.style.opacity = '0';
     if (!preset46?.quiet22) {diceSound(); updateDiceSummary();}
     if (!tableFrame)
@@ -1455,21 +1453,83 @@ function updateDiceSummary() {
         b.disabled = tableDice.length >= 40;
 }
 
+// Cache limitado para a fase de giro. O resultado sempre usa a matriz original.
+const rollSprites = new Map();
+function rollSprite(d, step) {
+    const key = d * 100 + step;
+    let cv = rollSprites.get(key);
+    if (!cv) {
+        cv = document.createElement('canvas');
+        cv.width = cv.height = 128;
+        const angle = step * Math.PI / 12;
+        diceDraw(cv, d, matMul(rx(angle), ry(angle * 2)));
+        if (dieImages[d]?.naturalWidth) {
+            if (rollSprites.size >= 96) rollSprites.delete(rollSprites.keys().next().value);
+            rollSprites.set(key, cv);
+        }
+    }
+    return cv;
+}
+function layoutThrow22() {
+    const pending = tableDice.filter(it => !it.done && !it.placed);
+    if (!pending.length) return;
+    const s = $('diceStage').getBoundingClientRect();
+    for (const it of pending) {
+        const r = it.wrap.getBoundingClientRect();
+        it.dx = s.right - s.width * .31 - (r.left + r.width / 2);
+        it.dy = s.top + s.height * .23 - (r.top + r.height / 2);
+        it.placed = true;
+    }
+}
 function animateTable(now) {
     tableFrame = 0;
     if (!$('diceDialog').open)
         return;
+    layoutThrow22();
+    const load = tableDice.reduce((n,it)=>n+(it.done ? 0 : it.d + 12),0);
+    let prepared = 0;
     let active = false, changed = false;
     for (const it of tableDice) {
         if (it.done)
             continue;
         const elapsed = now - it.start, t = clamp((elapsed - 180) / 1150, 0, 1), q = (1 - t) ** 2.15;
-        it.cv.style.opacity = elapsed < 150 ? '0' : '1';
+        if (it.batchSpin === undefined) {
+            it.batchSpin = load > 100;
+            it.cv.width = it.cv.height = it.batchSpin ? 128 : 160;
+        }
+        if (it.batchSpin && !it.settling && !it.rest && (prepared < 2 || t >= .80) && dieImages[it.d]?.naturalWidth) {
+            const rest = document.createElement('canvas');
+            rest.width = rest.height = 240;
+            diceDraw(rest, it.d, it.end);
+            it.rest = rest;
+            prepared++;
+        }
+        if (elapsed < 150) { active = true; continue; }
+        it.cv.style.opacity = '1';
         const fly = 1 - Math.min(1, t * 2.5);
         const bounce = Math.abs(Math.sin(t * Math.PI * 3)) * Math.max(0, 1 - t) * 22;
-        it.cv.style.transform = `translate(${it.dx * fly}px,${it.dy * fly - bounce}px) scale(${1 - .43 * fly})`;
-        let m = matMul(matMul(matMul(rz(it.spin[2] * q), rx(it.spin[0] * q)), ry(it.spin[1] * q)), it.end);
-        diceDraw(it.cv, it.d, m);
+        let transform = `translate(${it.dx * fly}px,${it.dy * fly - bounce}px) scale(${1 - .43 * fly})`;
+        if (it.batchSpin) {
+            const step = Math.floor((q * 68 + it.spin[0] * 3) % 24);
+            if (t < .80 && step !== it.lastStep) {
+                const ctx = it.cv.getContext('2d');
+                ctx.clearRect(0, 0, 128, 128);
+                ctx.drawImage(rollSprite(it.d,step),0,0);
+                it.lastStep = step;
+            } else if (t >= .80 && !it.settling) {
+                it.cv.width = it.cv.height = 240;
+                if (it.rest) it.cv.getContext('2d').drawImage(it.rest,0,0);
+                else diceDraw(it.cv,it.d,it.end);
+                it.rest = null;
+                it.settling = true;
+            }
+            transform += ` rotate(${it.spin[0] * q}rad)`;
+        } else {
+            if (t === 1) it.cv.width = it.cv.height = 240;
+            const m = matMul(matMul(matMul(rz(it.spin[2] * q), rx(it.spin[0] * q)), ry(it.spin[1] * q)), it.end);
+            diceDraw(it.cv, it.d, m);
+        }
+        it.cv.style.transform = transform;
         if (t < 1)
             active = true;
         else {
