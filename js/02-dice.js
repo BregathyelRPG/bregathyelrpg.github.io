@@ -1315,6 +1315,7 @@ const throwHandArt = 'assets/images/84c9b6c081fb2bbb8435675f.webp';
 let tableDice = [], tableFrame = 0, handTimer = 0, tradePriceRoll = null;
 function drawDicePicker() {
     const pick = $('dicePick');
+    if(pick.childElementCount===dieTypes.length) return;
     pick.innerHTML = dieTypes.map(d => `<button type="button" class="dice-choice" data-dice="${d}" aria-label="Lançar D${d}"><canvas width="144" height="144" data-preview="${d}" aria-hidden="true"></canvas><strong>D${d}</strong></button>`).join('');
     for (const d of dieTypes) {
         diceDraw(pick.querySelector(`[data-preview="${d}"]`), d, finalMatrix(d, d));
@@ -1339,6 +1340,7 @@ function clearDiceTable() {
     tableDice = [];
     diceBusy = false;
     $('diceStage').replaceChildren();
+    $('againDice').disabled = true;
     $('diceSummary').textContent = '';
     $('diceApplyPrice').disabled = true;
     $('diceRoll').disabled = false;
@@ -1364,6 +1366,7 @@ function openRoll(i = null) {
         diceMode = { label: 'Teste de ' + names[idx], attribute: names[idx], mod: Rules.mod(effectiveAttrs(p)[idx]), level: 0, manual: true };
     }
     $('diceTitle').textContent = diceMode?.label || 'Rolar dados';
+    setThrowCount(1);
     drawDicePicker();
     clearDiceTable();
     $('dicePick').hidden = false;
@@ -1412,11 +1415,10 @@ function appendDie(d, preset46) {
     tableDice.push(it);
     diceBusy = true;
     $('diceRoll').disabled = true;
-    showThrowHand();
+    if (!preset46?.quiet22) showThrowHand();
     diceDraw(cv, d, matMul(rx(it.spin[0]), it.end));
     cv.style.opacity = '0';
-    diceSound();
-    updateDiceSummary();
+    if (!preset46?.quiet22) {diceSound(); updateDiceSummary();}
     if (!tableFrame)
         tableFrame = requestAnimationFrame(animateTable);
 }
@@ -1446,6 +1448,7 @@ function updateDiceSummary() {
         sum.append(hint);
         $('diceApplyPrice').disabled = !!pending || !done.length || !Number.isSafeInteger(tradePriceRoll.base + total);
     }
+    $('againDice').disabled = !!pending || !done.length;
     diceBusy = !!pending;
     $('diceRoll').disabled = diceBusy;
     for (const b of $('dicePick').querySelectorAll('button'))
@@ -1523,10 +1526,33 @@ function startRoll() {
     clearDiceTable();
     appendDie(20);
 }
+// A rolagem em lote usa o mesmo sorteio e a mesma animação da mesa livre.
+let throwCount22 = 1;
+function setThrowCount(value) {
+    throwCount22 = Math.min(10, Math.max(1, value));
+    $('throwCount').textContent = throwCount22 + '×';
+    $('fewerDice').disabled = throwCount22 === 1;
+    $('moreDice').disabled = throwCount22 === 10;
+}
+function freeThrow22(faces) {
+    if ($('dicePick').hidden || (diceMode && !diceMode.manual)) return;
+    if (tableDice.length + faces.length > 40) {
+        toast('Limite de 40 dados. Diminua a quantidade ou limpe a mesa.');
+        return;
+    }
+    faces.forEach((d,i) => appendDie(d, {quiet22:i!==faces.length-1}));
+}
+$('fewerDice').onclick = () => setThrowCount(throwCount22 - 1);
+$('moreDice').onclick = () => setThrowCount(throwCount22 + 1);
+$('againDice').onclick = () => {
+    if (diceBusy || !tableDice.length || $('dicePick').hidden || (diceMode && !diceMode.manual)) return;
+    const faces = tableDice.map(it => it.d);
+    clearDiceTable();
+    freeThrow22(faces);
+};
 $('dicePick').addEventListener('click', e => {
     const button = e.target.closest('[data-dice]');
-    if (button && (!diceMode || diceMode.manual))
-        appendDie(Number(button.dataset.dice));
+    if (button) freeThrow22(Array(throwCount22).fill(Number(button.dataset.dice)));
 });
 $('diceClear').onclick = clearDiceTable;
 $('openDice').onclick = () => openRoll();
@@ -1557,3 +1583,33 @@ $('diceDialog').addEventListener('close', () => {
 // Mochila: estrutura de dados, formulário e movimentação. Integração de combate em etapa posterior.
 
 
+// Gravura da bandeja. Um único desenho reutilizado entre as rolagens.
+(() => {
+ const surface=document.createElement('canvas'), g=surface.getContext('2d');
+ surface.width=surface.height=640;
+ g.translate(320,320);
+ g.strokeStyle=g.fillStyle='#e2bf79';
+ const ring=r=>{g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke()};
+ const path=(points,fill=false)=>{
+   g.beginPath();points.forEach(([x,y])=>g.lineTo(x,y));g.closePath();if(fill)g.fill();else g.stroke()
+ };
+ g.lineWidth=2;
+ [300,291,260,253,174,166,84,74].forEach(ring);
+ for(let i=0;i<96;i++){
+    g.rotate(Math.PI/48);
+    if(i%6===0)path([[0,264],[6,275],[0,287],[-6,275]],true);
+    else path([[0,271],[0,283]]);
+ }
+ for(let i=0;i<16;i++){
+    const l=i%2?159:i%4?212:247;
+    path([[0,l],[-15,90],[0,104],[15,90]]);
+    path([[0,l],[-15,90],[0,104]],true);
+    g.rotate(Math.PI/8);
+ }
+ g.lineWidth=3;
+ const points=Array.from({length:6},(_,i)=>[Math.sin(i*Math.PI/3)*68,-Math.cos(i*Math.PI/3)*68]);
+ path(points);path([points[0],points[2],points[4]]);
+ for(let i=1;i<6;i+=2)path([points[i],points[(i+3)%6].map(n=>n*0.49)]);
+ path([[-29,-17],[29,-17],[0,34]]);
+ document.getElementById('diceStage').style.setProperty('--engraving','url("'+surface.toDataURL()+'")');
+})();

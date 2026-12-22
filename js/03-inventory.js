@@ -807,7 +807,7 @@ function newDraft(category) {
 // Os modelos que o jogador cadastrar são persistidos em contentLibraries.equipment.
 let bagLibCategory = CATEGORIES[0], bagLibSlot = -1, bagLibChosen = null, bagLibFormMode = null;
 let bagLibWeaponType = ''; // vazio = todas; mantido ao voltar da prévia
-let bagLibTypeScroll = 0, bagLibSort = 'default'; // estado visual, não altera os itens salvos
+let bagLibSort = 'default'; // estado visual, não altera os itens salvos
 
 // Perfil de fábrica: usado na criação, nunca sobregrava dados editados pelo mestre.
 const weaponFamilies21={
@@ -1175,32 +1175,57 @@ const BAGLIB_SORT_OPTIONS = [
     ['default', 'Padrão'], ['name', 'Nome (A–Z)'], ['type', 'Tipo (A–Z)'],
     ['rarity', 'Raridade (comum primeiro)'], ['rarity-desc', 'Raridade (lendária primeiro)']
 ];
+let bagQuery22 = '', bagScroll22 = 0;
 function bagLibRememberScroll() {
-    const nav = itemDialog.querySelector('.baglib-type-tabs');
-    if (nav) bagLibTypeScroll = nav.scrollLeft;
+    const grid = itemDialog.querySelector('.baglib-grid');
+    if(grid) bagScroll22 = grid.scrollTop;
+}
+function bagFold22(text){
+    return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 }
 function bagLibOpen(slot = bagLibSlot, category = bagLibCategory) {
-    bagLibRememberScroll();
-    if (category !== bagLibCategory) { bagLibWeaponType = ''; bagLibTypeScroll = 0; }
+    if (!itemDialog.open || category !== bagLibCategory) {
+        bagLibWeaponType = ''; bagQuery22 = ''; bagScroll22 = 0;
+    }
     bagLibSlot = slot;
     bagLibCategory = CATEGORIES.includes(category) ? category : CATEGORIES[0];
     bagLibChosen = null;
     bagLibFormMode = null;
     const allEntries = bagLibEntries(), entries = bagLibVisibleEntries();
-    const types = bagLibCategory === 'Armas' ? `<nav class="baglib-type-tabs" aria-label="Filtrar armas por tipo"><button type="button" data-baglib-type="" class="${!bagLibWeaponType ? 'selected' : ''}" aria-pressed="${!bagLibWeaponType}">Todas</button>${WEAPON_TYPES.filter(type => allEntries.some(({item}) => weaponTypeOf(item) === type)).map(type => `<button type="button" data-baglib-type="${esc(type)}" class="${bagLibWeaponType === type ? 'selected' : ''}" aria-pressed="${bagLibWeaponType === type}">${WEAPON_TYPE_LABELS[type]}</button>`).join('')}</nav>` : '';
-    const sortLabel = BAGLIB_SORT_OPTIONS.find(([key]) => key === bagLibSort)?.[1] || 'Padrão';
-    const sorter = `<div class="baglib-sort-wrap"><button type="button" class="baglib-sort-toggle" data-baglib-sort-toggle aria-expanded="false">Ordenar: ${esc(sortLabel)} ▾</button><div class="baglib-sort-options" hidden>${BAGLIB_SORT_OPTIONS.map(([key,label])=>`<button type="button" data-baglib-sort="${key}" class="${bagLibSort===key?'selected':''}" aria-pressed="${bagLibSort===key}">${esc(label)}</button>`).join('')}</div></div>`;
-    itemDialog.innerHTML = `<h2>Adicionar à Mochila</h2><nav class="baglib-tabs" aria-label="Categorias de itens">${CATEGORIES.map(k => `<button type="button" class="${k === bagLibCategory ? 'selected' : ''}" data-baglib-tab="${esc(k)}" aria-pressed="${k === bagLibCategory}">${esc(k)}</button>`).join('')}</nav><div class="baglib-toolbar"><span>${esc(bagLibCategory)} <small>· ${entries.length}${entries.length !== allEntries.length ? ' de ' + allEntries.length : ''} modelos</small></span><button type="button" data-baglib-new>+ Novo</button></div>${types}${sorter}<div class="baglib-grid">${entries.map(({ item, custom }, i) => `<button type="button" class="baglib-tile" data-baglib-select="${i}" aria-label="Ver ${esc(item.name)}">${imageMarkup(item)}<span>${esc(item.name)}</span>${custom ? '<small>Criado</small>' : ''}</button>`).join('') || '<p class="baglib-empty">Nenhum modelo deste tipo.</p>'}</div><div class="baglib-footer"><button type="button" data-item-close>Fechar</button></div>`;
-    const nav = itemDialog.querySelector('.baglib-type-tabs');
-    if (nav) nav.scrollLeft = bagLibTypeScroll;
+    const types = bagLibCategory === 'Armas' ? `<select id="bagType22" aria-label="Tipo de arma"><option value="">Todas as armas</option>${WEAPON_TYPES.filter(t=>allEntries.some(({item})=>weaponTypeOf(item)===t)).map(t=>`<option value="${esc(t)}" ${bagLibWeaponType===t?'selected':''}>${esc(WEAPON_TYPE_LABELS[t])}</option>`).join('')}</select>` : '';
+    const sorter = `<select id="bagSort22" aria-label="Ordenar por">${BAGLIB_SORT_OPTIONS.map(([k,name],i)=>`<option value="${k}" ${bagLibSort===k?'selected':''}>${['Ordem padrão','Nome A–Z','Tipo A–Z','Raridade ↑','Raridade ↓'][i]||esc(name)}</option>`).join('')}</select>`;
+    const tabs = CATEGORIES.map(k=>`<button type="button" data-baglib-tab="${esc(k)}" aria-pressed="${k===bagLibCategory}">${esc(k)}</button>`).join('');
+    itemDialog.innerHTML = `<h2>Adicionar à mochila</h2><nav class="baglib-tabs" aria-label="Categorias de itens">${tabs}</nav>
+        <div class="bag-tools22"><input type="search" id="bagQuery22" autocomplete="off" aria-label="Buscar nesta categoria" placeholder="Buscar nesta categoria" value="${esc(bagQuery22)}">${types}${sorter}<button type="button" data-baglib-new>+ Novo</button></div>
+        <div class="baglib-grid"></div><div class="bag-foot22"><small aria-live="polite" id="bagCount22"></small><button type="button" data-item-close>Fechar</button></div>`;
+    const grid = itemDialog.querySelector('.baglib-grid');
+    const search = $('bagQuery22');
+    const draw = () => {
+        const q = bagFold22(bagQuery22);
+        let count = 0;
+        grid.innerHTML = entries.map(({item,custom},i)=>{
+            if(q && !bagFold22(item.name+' '+bagLibItemType(item)+' '+item.rarity).includes(q)) return '';
+            count++;
+            const tint = RAR_COLORS[RARITIES.indexOf(item.rarity)] || RAR_COLORS[0];
+            return `<button type="button" class="baglib-tile" style="--rar:${tint}" data-baglib-select="${i}" aria-label="Ver ${esc(item.name)} · ${esc(item.rarity||'')}" title="${esc(item.name)} · ${esc(item.rarity||'')}"><span class="bag-art22">${imageMarkup(item)}</span><span class="bag-name22">${esc(item.name)}</span>${custom?'<small>Criado</small>':''}</button>`;
+        }).join('') || '<p class="baglib-empty">Nenhum item encontrado.</p>';
+        $('bagCount22').textContent = count + (count===1?' item':' itens');
+    };
+    search.oninput = () => {bagQuery22=search.value; draw(); grid.scrollTop=bagScroll22=0;};
+    const type = $('bagType22');
+    if(type) type.onchange = () => {bagLibWeaponType=type.value;bagScroll22=0;bagLibOpen();};
+    $('bagSort22').onchange = e => {bagLibSort=e.target.value;bagScroll22=0;bagLibOpen();};
+    draw();
     if (!itemDialog.open) itemDialog.showModal();
+    itemDialog.scrollTop=0;
+    grid.scrollTop=bagScroll22;
 }
 function bagLibPreview(index) {
     const model = bagLibVisibleEntries()[index];
     if (!model) return;
     bagLibChosen = cloneItem(model.item);
     const x = bagLibChosen;
-    itemDialog.innerHTML = `<h2>Detalhes do item</h2><div class="baglib-preview"><div class="baglib-preview-img">${imageMarkup(x)}</div><div><h3>${esc(itemName813(x))}</h3><p>${esc(x.category)} · ${esc(x.rarity)}</p></div></div>${x.description?`<p class="baglib-description">${esc(x.description)}</p>`:''}${(()=>{const info=itemDetails({...x,description:''}).split(' · ').slice(2).join(' · ');return info?`<p class="baglib-info">${inscription813(info,x.forgeSpell?.name)}</p>`:''})()}<p id="baglibError" role="alert"></p><div class="baglib-actions"><button type="button" data-baglib-back>← Voltar</button><button type="button" data-baglib-edit>Editar cópia</button><button type="button" data-baglib-add>Adicionar à mochila</button></div>`;
+    itemDialog.innerHTML = `<h2>Detalhes do item</h2><button type="button" data-item-close>Fechar</button><div class="baglib-preview"><div class="baglib-preview-img">${imageMarkup(x)}</div><div><h3>${esc(itemName813(x))}</h3><p>${esc(x.category)} · ${esc(x.rarity)}</p></div></div>${x.description?`<p class="baglib-description">${esc(x.description)}</p>`:''}${(()=>{const info=itemDetails({...x,description:''}).split(' · ').slice(2).join(' · ');return info?`<p class="baglib-info">${inscription813(info,x.forgeSpell?.name)}</p>`:''})()}<p id="baglibError" role="alert"></p><div class="baglib-actions"><button type="button" data-baglib-back>← Voltar</button><button type="button" data-baglib-edit>Editar cópia</button><button type="button" data-baglib-add>Adicionar à mochila</button></div>`;
 }
 function bagLibStartForm(mode) {
     if (mode === 'copy' && !bagLibChosen) return;
@@ -1537,22 +1562,12 @@ itemDialog.addEventListener('click', async (e) => {
         return;
     }
     if (d.baglibTab) { bagLibOpen(bagLibSlot, d.baglibTab); return; }
-    if ('baglibType' in d) { bagLibRememberScroll(); bagLibWeaponType = d.baglibType; bagLibOpen(bagLibSlot, bagLibCategory); return; }
     if ('baglibSelect' in d) { bagLibRememberScroll(); bagLibPreview(Number(d.baglibSelect)); return; }
     if ('baglibNew' in d) { bagLibRememberScroll(); bagLibStartForm('model'); return; }
     if ('baglibBack' in d) { bagLibOpen(bagLibSlot, bagLibCategory); return; }
     if ('baglibEdit' in d) { bagLibStartForm('copy'); return; }
     if ('baglibAdd' in d) { bagLibAdd(); return; }
-    if ('baglibSortToggle' in d) {
-        const list = itemDialog.querySelector('.baglib-sort-options');
-        if (list) { list.hidden = !list.hidden; b.setAttribute('aria-expanded', String(!list.hidden)); }
-        return;
-    }
-    if ('baglibSort' in d) {
-        bagLibSort = BAGLIB_SORT_OPTIONS.some(([key]) => key === d.baglibSort) ? d.baglibSort : 'default';
-        bagLibOpen(bagLibSlot, bagLibCategory);
-        return;
-    }
+
     if (d.category) {
         openItemForm(newDraft(d.category), selectedSlot);
         return;
