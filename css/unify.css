@@ -1,0 +1,231 @@
+/* =====================================================================
+   unify.css — camada de padronização visual (carregada por último)
+   Objetivo: uma única fonte de verdade para moldura de janelas, títulos,
+   botão de fechar, foco e escala de raios. Não altera regras de jogo.
+   Os !important abaixo existem só para vencer as ~260 declarações
+   !important herdadas dos outros CSS; ao refatorar esses arquivos, podem sair.
+   ===================================================================== */
+
+:root {
+  /* paleta base (valores já dominantes no site) */
+  --ink: #ead8ad;
+  --title: #f1cd89;            /* título de janela */
+  --gold: #ad8545;             /* já existia */
+  --gold-line: #c49d5e;        /* moldura de janela */
+  --gold-soft: #c49d5e55;      /* divisores */
+  --focus: #efad78;
+  --display-face: Georgia, "Times New Roman", serif;
+
+  /* escala de raios: 3 degraus em vez de ~20 valores */
+  --r-sm: 5px;                 /* botões, campos */
+  --r-md: 8px;                 /* cartões, células */
+  --r-lg: 12px;                /* janelas e painéis */
+
+  /* escala de camadas (referência para futuras refatorações) */
+  --z-sticky: 5;
+  --z-menu: 100;
+  --z-dialog: 1000;
+  --z-toast: 2000;
+}
+body.light {
+  --title: #67451e;
+  --ink: #432e1b;
+  --gold-line: #9a6c31;
+  --gold-soft: #9a6c3155;
+  --focus: #8a4b12;
+}
+
+/* ---------- Foco visível único (baixa especificidade: não briga com nada) ---------- */
+:where(button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Moldura única das janelas utilitárias ---------- */
+:is(#diceDialog, #restDialog, #journalDialog, #journalEditDialog, #modal, #gmTravel,
+    #coinDialog, #killDialog, #siteDialog, #shortcutSettings, #backupDialog,
+    #tutorialDialog, #tradePriceDialog, #battleSummaryDialog, #arenaConditionDialog,
+    #coinSackEditorDialog, #existingArtDialog, #itemDialog, #spellDialog, #skillDialog,
+    #realm, #contentLibraryDialog) {
+  border: 3px double var(--gold-line) !important;
+  border-radius: var(--r-lg) !important;
+}
+
+/* ---------- Título único das janelas ---------- */
+:is(#diceDialog, #restDialog, #journalDialog, #journalEditDialog, #modal, #gmTravel, #coinDialog, #killDialog, #siteDialog, #shortcutSettings, #backupDialog, #tutorialDialog, #tradePriceDialog, #battleSummaryDialog, #coinSackEditorDialog, #itemDialog, #spellDialog, #skillDialog) > h2,
+:is(#diceDialog, #restDialog, #journalDialog, #journalEditDialog, #modal, #gmTravel, #coinDialog, #killDialog, #siteDialog, #shortcutSettings, #backupDialog, #tutorialDialog, #tradePriceDialog, #battleSummaryDialog, #coinSackEditorDialog, #itemDialog, #spellDialog, #skillDialog) > form > h2,
+#journalDialog .journal-heading h2,
+#realm .bar h3,
+#contentLibraryDialog .lib-page-head h2 {
+  font: 400 clamp(21px,2vw,26px)/1.2 var(--display-face) !important;
+  color: var(--title) !important;
+  text-align: left !important;
+  letter-spacing: normal !important;
+}
+/* só títulos soltos no topo da janela ganham o divisor padrão */
+:is(#diceDialog, #restDialog, #modal, #gmTravel, #coinDialog, #killDialog, #siteDialog, #shortcutSettings, #backupDialog, #tutorialDialog, #tradePriceDialog, #battleSummaryDialog, #coinSackEditorDialog, #itemDialog, #spellDialog, #skillDialog) > h2,
+:is(#diceDialog, #restDialog, #modal, #gmTravel, #coinDialog, #killDialog, #siteDialog, #shortcutSettings, #backupDialog, #tutorialDialog, #tradePriceDialog, #battleSummaryDialog, #coinSackEditorDialog, #itemDialog, #spellDialog, #skillDialog) > form > h2 {
+  margin: 0 0 14px !important;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--gold-soft);
+}
+
+/* ---------- Campo de arquivo nativo com a cara dos botões do site ---------- */
+input[type="file"] { color: var(--ink); }
+input[type="file"]::file-selector-button {
+  font: inherit;
+  color: inherit;
+  margin-right: 10px;
+  padding: 6px 12px;
+  background: linear-gradient(#322418, #14110e);
+  border: 1px solid var(--gold);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover { filter: brightness(1.35); }
+
+/* o original oculto (substituído pelo × padrão) nunca reaparece */
+dialog [hidden] { display: none !important; }
+
+/* Janelas da campanha */
+body dialog:is(#itemDialog,#diceDialog,#journalDialog,#shortcutSettings,#gmTravel,#restDialog,#backupDialog,#coinDialog,#killDialog,#modal,#siteDialog,#spellDialog,#skillDialog,#journalEditDialog,#marketDialog,#beastDialog,#libraryGiveDialog,#newCampaignDialog,#caravanDialog){
+ background:linear-gradient(115deg,#3c291dbd,#150f0dea 70%),var(--img-panel-texture),#201811;
+ color:var(--ui-ink);box-shadow:0 22px 72px #000b,inset 0 0 0 3px #130c09,inset 0 0 0 4px #edbf733b;
+ padding:clamp(15px,2vw,24px);max-height:94dvh;overflow:auto;box-sizing:border-box
+}
+body.light dialog:is(#itemDialog,#diceDialog,#journalDialog,#shortcutSettings,#gmTravel,#restDialog,#backupDialog,#coinDialog,#killDialog,#modal,#siteDialog,#spellDialog,#skillDialog,#journalEditDialog,#marketDialog,#beastDialog,#libraryGiveDialog,#newCampaignDialog,#caravanDialog){
+ background:linear-gradient(115deg,#fff3d8f7,#ead0a7f5),var(--img-panel-texture);box-shadow:0 22px 72px #0008,inset 0 0 0 3px #edd8b4,inset 0 0 0 4px #875a3877
+}
+body dialog:is(#itemDialog,#diceDialog,#journalDialog,#shortcutSettings,#gmTravel,#restDialog,#backupDialog,#coinDialog,#killDialog,#modal,#siteDialog,#spellDialog,#skillDialog,#journalEditDialog,#marketDialog,#beastDialog,#libraryGiveDialog,#newCampaignDialog,#caravanDialog) :is(h2:first-child,h2:nth-child(2)):where(:not(.bag-heading)){
+ color:var(--title);font-family:var(--display-face)
+}
+body dialog:is(#itemDialog,#diceDialog,#shortcutSettings,#gmTravel,#restDialog,#backupDialog,#coinDialog,#killDialog,#modal,#siteDialog,#spellDialog,#skillDialog,#journalEditDialog,#marketDialog,#beastDialog,#libraryGiveDialog,#newCampaignDialog,#caravanDialog) > :is(h2,form:first-of-type>h2){
+ padding:0 36px 13px 0;min-height:36px;overflow-wrap:anywhere;border-image:linear-gradient(90deg,var(--ui-rim),var(--rule),transparent) 1
+}
+body dialog>.v092-dialog-close,body #realm .bar button[data-r="close"],body #travelBar button#travelClose{
+ display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:34px!important;height:34px!important;min-width:0!important;
+ padding:0!important;border:1px solid #aa8146!important;border-radius:7px!important;background:linear-gradient(150deg,#503522,#21150f)!important;
+ color:#ffdb90!important;font:400 26px/1 var(--display-face)!important;box-shadow:inset 0 0 0 2px #190e09, inset 0 0 0 3px #dbac5b38,0 2px 6px #0004;cursor:pointer
+}
+body dialog>.v092-dialog-close{position:absolute;right:14px;top:13px;z-index:1001}
+body dialog>.v092-dialog-close:hover,body #realm .bar button[data-r="close"]:hover,body #travelBar button#travelClose:hover{filter:brightness(1.32);border-color:#f5cd79!important}
+body dialog>.v092-dialog-close:disabled{opacity:.42;cursor:default}
+body dialog :is(.dialog-actions,.baglib-actions,.rest-actions,.sc-actions){gap:9px;align-items:center;flex-wrap:wrap}
+body dialog :is(.dialog-actions,.baglib-actions,.rest-actions,.sc-actions) button{min-height:38px;border-radius:var(--r-sm);font:600 14px/1.25 var(--ui-font)}
+body dialog input[type=file]::file-selector-button{background:var(--ui-button);color:var(--ui-ink)}
+#diceDialog::backdrop{background:#090605b8;backdrop-filter:blur(4px)}
+#diceDialog{width:min(890px,96vw);max-width:96vw;--felt:#fce0a1}
+#diceDialog #diceTitle,#itemDialog:has(.baglib-tabs)>h2{display:flex;align-items:center;gap:12px}
+#diceTitle::before,#itemDialog:has(.baglib-tabs)>h2::before{
+ content:"";width:42px;height:40px;flex:none;background:center/contain no-repeat url("../assets/images/menu_dados.png");filter:drop-shadow(0 2px 2px #0006)
+}
+#itemDialog:has(.baglib-tabs)>h2::before{background-image:url("../assets/images/v108_saco_grande_inteiro.png")}
+#diceDialog .dice-pick{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px}
+#diceDialog .dice-choice{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:5px 1px 8px;
+ border:1px solid var(--ui-edge);border-radius:var(--r-md);background:radial-gradient(ellipse at 50% 40%,#e9b9651c,transparent 70%),var(--ui-card);
+ color:var(--foil);box-shadow:inset 0 1px #ffe2ae24,0 2px 4px #0003;transition:transform .15s,border-color .15s
+}
+#diceDialog .dice-choice canvas{width:min(100%,68px);height:auto;aspect-ratio:1;filter:drop-shadow(0 3px 3px #0006)}
+#diceDialog .dice-choice strong{font:600 15px/1.2 var(--display-face)}
+#diceDialog .dice-choice:is(:hover,:focus-visible),body #itemDialog .baglib-tile:is(:hover,:focus-visible){transform:translateY(-2px);border-color:#eeb966;box-shadow:inset 0 0 14px #ffbe4922,0 3px 10px #0004}
+#diceDialog .dice-choice:active{transform:scale(.97)}
+#diceDialog .dice-toolbar,#throwTools,.multiplier{display:flex;align-items:center;gap:9px}
+#diceDialog .dice-toolbar{justify-content:space-between;margin:12px 0}
+#diceDialog .dice-toolbar:has(#diceClear[hidden]),#diceDialog #dicePick[hidden]~.dice-toolbar{display:none}
+#diceDialog .dice-toolbar button,#diceDialog .multiplier{color:var(--ui-ink);background:var(--ui-button);border:1px solid var(--ui-edge);font:500 13px var(--ui-font);border-radius:6px;padding:6px 12px;min-height:35px}
+#diceDialog .multiplier{padding:0;background:var(--ui-field);gap:0}
+#diceDialog .multiplier button{font:20px/1 var(--display-face);width:35px;min-height:33px;border:0;padding:0;background:transparent;color:var(--foil)}
+#diceDialog .multiplier output{font:600 15px var(--ui-font);color:var(--foil);min-width:38px;text-align:center;border-inline:1px solid var(--rule)}
+#diceDialog .dice-toolbar button:disabled{opacity:.48}
+#diceDialog #diceStage{
+ position:relative;isolation:isolate;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;overflow:hidden;
+ min-height:clamp(178px,32vh,312px);padding:18px 12px;margin:12px 0;color:var(--felt);
+ background:radial-gradient(ellipse,#39635360,#081c18ce 92%),var(--img-panel-texture),#133d34;background-blend-mode:normal,soft-light,normal;
+ border:4px double #b38c51;border-radius:12px;box-shadow:inset 0 0 0 5px #120e0b80,inset 0 0 42px #000a,0 1px 1px #f7d79045;
+}
+#diceDialog #diceStage::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--engraving) center/auto 96% no-repeat;opacity:.24;pointer-events:none}
+#diceDialog #dicePick:not([hidden]) ~ #diceStage:empty::before{content:"Escolha um dado";position:absolute;bottom:9%;color:#efdaa7;font:italic 16px var(--display-face);text-shadow:0 2px 4px #000}
+#diceDialog #diceStage:empty::after{background-size:auto 78%;background-position:50% 25%;opacity:.58}
+#diceDialog .die-wrap small{color:#ffe3a6;font:600 14px/1.3 var(--ui-font)}
+#diceDialog #diceStage:has(.die-wrap:nth-child(6)) .die-wrap{width:clamp(60px,12%,93px);min-width:0}
+#diceDialog #diceStage:has(.die-wrap:nth-child(15)) .die-wrap{width:clamp(50px,8.8%,70px)}
+#diceDialog #diceSummary{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;color:var(--ui-muted);font:500 15px/1.4 var(--ui-font);padding:8px 0 0}
+#diceDialog #diceSummary:empty,#diceDialog .dice-actions:not(:has(button:not([hidden]))){display:none}
+#diceDialog #diceSummary .roll-total{margin:0;display:flex;align-items:center;gap:13px;color:var(--foil);font:700 36px/1 var(--display-face)}
+#diceDialog:has(#dicePick:not([hidden])) #diceSummary .roll-total::before{content:"TOTAL";font:600 11px var(--ui-font);letter-spacing:.14em;border-left:1px solid var(--rule);padding-left:15px;color:var(--ui-muted)}
+#diceDialog.warDice46 #diceSummary{display:none}
+#diceDialog #diceSummary small{flex-basis:100%}
+#diceDialog:not(:has(#dicePick:not([hidden]))){width:min(660px,96vw)}
+/* Acervo da mochila */
+body #itemDialog:has(.baglib-tabs){width:min(960px,96vw);max-width:96vw}
+#itemDialog .baglib-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:0 0 12px}
+body #itemDialog .baglib-tabs button{min-width:0;padding:10px 3px;background:var(--ui-button);color:var(--ui-ink);font:500 15px/1.25 var(--display-face);border:1px solid var(--ui-edge);border-radius:6px}
+body #itemDialog .baglib-tabs button[aria-pressed=true],body #itemDialog button:is([data-baglib-add],[data-baglib-new]){color:#ffe7b4;background:var(--garnet);border:1px solid #d5a85c;box-shadow:inset 0 1px #ffe8a438}
+#itemDialog .bag-tools22{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+body #itemDialog .bag-tools22 :is(input,select,button){width:auto;min-width:0;margin:0;height:39px;padding:0 11px;border-radius:6px;font:500 14px var(--ui-font)}
+body #itemDialog .bag-tools22 :is(input,select){border:1px solid var(--ui-edge);background:var(--ui-field);color:var(--ui-ink)}
+body #itemDialog .bag-tools22 input{flex:1 1 160px}
+#itemDialog .bag-tools22 input::placeholder{color:var(--ui-muted);opacity:.8}
+#itemDialog .baglib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(113px,1fr));gap:9px;max-height:min(53dvh,540px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ui-edge) transparent;padding:5px 4px 5px 2px}
+body #itemDialog .baglib-tile{
+ display:flex;position:relative;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:0;min-height:118px;
+ padding:6px 4px 8px;border-radius:8px;transition:transform .15s,border-color .15s;
+ background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--rar) 14%,transparent),transparent 70%),var(--ui-card);
+ color:var(--ui-ink);border:1px solid color-mix(in srgb,var(--rar) 65%,var(--ui-field));box-shadow:inset 0 0 0 2px var(--recess),0 2px 5px #0003
+}
+#itemDialog .baglib-tile::after{content:"";position:absolute;top:6px;right:7px;width:6px;height:6px;transform:rotate(45deg);background:var(--rar);box-shadow:0 0 5px var(--rar)}
+#itemDialog .bag-art22{display:grid;place-items:center;position:relative;height:67px;width:78px;max-width:100%}
+#itemDialog .bag-art22 img.item-art{width:67px;height:67px;object-fit:contain;filter:drop-shadow(0 3px 4px #0006)}
+#itemDialog .bag-name22{font:500 14px/1.15 var(--display-face);overflow-wrap:anywhere}
+#itemDialog .baglib-tile small,#itemDialog .bag-foot22 small{font:500 12px var(--ui-font);color:var(--ui-muted)}
+#itemDialog .bag-foot22{margin-top:8px;border-top:1px solid var(--rule);padding-top:8px;text-align:right}
+body #itemDialog .baglib-preview{padding:12px;border:1px solid var(--rule);border-radius:9px;background:var(--recess);overflow-wrap:anywhere}
+#itemDialog .baglib-preview-img{flex:none}
+#itemDialog #baglibError:empty{display:none}
+#itemDialog .baglib-preview h3{color:var(--foil);font:500 21px var(--display-face)}
+#itemDialog .baglib-preview p{margin:0;color:var(--ui-muted)}
+#itemDialog .baglib-actions [data-baglib-back]{margin-right:auto}
+#itemDialog .baglib-empty{color:var(--ui-muted)}
+#diceDialog #diceStage:before{pointer-events:none}
+#diceDialog .dice-stage .die-wrap{max-width:100%}
+#diceDialog .roll-summary{overflow-wrap:anywhere}
+@media(max-width:760px){
+ #diceDialog .dice-pick{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #diceDialog .dice-choice{flex-direction:row;gap:5px;padding:4px 0}
+ #diceDialog .dice-choice canvas{width:clamp(37px,11vw,54px)}
+ #diceDialog .dice-choice strong{font-size:14px}
+ #itemDialog .baglib-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body #itemDialog .bag-tools22 input{flex:1 1 60%}
+ body #itemDialog .bag-tools22 select{flex:1 1 38%;order:1}
+ #itemDialog .baglib-grid{grid-template-columns:repeat(auto-fill,minmax(95px,1fr));gap:6px;max-height:calc(90dvh - 280px);min-height:132px}
+ #itemDialog .baglib-preview-img{width:78px;height:78px}
+ #itemDialog .baglib-preview-img .item-art{width:69px;height:69px}
+ #itemDialog .baglib-actions button{flex:1 1 auto}
+ #itemDialog .baglib-actions button[data-baglib-add]{flex-basis:100%}
+ #diceDialog #diceStage{min-height:clamp(155px,28dvh,240px)}
+ #diceDialog #diceStage .die-wrap{min-width:0;width:29%}
+ #diceDialog #diceStage:has(.die-wrap:nth-child(7)) .die-wrap{width:22%}
+ #diceDialog #diceStage:has(.die-wrap:nth-child(15)) .die-wrap{width:17%}
+ #diceDialog .die-wrap small{font-size:11px}
+ #diceDialog .dice-toolbar,#throwTools{gap:5px}
+ #diceDialog .dice-toolbar button{font-size:12px;padding-inline:7px}
+ #diceDialog .multiplier button{width:30px}
+ #diceDialog .multiplier output{min-width:30px}
+ #diceDialog #diceTitle,#itemDialog:has(.baglib-tabs)>h2{gap:8px}
+ #diceTitle::before,#itemDialog:has(.baglib-tabs)>h2::before{width:32px;height:32px}
+ body #itemDialog .baglib-tabs button{font-size:14px}
+ #characterSheet #stats{scroll-snap-type:x proximity;scroll-padding-inline:2px;scrollbar-width:thin}
+ #characterSheet #stats .stat{scroll-snap-align:start}
+}
+@media(max-width:390px){
+ body #itemDialog .baglib-tabs button{font-size:12px}
+ #itemDialog .baglib-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #itemDialog .bag-name22{font-size:13px}
+ #diceDialog .dice-toolbar button{padding-inline:4px}
+ #diceDialog .dice-choice{gap:2px}
+ #diceDialog .dice-choice strong{font-size:13px}
+ #diceDialog .multiplier button{width:26px}
+}
+@media(max-width:345px){#diceDialog .dice-toolbar{flex-wrap:wrap}#diceDialog .dice-toolbar #diceClear{margin-left:auto}#diceDialog .dice-choice canvas{width:33px}}
+@media(prefers-reduced-motion:reduce){#diceDialog .dice-choice,body #itemDialog .baglib-tile{transition:none}}
