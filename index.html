@@ -80,12 +80,13 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="css/styles.css?v=2.2.1">
-<link rel="stylesheet" href="css/chests.css?v=2.2.1">
-<link rel="stylesheet" href="css/caravan.css?v=2.2.1">
-<link rel="stylesheet" href="css/interface.css?v=2.2.1">
-<link rel="stylesheet" href="css/unify.css?v=2.2.1">
-<script src="js/assets.js?v=2.2.1"></script>
+<link rel="stylesheet" href="css/styles.css?v=2.2-final">
+<link rel="stylesheet" href="css/chests.css?v=2.2-final">
+<link rel="stylesheet" href="css/caravan.css?v=2.2-final">
+<link rel="stylesheet" href="css/interface.css?v=2.2-final">
+<link rel="stylesheet" href="css/unify.css?v=2.2-final">
+<script src="js/assets.js?v=2.2-final"></script>
+<link rel="stylesheet" href="css/ficha.css?v=2.2-final">
 </head>
 <body data-app-loading="true">
 <div id="storageLoading" role="status">Carregando campanha do Bregathyel…</div>
@@ -96,10 +97,14 @@
 <nav><div class="menu"><button>Ficha ▾</button><div class="drop"><button data-act="new">+ Novo</button><div class="switch-wrap"><button type="button" id="switchButton">Trocar ▸</button><div id="switchList" class="switch-list"></div></div><button data-act="import">Importar</button><button data-act="export">Exportar ficha</button><button data-act="delete">Excluir</button></div></div><div class="menu"><button>Área do Mestre ▾</button><div class="drop"><button data-act="bestiary">Bibliotecas</button><button data-act="access">Acessos da campanha</button><button data-act="backup">Backup completo</button><button data-act="new-campaign">Nova campanha</button><button data-act="save">Salvar (Ctrl+S)</button></div></div><div class="menu settings-menu" id="settingsMenu"><button type="button" id="settingsTrigger" aria-expanded="false" aria-controls="settingsDrop">⚙ Configurações ▾</button><div class="drop" id="settingsDrop"><button type="button" id="themeSwitch" data-act="theme" role="switch" aria-checked="true" class="theme-switch"><span>Modo Escuro</span><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></button><button data-act="tutorial">Tutorial</button><button data-act="history">História</button><label>Volume <input id="volume" type="range" min="0" max="100" value="70"></label></div></div></nav>
 <time id="lastCampaignSave" hidden></time>
 </header>
-<main id="characterSheet">
-<section class="panel hero"><div><div class="portrait" title="Arraste uma poção ou alimento restaurador da Mochila para usar aqui"><img id="portrait" src="assets/images/7590dbbda5ce18705c0ac50f.webp" alt="Retrato"><button class="upload" data-act="photo" data-tip="Enviar retrato">⇧</button></div><div class="level" id="level"><button data-act="level-">‹</button><span id="levelText"></span><button data-act="level+">›</button></div></div><div class="center"><div class="identity"><div><h1 id="name"></h1><p id="identity"></p></div><div class="bars" id="bars"></div></div><div class="stats" id="stats"></div><div id="heroConditions" class="hero-conditions-inline" role="group" aria-label="Condições do personagem"></div></div><div class="wallet"><div class="coins" id="coins"></div><div class="kills" id="killsControl" role="button" tabindex="0" aria-label="Gerenciar inimigos derrotados"><img src="assets/images/0ce7b31ba264c441335e9433.webp" alt="Caveira"><span id="kills"></span></div></div></section>
-<div class="tabs" id="tabs"></div>
-<section class="panel" id="content"></section>
+<main id="characterSheet"><div class="sheet-column sheet-left">
+<section class="panel hero"><div><div class="portrait" title="Arraste uma poção ou alimento restaurador da Mochila para usar aqui"><img id="portrait" src="assets/images/7590dbbda5ce18705c0ac50f.webp" alt="Retrato"><button class="upload" data-act="photo" data-tip="Enviar retrato">⇧</button></div><div class="level" id="level"><button data-act="level-">‹</button><span id="levelText"></span><button data-act="level+">›</button></div></div><div class="center"><div class="identity"><div><h1 id="name"></h1><p id="identity"></p></div><div class="bars" id="bars"></div></div><div class="stats" id="stats"></div><div id="heroConditions" class="hero-conditions-inline" role="group" aria-label="Condições do personagem"></div></div><div id="heroEquipment"></div><div class="wallet"><div class="coins" id="coins"></div><div class="kills" id="killsControl" role="button" tabindex="0" aria-label="Gerenciar inimigos derrotados"><img src="assets/images/0ce7b31ba264c441335e9433.webp" alt="Caveira"><span id="kills"></span></div></div><aside id="travelFan"  aria-label="Atalhos da aventura">
+<button id="travelToggle" type="button" aria-expanded="false" aria-controls="travelLinks" aria-label="Abrir atalhos"><img src="assets/images/menu_bussola.png" draggable="false" alt=""></button>
+<div id="travelLinks" inert><span class="travel-stroke" aria-hidden="true"></span></div>
+</aside></section>
+</div>
+<div class="panel sheet-column sheet-right"><div class="tabs" id="tabs"></div>
+<section class="panel" id="content"></section></div>
 <section class="panel attributes" id="attributes"></section>
 <small id="appVersion" class="app-version"></small></main>
 <div id="travelLayer" hidden>
@@ -107,11 +112,8 @@
   <div id="travelBar"><h2 id="travelTitle"></h2><button type="button" id="travelClose" aria-label="Fechar">×</button></div>
  </div>
 </div>
-<aside id="travelFan"  aria-label="Atalhos da aventura">
-<button id="travelToggle" type="button" aria-expanded="false" aria-controls="travelLinks" aria-label="Abrir atalhos"><img src="assets/images/menu_bussola.png" draggable="false" alt=""></button>
-<div id="travelLinks" inert></div>
-</aside>
-<script src="js/navigation.js?v=2.2.1"></script>
+
+<script src="js/navigation.js?v=2.2-final"></script>
 <button type="button" id="campToggle" aria-controls="characterSheet" aria-expanded="true" aria-label="Recolher ficha para ver o acampamento">▴ Recolher ficha</button><input hidden type="file" id="file" accept=".json,application/json"><input hidden type="file" id="photo" accept="image/*">
 <dialog id="gmTravel" aria-label="Acessos da campanha"></dialog><dialog id="modal"></dialog>
 <dialog id="coinDialog" aria-label="Gerenciar moedas"></dialog>
@@ -119,27 +121,27 @@
 <dialog id="siteDialog" aria-labelledby="siteDialogTitle"><form method="dialog" id="siteDialogForm"><h2 id="siteDialogTitle"></h2><p id="siteDialogMessage" hidden></p><input type="number" step="1" id="siteDialogValue" class="dialog-value" aria-label="Valor" hidden disabled><div class="dialog-actions"><button id="siteDialogOK" value="ok" type="submit">OK</button><button id="siteDialogCancel" value="cancel" type="button">Cancelar</button></div></form></dialog>
 <dialog id="diceDialog" aria-labelledby="diceTitle"><h2 id="diceTitle">Rolar dados</h2><div class="dice-pick" id="dicePick"></div><div class="dice-toolbar"><div id="throwTools"><div class="multiplier"><button type="button" id="fewerDice" aria-label="Diminuir quantidade">−</button><output id="throwCount">1×</output><button type="button" id="moreDice" aria-label="Aumentar quantidade">+</button></div><button type="button" id="againDice" disabled>Rolar de novo</button></div><button type="button" id="diceClear" aria-label="Limpar a mesa de dados">Limpar mesa</button></div><div class="dice-stage" id="diceStage"></div><div aria-live="polite" id="diceSummary" class="roll-summary" aria-live="polite"></div><div class="dice-actions"><button type="button" id="diceRoll">Rolar novamente</button><button type="button" id="diceApplyPrice" hidden disabled>Aplicar valor</button><button type="button" id="arenaDamageNext" hidden>Rolar dano</button><button type="button" id="diceClose">Fechar</button></div></dialog>
 <div id="notice" class="notice" hidden></div>
-<script src="js/00-storage.js?v=2.2.1"></script>
-<script src="js/01-core.js?v=2.2.1"></script>
-<script src="js/02-dice.js?v=2.2.1"></script>
-<script src="js/03-inventory.js?v=2.2.1"></script>
-<script src="js/04-powers.js?v=2.2.1"></script>
-<script src="js/merchant-dialogues.js?v=2.2.1"></script>
-<script src="js/05-market.js?v=2.2.1"></script>
-<script src="js/06-bestiary.js?v=2.2.1"></script>
-<script src="js/07-arena.js?v=2.2.1"></script>
-<script src="js/08-backup.js?v=2.2.1"></script>
-<script src="js/09-combat-ui.js?v=2.2.1"></script>
-<script src="js/10-libraries.js?v=2.2.1"></script>
-<script src="js/11-rewards.js?v=2.2.1"></script>
-<script src="js/11-forge.js?v=2.2.1"></script>
-<script src="js/12-journal.js?v=2.2.1"></script>
-<script src="js/13-ui-polish.js?v=2.2.1"></script>
-<script src="js/14-history.js?v=2.2.1"></script>
-<script src="js/15-treasures.js?v=2.2.1"></script>
-<script src="js/16-legendary-enchant.js?v=2.2.1"></script>
-<script src="js/17-caravan.js?v=2.2.1"></script>
-<script src="js/18-chest-security.js?v=2.2.1"></script>
-<script src="js/19-campaign.js?v=2.2.1"></script>
-<script src="js/20-organizations.js?v=2.2.1"></script></body>
+<script src="js/00-storage.js?v=2.2-final"></script>
+<script src="js/01-core.js?v=2.2-final"></script>
+<script src="js/02-dice.js?v=2.2-final"></script>
+<script src="js/03-inventory.js?v=2.2-final"></script>
+<script src="js/04-powers.js?v=2.2-final"></script>
+<script src="js/merchant-dialogues.js?v=2.2-final"></script>
+<script src="js/05-market.js?v=2.2-final"></script>
+<script src="js/06-bestiary.js?v=2.2-final"></script>
+<script src="js/07-arena.js?v=2.2-final"></script>
+<script src="js/08-backup.js?v=2.2-final"></script>
+<script src="js/09-combat-ui.js?v=2.2-final"></script>
+<script src="js/10-libraries.js?v=2.2-final"></script>
+<script src="js/11-rewards.js?v=2.2-final"></script>
+<script src="js/11-forge.js?v=2.2-final"></script>
+<script src="js/12-journal.js?v=2.2-final"></script>
+<script src="js/13-ui-polish.js?v=2.2-final"></script>
+<script src="js/14-history.js?v=2.2-final"></script>
+<script src="js/15-treasures.js?v=2.2-final"></script>
+<script src="js/16-legendary-enchant.js?v=2.2-final"></script>
+<script src="js/17-caravan.js?v=2.2-final"></script>
+<script src="js/18-chest-security.js?v=2.2-final"></script>
+<script src="js/19-campaign.js?v=2.2-final"></script>
+<script src="js/20-organizations.js?v=2.2-final"></script></body>
 </html>
