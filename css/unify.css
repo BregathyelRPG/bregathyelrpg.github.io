@@ -113,7 +113,7 @@ body dialog>.v092-dialog-close:disabled{opacity:.42;cursor:default}
 body dialog :is(.dialog-actions,.baglib-actions,.rest-actions,.sc-actions){gap:9px;align-items:center;flex-wrap:wrap}
 body dialog :is(.dialog-actions,.baglib-actions,.rest-actions,.sc-actions) button{min-height:38px;border-radius:var(--r-sm);font:600 14px/1.25 var(--ui-font)}
 body dialog input[type=file]::file-selector-button{background:var(--ui-button);color:var(--ui-ink)}
-#diceDialog::backdrop{background:#090605b8;backdrop-filter:blur(4px)}
+#diceDialog::backdrop{background:#090605d0;backdrop-filter:none}
 #diceDialog{width:min(890px,96vw);max-width:96vw;--felt:#fce0a1}
 #diceDialog #diceTitle,#itemDialog:has(.baglib-tabs)>h2{display:flex;align-items:center;gap:12px}
 #diceTitle::before,#itemDialog:has(.baglib-tabs)>h2::before{
