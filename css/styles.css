@@ -7041,13 +7041,13 @@ body.light #libMessage {
   --sheet-corner: #e5be78;
   --sheet-shadow: #100a07;
 }
-#characterSheet > .panel {
+:is(#characterSheet > .panel,#characterSheet .sheet-column > .panel) {
   position: relative;
   border: 3px double var(--sheet-rim);
   border-radius: 12px;
   box-shadow: inset 0 0 0 3px var(--sheet-shadow),inset 0 0 0 4px var(--sheet-inlay),0 4px 14px #0009;
 }
-#characterSheet > .panel::before {
+:is(#characterSheet > .panel,#characterSheet .sheet-column > .panel)::before {
   content: '';
   position: absolute;
   inset: 6px;
@@ -7106,7 +7106,7 @@ body.light #libMessage {
   box-shadow: inset 0 0 0 2px #c59b5666,inset 0 2px 0 #ecc78344;
   color: #ffe3a8;
 }
-#characterSheet > .panel h2 {
+:is(#characterSheet > .panel,#characterSheet .sheet-column > .panel) h2 {
   color: #e7c68a;
   text-shadow: 0 1px 2px #0007;
 }
@@ -7116,11 +7116,11 @@ body.light #characterSheet {
   --sheet-corner: #795327;
   --sheet-shadow: #f4e6c9;
 }
-body.light #characterSheet > .panel {
+body.light :is(#characterSheet > .panel,#characterSheet .sheet-column > .panel) {
   box-shadow: inset 0 0 0 3px #f5e7c9,inset 0 0 0 4px var(--sheet-inlay),0 4px 14px #0006;
 }
 body.light #characterSheet .hero .identity h1,
-body.light #characterSheet > .panel h2 {
+body.light :is(#characterSheet > .panel,#characterSheet .sheet-column > .panel) h2 {
   color: #50331a;
   text-shadow: none;
 }
@@ -7142,7 +7142,7 @@ body.light #characterSheet .wallet {
   box-shadow: inset 0 0 0 2px #ead8b6;
 }
 @media(max-width:600px) {
-  #characterSheet > .panel::before {
+  :is(#characterSheet > .panel,#characterSheet .sheet-column > .panel)::before {
     inset: 5px;
     background-size: 12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px;
   }

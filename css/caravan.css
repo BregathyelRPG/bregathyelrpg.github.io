@@ -148,15 +148,15 @@
 #forgeDialog button{min-width:0;color:var(--ink);background:#2d2119;border:1px solid var(--edge);border-radius:7px;cursor:pointer;padding:9px 13px;font:14px Georgia,serif;transition:border-color .18s,filter .18s,background-color .18s}
 #forgeDialog button:hover:not(:disabled),#forgeDialog button:focus-visible{border-color:var(--trim);filter:brightness(1.2)}
 #forgeDialog button:focus-visible{outline:2px solid var(--trim);outline-offset:2px}
-#forgeDialog .fg-close{position:absolute;right:12px;top:12px;border-color:#c17b50;background:#591912ed;width:32px;height:32px;font:24px/1 Georgia;padding:0}
+#forgeDialog .fg-close{position:absolute;right:12px;top:12px;border-color:#c17b50;background:#591912ed;width:32px;height:32px;font:24px/1 Georgia,serif;padding:0}
 #forgeDialog .fg-stage{display:grid;grid-template-columns:1fr 72px 1fr;align-items:start;background:radial-gradient(ellipse,rgba(var(--glow),.12),transparent 70%);margin-bottom:16px}
 #forgeDialog .fg-slot{padding:4px 0;background:none;border:0;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:5px;overflow-wrap:anywhere;text-align:center}
-#forgeDialog .fg-slot strong{font:normal 17px/1.15 Georgia;max-width:100%}
+#forgeDialog .fg-slot strong{font:normal 17px/1.15 Georgia,serif;max-width:100%}
 #forgeDialog .fg-slot .fg-detail{max-width:100%}
 #forgeDialog .fg-frame,#forgeDialog .fg-thumb{display:grid;place-items:center;position:relative;background:radial-gradient(ellipse at 50% 60%,rgba(var(--glow),.15),#100d0b 80%);border:1px solid var(--rar);border-radius:10px;box-shadow:0 0 0 3px #100c09,0 0 0 4px #84664766,inset 0 0 14px #0009}
 #forgeDialog .fg-frame{width:clamp(84px,23vw,112px);aspect-ratio:1;margin:3px auto 10px;transition:box-shadow .2s}
 #forgeDialog .fg-frame:not(.filled):before{content:'';position:absolute;inset:19%;transform:rotate(45deg);border:1px solid rgba(var(--glow),.3)}
-#forgeDialog .fg-frame i{font:32px Georgia;color:var(--trim)}
+#forgeDialog .fg-frame i{font:32px Georgia,serif;color:var(--trim)}
 #forgeDialog .fg-slot:hover .fg-frame{box-shadow:0 0 19px rgba(var(--glow),.38)}
 #forgeDialog .fg-frame img,#forgeDialog .fg-thumb img{position:static;width:92%;height:92%;min-height:0;object-fit:contain;max-width:100%;max-height:100%;grid-area:1/1}
 #forgeDialog .fg-frame,#forgeDialog .fg-thumb{grid-template: minmax(0,1fr) / minmax(0,1fr)}
@@ -165,9 +165,9 @@
 #forgeDialog .fg-seal{position:relative;display:grid;place-items:center;width:50px;height:50px;border:3px double var(--trim);border-radius:50%;background:#1e150f;color:var(--trim);font-size:28px;box-shadow:0 0 24px rgba(var(--glow),.17)}
 #forgeDialog .fg-seal svg{width:26px;height:26px}
 #forgeDialog .fg-preview{display:grid;grid-template-columns:1fr auto;gap:10px;padding:15px 17px;border:1px solid #67534180;background:#08070666;border-radius:9px;align-items:center;overflow-wrap:anywhere}
-#forgeDialog .fg-preview strong{font:normal 17px Georgia}
+#forgeDialog .fg-preview strong{font:normal 17px Georgia,serif}
 #forgeDialog .fg-odds{text-align:right}
-#forgeDialog .fg-odds b{font:23px/1 Georgia;color:var(--ink)}
+#forgeDialog .fg-odds b{font:23px/1 Georgia,serif;color:var(--ink)}
 #forgeDialog .fg-track,#forgeDialog .fg-preview>small{grid-column:1/-1}
 #forgeDialog .fg-track{height:5px;border-radius:6px;background:#3b3027;overflow:hidden}
 #forgeDialog .fg-track i{display:block;height:100%;background:linear-gradient(90deg,rgba(var(--glow),.7),var(--trim))}
@@ -183,7 +183,7 @@
 #forgeDialog .fg-list button[data-pick],#forgeDialog .fg-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px;text-align:left;border:1px solid #66503c;border-radius:8px;background:#211912}
 #forgeDialog .fg-row{grid-template-columns:48px minmax(0,1fr) auto auto;gap:9px}
 #forgeDialog .fg-row button{padding:8px}
-#forgeDialog .fg-list strong{font:16px Georgia}
+#forgeDialog .fg-list strong{font:16px Georgia,serif}
 #forgeDialog .fg-list div,#forgeDialog h3{overflow-wrap:anywhere}
 #forgeDialog .fg-list div small{margin-top:4px}
 #forgeDialog .fg-thumb{width:42px;height:42px;flex:none;border-radius:6px}
