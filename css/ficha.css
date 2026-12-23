@@ -187,6 +187,24 @@ body:not(.camp-view) main#characterSheet{display:grid;grid-template-columns:minm
 @media(max-width:1099px){
  #characterSheet #content>.inventory>.other-tab{grid-column:1/-1}
 }
+@media(min-width:1100px){
+ body:not(.camp-view):not(.arena-view) main#characterSheet{height:auto;min-height:calc(100dvh - var(--sheet-header-height,81px));grid-template-rows:auto minmax(82px,1fr) 24px}
+ #characterSheet .sheet-right.panel{min-height:calc(min(25.375vw,456.75px) + 138px)}
+ #characterSheet #heroEquipment .gear-slot{aspect-ratio:1;height:auto;max-height:none;width:100%}
+ #characterSheet #content>.inventory:has(>div>.bag){--bag-height:calc((100cqw - 12px)*.7*5/8 - 2.25px);grid-template-columns:minmax(0,7fr) minmax(0,3fr)}
+ #characterSheet #content>.inventory:has(>div>.bag) .prepared-row{font-size:clamp(12px,1vw,15px);gap:5px;padding:3px 5px;min-width:0}
+ #characterSheet #content>.inventory:has(>div>.bag) .prepared-row>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #characterSheet #content>.inventory:has(>div>.bag) .prepared-row small{display:block;white-space:normal}
+ #characterSheet #content>.inventory:has(>div>.bag) h2{font-size:clamp(16px,1.43vw,22px)}
+}
+@media(min-width:1100px) and (min-height:761px){
+ #characterSheet .sheet-right.panel{min-height:calc(min(25.375vw,456.75px) + 158px)}
+}
+@media(min-width:1100px) and (max-height:760px){
+ #characterSheet .hero{grid-template-columns:minmax(118px,31%) minmax(0,1fr)}
+ #characterSheet .hero .track{height:22px}
+ #characterSheet .hero .level,#characterSheet .hero #heroConditions.hero-conditions-inline{height:30px}
+}
 
 
 /* A faixa de atributos absorve o espaço vertical livre sem deslocar os painéis. */
@@ -211,65 +229,80 @@ body:not(.camp-view) main#characterSheet{display:grid;grid-template-columns:minm
  #characterSheet #content>.inventory:has(>.other-tab):not(:has(>.prepared)){grid-template-columns:1fr}
 }
 
-
-/* Ficha lateral: ajuste do cursor e dos medidores. */
-#characterSheet #attributes .attribute strong[data-tip]{cursor:default}
-#characterSheet .hero .track .resource-value{
- position:absolute;top:0;bottom:0;right:8px;left:auto;display:flex;align-items:center;
- line-height:1;transform:none;margin:0;padding:0;font-variant-numeric:tabular-nums;
- font-size:clamp(12px,1.1vw,16px);font-weight:700;
-}
-/* Traço de espadada: o recorte angular percorre os mesmos ângulos dos atalhos. */
-@property --stroke-sweep{syntax:"<angle>";inherits:false;initial-value:0deg}
-#travelFan{
- --stroke-rotation:-90deg;
- --needle-turn:37.5deg;
- --icon-dimension:calc(var(--size)*.88);
-}
-#travelFan #travelToggle{position:relative;z-index:3}
-#travelFan #travelToggle img{transform-origin:52% 59.6%;transition:rotate 0.135s cubic-bezier(.2,.7,.25,1),filter 0.09s,scale 0.09s}
-#travelFan #travelToggle[aria-expanded=true] img{rotate:var(--needle-turn)}
-#travelFan #travelLinks{isolation:isolate;overflow:visible}
-/* Arte original do corte, sem fundo. */
-#travelFan #travelLinks .travel-stroke{
- display:block;position:absolute;left:52%;top:59.6%;width:calc(var(--radius)*2.482);
- height:calc(var(--radius)*2.482);pointer-events:none;
- transform:translate(-50%,-50%) rotate(var(--stroke-rotation));transform-origin:50% 50%;
- background-image:url('../assets/images/sword_symmetric.png');background-repeat:no-repeat;background-size:100% 100%;
- filter:brightness(.92) saturate(1.04);
- --stroke-sweep:0deg;opacity:0;
- mask-image:conic-gradient(from 72deg at 50% 50%,#000 0deg var(--stroke-sweep),transparent calc(var(--stroke-sweep) + 3deg) 360deg);
- transition:--stroke-sweep 0.17s linear,opacity 0.06s linear 0.135s,filter 0.11s;
-}
-#travelFan #travelToggle[aria-expanded=true]+#travelLinks .travel-stroke{
- --stroke-sweep:111deg;opacity:.95;transition:--stroke-sweep 0.17s linear,opacity 0.05s linear,filter 0.11s;animation:travel-slash-glow 0.2s ease-out both
-}
-@keyframes travel-slash-glow{0%{filter:brightness(1.17) saturate(1.13)} 100%{filter:brightness(.92) saturate(1.04)}}
-#travelFan #travelLinks button{
- --fan-x:var(--fx);--fan-y:var(--fy);
- width:var(--icon-dimension);height:var(--icon-dimension);inset:auto;
- left:calc(var(--size)*.52 - var(--icon-dimension)/2);top:calc(var(--size)*.596 - var(--icon-dimension)/2);
- z-index:2;
- transform:translate(calc(var(--radius)*var(--fan-x)),calc(var(--radius)*var(--fan-y))) scale(.72);
- transition:opacity 0.045s linear,transform 0.05s ease,visibility 0s linear;
- transition-delay:var(--exit-delay),var(--exit-delay),calc(var(--exit-delay) + 50ms);
-}
-#travelFan #travelToggle[aria-expanded=true]+#travelLinks button{
- transform:translate(calc(var(--radius)*var(--fan-x)),calc(var(--radius)*var(--fan-y))) scale(1);
- transition-delay:var(--delay),var(--delay),var(--delay);
-}
-#travelFan #travelLinks button img{filter:none}
-#travelFan #travelLinks button:is(:hover,:focus-visible):not(:disabled) img{filter:brightness(1.18)}
-#travelFan #travelLinks button:disabled img{filter:grayscale(1) brightness(.68)}
 @media(min-width:1100px){
- #characterSheet .hero #travelFan{
-  --stroke-rotation:0deg;--needle-turn:127.5deg;
- }
- #characterSheet .hero #travelFan #travelLinks button{--fan-x:calc(-1 * var(--fy));--fan-y:var(--fx)}
- #characterSheet .hero #travelFan #travelToggle[aria-expanded=true]+#travelLinks button{
-  transform:translate(calc(var(--radius)*var(--fan-x)),calc(var(--radius)*var(--fan-y))) scale(1);
- }
+#characterSheet .sheet-left{container-type:inline-size}
+#characterSheet .sheet-left>.hero{
+ --pad:clamp(12px,2.5cqw,18px);--gap:clamp(5px,1.2cqw,9px);
+ padding:var(--pad);gap:var(--gap);
+ grid-template-columns:22% 7% minmax(0,1fr) 23% clamp(44px,9.5cqw,62px);
+ grid-template-rows:minmax(52px,auto) auto auto minmax(max(215px,39cqw),1fr) auto;
+ grid-template-areas:"portrait portrait name level compass" "portrait portrait stats stats stats" "portrait portrait equipment equipment equipment" "bars conditions equipment equipment equipment" "wallet wallet wallet wallet wallet";
 }
-@media(prefers-reduced-motion:reduce){
- #travelFan #travelLinks .travel-stroke,#travelFan #travelLinks button,#travelFan #travelToggle img{transition:none!important;animation:none!important}
+#characterSheet .hero .identity>div:first-child{padding:0;min-width:0}
+#characterSheet .hero .identity :is(#name,#identity){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:0}
+#characterSheet .hero .identity #name{font-size:clamp(20px,5.45cqw,38px)}
+#characterSheet .hero .identity #identity{font-size:clamp(10px,2.2cqw,14px)}
+#characterSheet .hero #level{height:clamp(28px,6cqw,38px);align-self:center;font-size:clamp(12px,2.6cqw,17px);min-width:0;white-space:nowrap}
+#characterSheet .hero #level button{width:20%;min-width:0;padding:0}
+#characterSheet .hero #travelFan{top:calc(var(--pad) + 1px);right:var(--pad);--size:clamp(44px,9.5cqw,62px)}
+#characterSheet .hero .portrait{width:100%;height:100%;min-height:0;align-self:stretch}
+#characterSheet .hero #stats{gap:3px}
+#characterSheet .hero #stats .stat{padding:6px 0}
+#characterSheet .hero #stats .stat>small{font-size:clamp(8px,1.8cqw,12px);letter-spacing:0}
+#characterSheet .hero #stats .stat>strong{font-size:clamp(14px,3.2cqw,22px);margin-top:3px}
+#characterSheet #heroEquipment{align-self:stretch;min-height:0}
+#characterSheet #heroEquipment>div{height:100%}
+#characterSheet #heroEquipment .equipment{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));height:100%;gap:var(--gap)}
+#characterSheet #heroEquipment .gear-slot{aspect-ratio:auto;height:100%;min-height:0;padding:3px;background-color:#110b0866}
+#characterSheet #heroEquipment .gear-slot img{object-fit:contain}
+#characterSheet .hero #bars{align-self:stretch;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#characterSheet .hero #bars .bar{display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;min-width:0;gap:4px;text-align:center;font-size:clamp(12px,2.6cqw,17px)}
+#characterSheet .hero #bars .track{height:100%;width:100%;min-width:0;border-radius:6px;cursor:ns-resize;background:#0b0908d9}
+#characterSheet .hero #bars .fill{position:absolute;bottom:0;width:100%!important;height:var(--filled);background:linear-gradient(90deg,#820915,#ef3441 36%,#a80b17 70%,#55050d)}
+#characterSheet .hero #bars .mana .fill{background:linear-gradient(90deg,#074777,#39bff9 36%,#0c7fb8 70%,#063b6d)}
+#characterSheet .hero #bars .xp .fill{background:linear-gradient(90deg,#928c80,#fffdf5 36%,#d1cfc9 70%,#78746e)}
+#characterSheet .hero #bars .resource-value{inset:0;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:clamp(13px,2.8cqw,18px);text-shadow:0 1px 3px #000,0 0 4px #000;white-space:nowrap}
+#characterSheet .hero #heroConditions.hero-conditions-inline{display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);height:100%;min-height:0;gap:2px}
+#characterSheet .hero #heroConditions .hero-condition-chip{padding:0;overflow:hidden}
+#characterSheet .hero #heroConditions .hero-condition-chip img{max-height:100%;object-fit:contain}
+}
+@media(min-width:1100px){
+#characterSheet .hero #heroConditions.hero-conditions-inline,#characterSheet #heroEquipment,#characterSheet .hero #bars{contain:size;height:auto;align-self:stretch}
+#characterSheet .hero #heroConditions .hero-condition-chip{display:block}
+#characterSheet .hero #heroConditions .hero-condition-chip img{display:block;width:100%;height:100%;min-height:0}
+#characterSheet .sheet-left>.hero{grid-template-rows:minmax(52px,auto) auto auto minmax(max(206px,37cqw),1fr) auto}
+#characterSheet .hero .portrait{height:auto;aspect-ratio:1}
+}
+@media(min-width:1100px){
+ body:not(.camp-view):not(.arena-view) main#characterSheet{height:auto;grid-template-rows:max-content minmax(82px,1fr) 24px}
+ #characterSheet .sheet-left{min-height:min-content}
+ #characterSheet .hero #bars .resource-value{text-shadow:0 1px 2px #000,0 0 4px #000,0 0 2px #000}
+}
+@media(min-width:1100px){
+ #characterSheet .sheet-left>.hero{
+ grid-template-rows:minmax(30px,auto) auto auto auto minmax(max(206px,37cqw),1fr) auto;
+ grid-template-areas:"portrait portrait name level compass" "portrait portrait classes classes compass" "portrait portrait stats stats stats" "portrait portrait equipment equipment equipment" "bars conditions equipment equipment equipment" "wallet wallet wallet wallet wallet";
+ }
+ #characterSheet .hero .identity>div:first-child{display:contents}
+ #characterSheet .hero .identity #name{grid-area:name;min-width:0}
+ #characterSheet .hero .identity #identity{grid-area:classes;min-width:0;white-space:normal;text-overflow:clip;overflow:visible;overflow-wrap:anywhere;line-height:1.23;font-size:clamp(11px,2.35cqw,15px);margin:0 0 3px}
+ #characterSheet .hero #bars .bar{justify-items:center;grid-template-columns:minmax(0,1fr)}
+ #characterSheet .hero #bars .track{width:clamp(17px,3.55cqw,23px);border-radius:5px}
+ #characterSheet .hero #bars .resource-value{font-size:clamp(12px,2.48cqw,15px)}
+}
+
+@media(min-width:1100px){
+ #characterSheet .sheet-left>.hero{
+ grid-template-rows:minmax(30px,auto) auto auto minmax(max(230px,41cqw),1fr) auto;
+ grid-template-areas:"portrait portrait name level compass" "portrait portrait classes classes compass" "portrait portrait stats stats stats" "bars conditions equipment equipment equipment" "wallet wallet wallet wallet wallet";
+ }
+ #characterSheet .hero .portrait{align-self:center}
+ #characterSheet .hero #stats .stat{padding:clamp(7px,1.8cqw,13px) 0}
+ #characterSheet .hero #bars{grid-template-columns:repeat(3,clamp(19px,3.8cqw,24px));justify-content:center;gap:clamp(5px,1cqw,7px)}
+ #characterSheet .hero #bars .bar{font-size:clamp(11px,2.2cqw,15px)}
+ #characterSheet .hero .wallet{padding:2px 5px;gap:5px;align-self:end;margin:0;min-height:0}
+ #characterSheet .hero #coins{align-items:center;gap:3px;justify-content:space-around}
+ #characterSheet .hero #coins [data-coin]{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 2px;min-width:0}
+ #characterSheet .hero #coins [data-coin] img,#characterSheet .hero .wallet .kills img{width:clamp(24px,5.5cqw,34px);height:clamp(24px,5.5cqw,34px);flex:none}
+ #characterSheet .hero #coins strong,#characterSheet .hero .wallet .kills{font-size:clamp(15px,3cqw,20px);line-height:1.1;overflow-wrap:anywhere}
 }
