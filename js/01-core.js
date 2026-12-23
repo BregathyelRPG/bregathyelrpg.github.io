@@ -1,10 +1,8 @@
-
-
 'use strict';
 // ==============================================================================
 // NÚCLEO — constantes, regras de atributos, estado e armazenamento
 // ==============================================================================
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.2.1';
 const appVersionLabel = document.getElementById('appVersion');
 if (appVersionLabel)
     appVersionLabel.textContent = 'Bregathyel · v' + APP_VERSION;
@@ -271,9 +269,12 @@ function render() {
     $('kills').textContent = p.kills;
     renderResources();
     $('stats').innerHTML = heroStats(p);
-    $('heroConditions').innerHTML = renderCharacterConditions(p); $('heroEquipment').innerHTML = gearPanel();
+    $('heroConditions').innerHTML = renderCharacterConditions(p); $('heroEquipment').innerHTML = isClassicSheet() ? '' : gearPanel();
     $('coins').innerHTML = ['Ouro', 'Prata', 'Bronze'].map((n, i) => `<div data-coin="${i}" role="button" tabindex="0" aria-label="Gerenciar ${n}"><img src="${['assets/images/beaceba8a79b8bd64ebc71c3.webp', 'assets/images/5a5405fd7fd92c6bf69f9c36.webp', 'assets/images/988dba89541f904a9c08271c.webp'][i]}"><small style="display:block">${n}</small><strong>${p.coins[i]}</strong></div>`).join('');
-    $('attributes').innerHTML = (`<div><h2>Pontos de atributos</h2><small>Disponíveis: ${p.xp}</small>${!validInitialAttrs(p) && state.characters.includes(p) ? '<br><button data-act="initial-attrs" style="font-size:12px;margin-top:5px">Confirmar atributos iniciais</button>' : ''}</div>` + names.map((n, i) => `<div class="attribute"><button type="button" class="attribute-test" data-attribute-test="${i}" aria-label="Testar ${esc(n)}">${n} <span class="attribute-mod ${m[i] < 0 ? 'negative-mod' : ''}">${m[i] < 0 ? '−' + Math.abs(m[i]) : sign(m[i])}</span></button><div><button data-attr="${i}" data-delta="-1" ${canDecreaseAttr(p, i) ? '' : 'disabled'} data-tip="${validInitialAttrs(p) ? 'Mínimo inicial: ' + attrFloor(p, i) : 'Confirme os atributos iniciais'}">−</button><strong data-tip="${ea[i] !== p.attrs[i] ? `Base: ${p.attrs[i]} · Equipamentos: ${sign(ea[i] - p.attrs[i])}` : `Base: ${p.attrs[i]}`}${validInitialAttrs(p) ? ` · Inicial: ${p.initialAttrs[i]}` : ''}">${ea[i]}</strong><button data-attr="${i}" data-delta="1" ${p.xp < 1 ? 'disabled' : ''}>+</button></div></div>`).join(''));
+    $('portrait').closest('.portrait').classList.toggle('xp-ready',p.xp>0);
+    $('portrait').setAttribute('aria-label','Pontos de atributos. Disponíveis: '+p.xp);
+    $('attributes').innerHTML = (`<div class="growth-head"><img alt="" id="growthPortrait"><div><h2>Pontos de atributos</h2><small>${esc(p.name)} · Nível ${p.level}</small></div><aside class="reserve"><b>${p.xp}</b><span>XP disponível</span></aside>${!validInitialAttrs(p) && state.characters.includes(p) ? '<br><button data-act="initial-attrs" style="font-size:12px;margin-top:5px">Confirmar atributos iniciais</button>' : ''}</div>` + names.map((n, i) => `<div class="attribute"><button type="button" class="attribute-test" data-attribute-test="${i}" aria-label="Testar ${esc(n)}"><span aria-hidden="true" class="emblem9" style="background-position:${(i%3)*50}% ${i<3?0:100}%"></span>${n} <span class="attribute-mod ${m[i] < 0 ? 'negative-mod' : ''}">${m[i] < 0 ? '−' + Math.abs(m[i]) : sign(m[i])}</span></button><div><button data-attr="${i}" data-delta="-1" ${canDecreaseAttr(p, i) ? '' : 'disabled'} data-tip="${validInitialAttrs(p) ? 'Mínimo inicial: ' + attrFloor(p, i) : 'Confirme os atributos iniciais'}">−</button><strong data-tip="${ea[i] !== p.attrs[i] ? `Base: ${p.attrs[i]} · Equipamentos: ${sign(ea[i] - p.attrs[i])}` : `Base: ${p.attrs[i]}`}${validInitialAttrs(p) ? ` · Inicial: ${p.initialAttrs[i]}` : ''}">${ea[i]}</strong><button data-attr="${i}" data-delta="1" ${p.xp < 1 ? 'disabled' : ''}>+</button></div></div>`).join(''));
+    $('growthPortrait').src=$('portrait').src;
     renderTab();
     persist();
 }
@@ -372,7 +373,16 @@ function playResourceSound(kind) {
 
 const levelColors = ['', '210,233,255', '73,217,239', '55,139,255', '151,97,245', '232,75,206', '255,65,65', '255,139,43', '255,212,71'];
 let boltTimer = 0, boltStage = 0;
-const reducedBolts = matchMedia('(prefers-reduced-motion: reduce)');
+const effectsButton=document.getElementById('levelEffects');
+let levelFxEnabled=true;
+try {levelFxEnabled=localStorage.getItem('bregathyel.levelAnimation')!=='off'} catch{}
+effectsButton.setAttribute('aria-checked',String(levelFxEnabled));
+effectsButton.addEventListener('click',()=>{
+ levelFxEnabled=!levelFxEnabled;
+ effectsButton.setAttribute('aria-checked',String(levelFxEnabled));
+ try{localStorage.setItem('bregathyel.levelAnimation',levelFxEnabled?'on':'off')}catch{}
+ renderLevelAura(c().level);
+});
 const boltNS = 'http://www.w3.org/2000/svg';
 const boltRand = (a, b) => a + Math.random() * (b - a);
 const boltClamp = (v, max) => Math.max(1, Math.min(max - 1, v));
@@ -410,7 +420,7 @@ function boltPath(group, points, branch = false) {
     }
 }
 
-function spawnBolt(svg, w, h) {
+function spawnBolt(svg, w, h, rim=false) {
     const x = boltRand(8, w - 8), y = boltRand(4, h - 4), direction = boltRand(0, Math.PI * 2), len = boltRand(15, Math.min(66, Math.max(25, h * 1.4)));
     let a = [x, y], b = [boltClamp(x + Math.cos(direction) * len, w), boltClamp(y + Math.sin(direction) * len, h)];
     if (Math.random() < .38) {
@@ -418,6 +428,11 @@ function spawnBolt(svg, w, h) {
         b = [boltClamp(x + boltRand(-28, 28), w), boltRand(h * .54, h - 1)];
         if (Math.random() < .25)
             [a, b] = [b, a];
+    }
+    if (rim) {
+        const yEdge=Math.random()<.5?5:h-5;
+        a=[boltRand(3,w*.28),yEdge]; b=[boltRand(w*.68,w-3),yEdge];
+        if(Math.random()<.5)[a,b]=[b,a];
     }
     const pts = boltPoints(a, b, w, h), g = document.createElementNS(boltNS, 'g');
     g.setAttribute('class', 'bolt-strike');
@@ -434,7 +449,7 @@ function spawnBolt(svg, w, h) {
     const t = setTimeout(() => {
         g.remove();
         boltCleanup.delete(t);
-    }, 480);
+    }, 650);
     boltCleanup.add(t);
 }
 
@@ -442,7 +457,7 @@ function scheduleBolts(delay) {
     boltTimer = setTimeout(() => {
         boltTimer = 0;
         const el = $('level'), svg = el.querySelector('.level-bolts');
-        if (!svg || !el.classList.contains('lightning') || document.hidden || reducedBolts.matches) {
+        if (!svg || !el.classList.contains('lightning') || document.hidden || !levelFxEnabled) {
             stopBolts();
             return;
         }
@@ -451,7 +466,7 @@ function scheduleBolts(delay) {
             svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
             const r = Math.random(), n = r < .52 ? 1 : r < .87 ? 2 : 3;
             for (let i = 0; i < n; i++)
-                spawnBolt(svg, w, h);
+                spawnBolt(svg, w, h, i===0);
         }
         scheduleBolts(boltStage === 8 ? boltRand(520, 1050) : boltRand(700, 1450));
     }, delay);
@@ -460,6 +475,7 @@ function scheduleBolts(delay) {
 function renderLevelAura(level) {
     const el = $('level'), stage = Math.min(8, Math.floor((Math.max(1, level) - 1) / 5)), progress = stage ? Math.min(1, ((level - 1) % 5) / 4) : 0;
     el.dataset.stage = stage;
+    el.classList.toggle('fx-on',levelFxEnabled);
     el.classList.toggle('evolved', stage > 0);
     el.classList.toggle('lightning', stage >= 7);
     el.style.setProperty('--aura-rgb', levelColors[stage] || '180,140,75');
@@ -468,7 +484,7 @@ function renderLevelAura(level) {
     if (!el.querySelector('.level-bolts'))
         el.insertAdjacentHTML('beforeend', '<svg class="level-bolts" aria-hidden="true"></svg>');
     boltStage = stage;
-    if (stage >= 7 && !reducedBolts.matches && !document.hidden) {
+    if (stage >= 7 && levelFxEnabled && !document.hidden) {
         if (!boltTimer)
             scheduleBolts(110);
     }
@@ -476,7 +492,7 @@ function renderLevelAura(level) {
         stopBolts();
 }
 document.addEventListener('visibilitychange', () => renderLevelAura(c().level));
-reducedBolts.addEventListener('change', () => renderLevelAura(c().level));
+
 function chooseSubclass(reselect = false) {
     const p = c(), options = subclassesByClass[p.class] || [], dlg = $('modal');
     if ((p.subclass && !reselect) || p.level < 3 || !options.length || dlg.open)
@@ -517,7 +533,7 @@ function renderResources() {
 
 function updateTrack(el, p = c()) {
     const k = el.dataset.resource, max = resourceMax(k, p), v = Math.max(0, Number(p[k]) || 0);
-    el.querySelector('.fill').style.width = clamp(v / Math.max(1, max) * 100, 0, 100) + '%';
+    el.style.setProperty('--filled',clamp(v / Math.max(1,max)*100,0,100)+'%'); el.querySelector('.fill').style.width = clamp(v / Math.max(1, max) * 100, 0, 100) + '%';
     el.querySelector('.resource-value').textContent = k === 'xp' ? String(v) : `${v} / ${max}`;
     el.setAttribute('aria-valuemax', String(k === 'xp' ? Math.max(max, v) : max));
     el.setAttribute('aria-valuenow', String(v));
@@ -529,12 +545,13 @@ function dragUpdate(e) {
     if (!drag || drag.id !== e.pointerId)
         return;
     const { el, p, k, start, startX, max, rect } = drag;
-    const frac = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+    const vertical=drag.vertical, pos=vertical ? rect.bottom-e.clientY : e.clientX-rect.left, length=Math.max(1,vertical?rect.height:rect.width);
+    const frac=clamp(pos/length,0,1);
     const before = p[k];
     let value;
     if (k === 'xp' && start > 20) {
-        value = Math.max(0, start + Math.round((e.clientX - startX) / Math.max(1, rect.width) * 20));
-        if (e.clientX >= rect.right && e.clientX > startX)
+        value = Math.max(0, start + Math.round((vertical ? drag.startY-e.clientY : e.clientX-startX) / length * 20));
+        if (pos>=length && (vertical ? e.clientY<drag.startY : e.clientX>startX))
             drag.extra = true;
     }
     else
@@ -574,7 +591,7 @@ $('bars').addEventListener('pointerdown', e => {
         return;
     e.preventDefault();
     const k = el.dataset.resource, p = c();
-    drag = { el, p, k, id: e.pointerId, max: resourceMax(k, p), rect: el.getBoundingClientRect(), start: p[k], startX: e.clientX, sound: false, extra: false };
+    drag = { el, p, k, id: e.pointerId, max: resourceMax(k, p), rect: el.getBoundingClientRect(), start: p[k], vertical:el.getAttribute("aria-orientation")==="vertical", startY:e.clientY, startX: e.clientX, sound: false, extra: false };
     el.setPointerCapture(e.pointerId);
     el.focus({ preventScroll: true });
     dragUpdate(e);
@@ -1011,13 +1028,3 @@ function defenseCA(p) {
     }
     return Math.max(0, base + playerLevelCABonus(p) + equipmentBonus(p, 'CA') + activeEquipment(p).reduce((n, x) => n + physicalDefense21(p,x), 0));
 }
-
-
-
-
-;
-(()=>{const header=document.querySelector('body>header'), sheet=document.getElementById('characterSheet');
-if(!header||!sheet)return;
-const measure=()=>{const height=header.getBoundingClientRect().height;if(height>0)sheet.style.setProperty('--sheet-header-height',height+'px')};
-measure();new ResizeObserver(measure).observe(header);window.addEventListener('resize',measure,{passive:true});
-})();

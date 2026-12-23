@@ -1,4 +1,3 @@
-
 // ==============================================================================
 // ITENS E MOCHILA — categorias, empilhamento, arte e detalhes
 // ==============================================================================
@@ -623,7 +622,7 @@ function commitEquipment(p, plan) {
 
 function gearPanel() {
     const p = c(), es = equipment(p);
-    return `<div><h2>Equipamentos</h2><div class="equipment">${[3,5,1,4,7,0,2,6,8].map(i => { const n = gear[i];
+    return `<div><h2>Equipamentos</h2><div class="equipment">${(isClassicSheet() ? [0,1,2,3,4,5,6,7,8] : [3,5,1,4,7,0,2,6,8]).map(i => { const n = gear[i];
         const ghost = i === 5 && weaponTwoHand(es[3]), x = ghost ? es[3] : es[i], bad = x && !compatible(p, x), ammo = ghost && x.attack === 'Distância' && x.ammo?.enabled;
         return `<button type="button" class="slot gear-slot ${x ? 'occupied' : ''} ${ghost ? 'gear-ghost' : ''} ${bad ? 'gear-incompatible' : ''}" data-gear="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}"` : ''} data-tip="${esc(x ? (ghost ? (ammo ? 'Munição: ' + x.ammo.name + ' · ' + x.ammo.current + '/' + x.ammo.max : 'Ocupado por arma de duas mãos') : bad ? (x.category==='Escudos'?itemName813(x):'Sem proficiência · ' + itemName813(x)) : itemName813(x) + ' · ' + itemDetails(x)) + (ghost?'':runeStatus212(p,x)) : n)}" aria-label="${esc(n + (x ? ' · ' + itemName813(x) : ''))}">${x ? (ammo ? `<span class="gear-ammo"><img class="item-art" src="${artCatalog.Aljava}" alt="Aljava"><small class="ammo-count">${x.ammo.current}</small></span>` : (i === 3 || i === 5) && !ghost && typeof equippedLegendaryMarkup === 'function' ? equippedLegendaryMarkup(x) : imageMarkup(x)) + (bad ? '<span class="gear-warning">!</span>' : '') : (`<img class="gear-art" src="${gearArt[i]}" alt="${n}">`)}</button>`;
     }).join('')}</div></div>`;
@@ -722,7 +721,7 @@ function renderTab() {
         $('content').innerHTML = caravanPanel();
         return;
     }
-    $('content').innerHTML = `<div class="inventory">${tab === 0 ? `<div><h2 class="bag-heading">Inventário <small>${bagCount(p)} / ${cap}</small></h2><div class="bag">${b.map((x, i) => `<button type="button" class="slot bag-slot ${i >= cap ? 'locked' : ''} ${x ? 'occupied' : ''}" data-bag="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" data-tip="${esc(itemName813(x) + ' · ' + itemDetails(x))}" aria-label="${esc(itemName813(x))}"` : `data-tip="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" aria-label="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" ${i >= cap || !has ? 'disabled' : ''}`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') : i >= cap ? lock : ''}</button>`).join('')}</div><div class="bag-tools"><button type="button" data-bag-organize ${!has ? 'disabled' : ''}>Organizar</button></div>${bagCount(p) > cap ? '<small>Capacidade reduzida: retire itens em excesso antes de adicionar.</small>' : ''}</div><div class="prepared"><h2>Armas preparadas</h2>${preparedList('weapon')}</div>` : tab === 1 ? `${spellPanel(p)}` : tab === 2 ? skillPanel() : marketPanel()}</div>`;
+    $('content').innerHTML = `<div class="inventory">${isClassicSheet() && tab===0 ? gearPanel() : ''}${tab === 0 ? `<div><h2 class="bag-heading">Inventário <small>${bagCount(p)} / ${cap}</small></h2><div class="bag">${b.map((x, i) => `<button type="button" class="slot bag-slot ${i >= cap ? 'locked' : ''} ${x ? 'occupied' : ''}" data-bag="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" data-tip="${esc(itemName813(x) + ' · ' + itemDetails(x))}" aria-label="${esc(itemName813(x))}"` : `data-tip="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" aria-label="${i >= cap ? 'Bloqueado' : 'Adicionar item'}" ${i >= cap || !has ? 'disabled' : ''}`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') : i >= cap ? lock : ''}</button>`).join('')}</div><div class="bag-tools"><button type="button" data-bag-organize ${!has ? 'disabled' : ''}>Organizar</button></div>${bagCount(p) > cap ? '<small>Capacidade reduzida: retire itens em excesso antes de adicionar.</small>' : ''}</div><div class="prepared"><h2>Armas preparadas</h2>${preparedList('weapon')}</div>` : tab === 1 ? `${spellPanel(p)}` : tab === 2 ? skillPanel() : marketPanel()}</div>`;
     if (tab === 1 && spellView === 'mine') {
         const tiles = $('spellTiles');
         // On touch screens pointer capture alone cannot stop the browser from panning.
@@ -2519,5 +2518,3 @@ itemDialog.addEventListener('click', async (e) => {
     }
 });
 // Habilidades: modelos imutáveis, cópias independentes por ficha e perfis de evolução.
-
-
