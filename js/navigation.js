@@ -125,6 +125,19 @@
    shade.classList.toggle('shown',open);
    if(!open)lowerTimer=setTimeout(lowerFan,205);
  }
+ const fanHome=fan.parentNode;
+ const wideFan=matchMedia('(min-width:1100px)');
+ function placeFan(){
+   const corner=wideFan.matches&&!document.documentElement.classList.contains('classic-sheet');
+   if(corner===fan.classList.contains('corner-fan'))return;
+   if(!links.inert)setOpen(false);
+   lowerFan();
+   fan.classList.toggle('corner-fan',corner);
+   (corner?document.body:fanHome).append(fan);
+ }
+ placeFan();
+ wideFan.addEventListener('change',placeFan);
+ new MutationObserver(placeFan).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  window.addEventListener('resize',()=>{if(!links.inert)setOpen(false);lowerFan()});
  window.addEventListener('scroll',()=>{if(!links.inert)setOpen(false);lowerFan()},{passive:true});
  const travelFanSounds={open:new Audio('assets/audio/abrir_leque.mp3'),close:new Audio('assets/audio/fechar_leque.mp3')};
