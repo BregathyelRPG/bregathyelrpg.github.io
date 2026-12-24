@@ -263,3 +263,24 @@ html{scrollbar-width:none;scrollbar-gutter:auto}html::-webkit-scrollbar{display:
  }
  body.autoHead>#travelFan.corner-fan{--radius:200px;--icon-dimension:36px}
 }
+
+/* A largura devolvida pelo nível fica na coluna do nome. */
+@media(min-width:1100px){
+ html:not(.classic-sheet) #characterSheet .sheet-left>.hero{
+  --level-width:clamp(120px,22cqw,146px);
+  --last-track:clamp(44px,9.5cqw,62px);
+  grid-template-columns:22% 7% minmax(0,1fr) calc(var(--level-width) - var(--gap) - var(--last-track)) var(--last-track);
+ }
+ html:not(.classic-sheet) #characterSheet .hero #level{
+  height:auto;min-height:0;font-size:clamp(14px,2.65cqw,18px)
+ }
+ html:not(.classic-sheet) #characterSheet .hero #level button{
+  width:auto;padding:3px 9px;align-self:stretch
+ }
+ html:not(.classic-sheet) #characterSheet .hero .identity #name{
+  font-size:var(--fit-name,clamp(20px,5.45cqw,38px));text-overflow:clip;
+ }
+ html:not(.classic-sheet) #characterSheet .hero .identity #name[data-wrap-name]{
+  white-space:normal;overflow-wrap:anywhere;line-height:1.06;text-wrap:balance
+ }
+}
