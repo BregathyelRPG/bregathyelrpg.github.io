@@ -247,14 +247,19 @@ html{scrollbar-width:none;scrollbar-gutter:auto}html::-webkit-scrollbar{display:
 
 /* Bússola independente no layout lateral de duas colunas. */
 @media(min-width:1100px){
- html:not(.classic-sheet) body>#mainHeader{padding-left:76px}
- html:not(.classic-sheet) #characterSheet .sheet-left>.hero{
-  grid-template-areas:"portrait portrait name level level" "portrait portrait stats stats stats" "portrait portrait equipment equipment equipment" "bars conditions equipment equipment equipment" "wallet wallet wallet wallet wallet";
- }
+ html:not(.classic-sheet) body>#mainHeader{padding-left:32px}
+ html:not(.classic-sheet) #characterSheet .hero #level{grid-column:4 / -1;grid-row:1}
  body>#travelFan.corner-fan{
   --size:clamp(48px,7vmin,62px);--needle-turn:135deg;
-  position:fixed;inset:8px auto auto calc(8px + env(safe-area-inset-left));z-index:53;
+  position:fixed;inset:calc((var(--compass-header-height,81px) - var(--size))/2) auto auto calc(8px + env(safe-area-inset-left));z-index:53;
  }
  body>#travelFan.corner-fan #travelLinks button{--fan-x:calc(-1 * var(--fy));--fan-y:var(--fx)}
  body>#travelFan.corner-fan.lifted{inset:var(--home-y) auto auto var(--home-x);--size:var(--home-size);z-index:55}
+}
+/* Com o topo recolhido em janelas baixas, preservar o acesso ao retrato. */
+@media(min-width:1100px) and (min-aspect-ratio:2/1), (min-width:1100px) and (max-height:630px){
+ body.autoHead:not(:has(>#mainHeader:is(.revealed,:focus-within)))>#travelFan.corner-fan:not(.lifted){
+  --size:32px;inset:2px auto auto calc(2px + env(safe-area-inset-left))
+ }
+ body.autoHead>#travelFan.corner-fan{--radius:200px;--icon-dimension:36px}
 }
