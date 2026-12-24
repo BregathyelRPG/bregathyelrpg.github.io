@@ -125,6 +125,13 @@
    shade.classList.toggle('shown',open);
    if(!open)lowerTimer=setTimeout(lowerFan,205);
  }
+ const fanHeader=document.getElementById('mainHeader');
+ function alignFan(){
+   const h=fanHeader.getBoundingClientRect().height;
+   if(h)fan.style.setProperty('--compass-header-height',h+'px');
+ }
+ alignFan();
+ new ResizeObserver(alignFan).observe(fanHeader);
  const fanHome=fan.parentNode;
  const wideFan=matchMedia('(min-width:1100px)');
  function placeFan(){
