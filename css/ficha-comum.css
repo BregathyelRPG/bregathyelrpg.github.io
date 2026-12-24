@@ -10,28 +10,13 @@
 @property --stroke-sweep{syntax:"<angle>";inherits:false;initial-value:0deg}
 #travelFan{
  --stroke-rotation:-90deg;
- --needle-turn:37.5deg;
+ --needle-turn:45deg;
  --icon-dimension:calc(var(--size)*.88);
 }
 #travelFan #travelToggle{position:relative;z-index:3}
 #travelFan #travelToggle img{transform-origin:52% 59.6%;transition:rotate 0.135s cubic-bezier(.2,.7,.25,1),filter 0.09s,scale 0.09s}
 #travelFan #travelToggle[aria-expanded=true] img{rotate:var(--needle-turn)}
 #travelFan #travelLinks{isolation:isolate;overflow:visible}
-/* Arte original do corte, sem fundo. */
-#travelFan #travelLinks .travel-stroke{
- display:block;position:absolute;left:52%;top:59.6%;width:calc(var(--radius)*2.482);
- height:calc(var(--radius)*2.482);pointer-events:none;
- transform:translate(-50%,-50%) rotate(var(--stroke-rotation));transform-origin:50% 50%;
- background-image:url('../assets/images/sword_symmetric.png');background-repeat:no-repeat;background-size:100% 100%;
- filter:brightness(.92) saturate(1.04);
- --stroke-sweep:0deg;opacity:0;
- mask-image:conic-gradient(from 72deg at 50% 50%,#000 0deg var(--stroke-sweep),transparent calc(var(--stroke-sweep) + 3deg) 360deg);
- transition:--stroke-sweep 0.17s linear,opacity 0.06s linear 0.135s,filter 0.11s;
-}
-#travelFan #travelToggle[aria-expanded=true]+#travelLinks .travel-stroke{
- --stroke-sweep:111deg;opacity:.95;transition:--stroke-sweep 0.17s linear,opacity 0.05s linear,filter 0.11s;animation:travel-slash-glow 0.2s ease-out both
-}
-@keyframes travel-slash-glow{0%{filter:brightness(1.17) saturate(1.13)} 100%{filter:brightness(.92) saturate(1.04)}}
 #travelFan #travelLinks button{
  --fan-x:var(--fx);--fan-y:var(--fy);
  width:var(--icon-dimension);height:var(--icon-dimension);inset:auto;
@@ -50,7 +35,7 @@
 #travelFan #travelLinks button:disabled img{filter:grayscale(1) brightness(.68)}
 @media(min-width:1100px){
  html:not(.classic-sheet) #characterSheet .hero #travelFan{
-  --stroke-rotation:0deg;--needle-turn:127.5deg;
+  --stroke-rotation:0deg;--needle-turn:135deg;
  }
  html:not(.classic-sheet) #characterSheet .hero #travelFan #travelLinks button{--fan-x:calc(-1 * var(--fy));--fan-y:var(--fx)}
  html:not(.classic-sheet) #characterSheet .hero #travelFan #travelToggle[aria-expanded=true]+#travelLinks button{
@@ -60,6 +45,7 @@
 @media(prefers-reduced-motion:reduce){
  #travelFan #travelLinks .travel-stroke,#travelFan #travelLinks button,#travelFan #travelToggle img{transition:none!important;animation:none!important}
 }
+
 
 
 #settingsDrop label[for=sheetLayout]{display:flex;justify-content:space-between;align-items:center;gap:10px;white-space:nowrap}
@@ -233,3 +219,28 @@ body.light dialog#pointsWindow{--gold-ink:#693612;--parch:#3b2415;--line:#9a6a39
 @media(max-width:650px),(max-height:550px){
  #pointsWindow .attribute-test .emblem9{width:40px}
 }
+
+#fanShade{
+ position:fixed;inset:0;z-index:54;background:rgba(0,0,0,.4);
+ backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+ opacity:0;pointer-events:none;visibility:hidden;touch-action:none;
+ transition:opacity .2s ease,visibility 0s linear .2s
+}
+#fanShade.shown{opacity:1;pointer-events:auto;visibility:visible;transition-delay:0s}
+#characterSheet .hero #travelFan.lifted{
+ position:fixed;inset:var(--home-y) auto auto var(--home-x);
+ margin:0;padding:0;overflow:visible;border:0;background:transparent;color:inherit;
+ width:var(--home-size);height:var(--home-size);--size:var(--home-size);
+ z-index:55
+}
+#travelFan::backdrop{background:transparent;pointer-events:none}
+#characterSheet .hero #travelFan{
+ --radius:min(calc(var(--size)*4.6),calc(100vmin - 85px));
+ --icon-dimension:min(calc(var(--size)*.99),calc(var(--radius)*.224))
+}
+#travelFan #travelToggle img{filter:none}
+#travelFan #travelToggle:is(:hover,:focus-visible) img{filter:brightness(1.16)}
+#travelFan #travelLinks button:disabled img{filter:grayscale(1) brightness(.9)}
+@media(prefers-reduced-motion:reduce){#fanShade{transition:none}}
+
+html{scrollbar-width:none;scrollbar-gutter:auto}html::-webkit-scrollbar{display:none;width:0;height:0}
