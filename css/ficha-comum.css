@@ -227,14 +227,14 @@ body.light dialog#pointsWindow{--gold-ink:#693612;--parch:#3b2415;--line:#9a6a39
  transition:opacity .2s ease,visibility 0s linear .2s
 }
 #fanShade.shown{opacity:1;pointer-events:auto;visibility:visible;transition-delay:0s}
-#characterSheet .hero #travelFan.lifted{
+:is(#characterSheet .hero #travelFan,body>#travelFan.corner-fan).lifted{
  position:fixed;inset:var(--home-y) auto auto var(--home-x);
  margin:0;padding:0;overflow:visible;border:0;background:transparent;color:inherit;
  width:var(--home-size);height:var(--home-size);--size:var(--home-size);
  z-index:55
 }
 #travelFan::backdrop{background:transparent;pointer-events:none}
-#characterSheet .hero #travelFan{
+:is(#characterSheet .hero #travelFan,body>#travelFan.corner-fan){
  --radius:min(calc(var(--size)*4.6),calc(100vmin - 85px));
  --icon-dimension:min(calc(var(--size)*.99),calc(var(--radius)*.224))
 }
@@ -244,3 +244,17 @@ body.light dialog#pointsWindow{--gold-ink:#693612;--parch:#3b2415;--line:#9a6a39
 @media(prefers-reduced-motion:reduce){#fanShade{transition:none}}
 
 html{scrollbar-width:none;scrollbar-gutter:auto}html::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* Bússola independente no layout lateral de duas colunas. */
+@media(min-width:1100px){
+ html:not(.classic-sheet) body>#mainHeader{padding-left:76px}
+ html:not(.classic-sheet) #characterSheet .sheet-left>.hero{
+  grid-template-areas:"portrait portrait name level level" "portrait portrait stats stats stats" "portrait portrait equipment equipment equipment" "bars conditions equipment equipment equipment" "wallet wallet wallet wallet wallet";
+ }
+ body>#travelFan.corner-fan{
+  --size:clamp(48px,7vmin,62px);--needle-turn:135deg;
+  position:fixed;inset:8px auto auto calc(8px + env(safe-area-inset-left));z-index:53;
+ }
+ body>#travelFan.corner-fan #travelLinks button{--fan-x:calc(-1 * var(--fy));--fan-y:var(--fx)}
+ body>#travelFan.corner-fan.lifted{inset:var(--home-y) auto auto var(--home-x);--size:var(--home-size);z-index:55}
+}
