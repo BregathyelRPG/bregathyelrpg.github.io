@@ -87,7 +87,7 @@
 <link rel="stylesheet" href="css/unify.css?v=2.2-final">
 <script src="js/assets.js?v=2.2-final"></script>
 <link rel="stylesheet" data-lateral-css href="css/ficha.css?v=2.2.1">
-<link rel="stylesheet" href="css/ficha-comum.css?v=2.2.1">
+<link rel="stylesheet" href="css/ficha-comum.css?v=2.2.2">
 </head>
 <body data-app-loading="true">
 <div id="storageLoading" role="status">Carregando campanha do Bregathyel…</div>
@@ -101,7 +101,7 @@
 <script src="js/layout-select.js?v=2.2.1"></script><main id="characterSheet"><div class="sheet-column sheet-left">
 <section class="panel hero"><div><div class="portrait" title="Arraste uma poção ou alimento restaurador da Mochila para usar aqui"><img id="portrait" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="pointsWindow" title="Pontos de atributos" src="assets/images/7590dbbda5ce18705c0ac50f.webp" alt="Retrato"><button class="upload" aria-label="Enviar retrato" data-act="photo" data-tip="Enviar retrato">⇧</button></div><div class="level" id="level"><button data-act="level-">‹</button><span id="levelText"></span><button data-act="level+">›</button></div></div><div class="center"><div class="identity"><div><h1 id="name"></h1><p id="identity"></p></div><div class="bars" id="bars"></div></div><div class="stats" id="stats"></div><div id="heroConditions" class="hero-conditions-inline" role="group" aria-label="Condições do personagem"></div></div><div id="heroEquipment"></div><div class="wallet"><div class="coins" id="coins"></div><div class="kills" id="killsControl" role="button" tabindex="0" aria-label="Gerenciar inimigos derrotados"><img src="assets/images/0ce7b31ba264c441335e9433.webp" alt="Caveira"><span id="kills"></span></div></div><aside id="travelFan"  aria-label="Atalhos da aventura">
 <button id="travelToggle" type="button" aria-expanded="false" aria-controls="travelLinks" aria-label="Abrir atalhos"><img src="assets/images/menu_bussola.png" draggable="false" alt=""></button>
-<div id="travelLinks" inert><span class="travel-stroke" aria-hidden="true"></span></div>
+<div id="travelLinks" inert></div>
 </aside></section>
 </div>
 <div class="panel sheet-column sheet-right"><div class="tabs" id="tabs"></div>
@@ -114,7 +114,7 @@
  </div>
 </div>
 
-<script src="js/navigation.js?v=2.2-final"></script>
+<script src="js/navigation.js?v=2.2.2"></script>
 <button type="button" id="campToggle" aria-controls="characterSheet" aria-expanded="true" aria-label="Recolher ficha para ver o acampamento">▴ Recolher ficha</button><input hidden type="file" id="file" accept=".json,application/json"><input hidden type="file" id="photo" accept="image/*">
 <dialog id="gmTravel" aria-label="Acessos da campanha"></dialog><dialog id="modal"></dialog>
 <dialog id="coinDialog" aria-label="Gerenciar moedas"></dialog>
