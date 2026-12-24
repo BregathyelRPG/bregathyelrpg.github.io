@@ -24,7 +24,7 @@
    image.draggable=false;
    image.src='assets/images/menu_'+icon+'.png';
    button.append(image);
-   const angle=(-3+index*13.5)*Math.PI/180;
+   const angle=(0+index*15)*Math.PI/180;
    const radialCenter=1.02;
    button.style.setProperty('--fx',(Math.sin(angle)*radialCenter).toFixed(5));
    button.style.setProperty('--fy',(-Math.cos(angle)*radialCenter).toFixed(5));
@@ -98,6 +98,35 @@
  }
  window.addEventListener('resize',clearTip31)
  window.addEventListener('blur',clearTip31)
+ const shade=document.createElement('div');
+ shade.id='fanShade';shade.setAttribute('aria-hidden','true');document.body.append(shade);
+ let lowerTimer;
+ function lowerFan(){
+   clearTimeout(lowerTimer);
+   if(fan.hasAttribute('popover')){
+     if(fan.matches(':popover-open'))fan.hidePopover();
+     fan.removeAttribute('popover');
+   }
+   fan.classList.remove('lifted');
+ }
+ function spotlight(open){
+   clearTimeout(lowerTimer);
+   if(open&&!fan.classList.contains('lifted')){
+     const rect=fan.getBoundingClientRect();
+     fan.style.setProperty('--home-x',rect.left+'px');
+     fan.style.setProperty('--home-y',rect.top+'px');
+     fan.style.setProperty('--home-size',rect.width+'px');
+     fan.classList.add('lifted');
+     if(fan.showPopover){
+       fan.setAttribute('popover','manual');
+       fan.showPopover();
+     }
+   }
+   shade.classList.toggle('shown',open);
+   if(!open)lowerTimer=setTimeout(lowerFan,205);
+ }
+ window.addEventListener('resize',()=>{if(!links.inert)setOpen(false);lowerFan()});
+ window.addEventListener('scroll',()=>{if(!links.inert)setOpen(false);lowerFan()},{passive:true});
  const travelFanSounds={open:new Audio('assets/audio/abrir_leque.mp3'),close:new Audio('assets/audio/fechar_leque.mp3')};
  for(const a of Object.values(travelFanSounds))a.preload='auto';
  function playTravelFan(open){
@@ -113,6 +142,7 @@
  function setOpen(open){
    clearTip31()
    if(toggle.getAttribute('aria-expanded')===String(open))return;
+   spotlight(open);
    playTravelFan(open);
    toggle.setAttribute('aria-expanded',String(open));
    toggle.setAttribute('aria-label',open?'Fechar atalhos':'Abrir atalhos');
