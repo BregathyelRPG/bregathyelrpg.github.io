@@ -878,7 +878,8 @@ function arenaBattleIntro(warOpening = false) {
         catch {
         }
     }
-    timer = setTimeout(closeIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 850 : (warOpening ? 5000 : 2600));
+    // A redução de movimento muda apenas o efeito visual. Preserve a duração da cena e do áudio.
+    timer = setTimeout(closeIntro, warOpening ? 5000 : 2600);
 }
 arenaDialog.addEventListener('close', () => {
     document.body.classList.remove('arena-view');
