@@ -1219,6 +1219,7 @@ function begin48(w){
  const pool=pool48(w),anchor=w.pending48.anchor
  if(pool.some(x=>field41(x)&&x.roll===null))fail('Ainda faltam iniciativas.')
  for(const x of pool)if(x.roll===null)x.roll=die41(20)
+ pool.forEach(markStrength)
  delete w.pending48
  const order=order41(w)
  const idx=order.findIndex(x=>x.id===anchor&&field41(x))
@@ -1346,13 +1347,20 @@ function buffs41(x,k,a,source){
  x.fx=x.fx.filter(f=>f.k!==k)
  x.fx.push({k,source:source.id,value:a.value,left:Math.max(1,a.duration)})
 }
+// Só o dano usa o efetivo de abertura. null mantém a perda da
+// compensação até a próxima rodada, mesmo se a formação for restaurada.
+function markStrength(x){
+ if(!x.hero)x.roundStrength=formed41(x)?living41(x):null
+}
 function formula41(x,a,y){
  if(broken41(x)){
   const n=living41(x),r=n/x.m.min,die=y?.hero?a.single.die:a.troop.die
   return {n:1,d:Math.min(die,n===1?4:r<.4?6:r<.7?8:10),pct:100}
  }
  const t=y?.hero?a.single:a.troop
- return {n:t.base+Math.floor(living41(x)/t.step)*t.extra,d:t.die,pct:t.percent}
+ const offensive=['Dano','Dano e atordoamento','Dano e penalidade de CA'].includes(a.effect)
+ const strength=offensive&&formed41(x)?(x.roundStrength??living41(x)):living41(x)
+ return {n:t.base+Math.floor(strength/t.step)*t.extra,d:t.die,pct:t.percent}
 }
 function targets41(w,x,a){
  const s=side41(w,x)
@@ -1393,8 +1401,11 @@ function hit41(w,x,amount,area,entry){
   hit41(w,source,share,true,entry)
  }
  const was=living41(x),loss=Math.min(x.hp,Math.round(amount*(100-(fx41(x,'wall')?.value||0))/100))
+ // Guerras salvas antes da atualização começam a contar no primeiro dano.
+ if(!x.hero&&x.roundStrength===undefined)markStrength(x)
  x.hp-=loss
  const now=living41(x)
+ if(!x.hero&&now<x.m.min)x.roundStrength=null
  if(now<was&&!x.hero)x.mp=Math.floor(x.mp*now/was)
  entry.push(x.m.name+' −'+loss+' PV'+(now<was&&!x.hero?' · '+(was-now)+' baixa'+(was-now===1?'':'s'):'')+(!now?' · Eliminado':was>=x.m.min&&broken41(x)?' · Quebra de formação':''))
  cleanGuard41(w)
@@ -1824,6 +1835,7 @@ function reinforce42(w,f){
   if(current41(w)===x)w.used=true
  }else x.initial=Math.max(x.initial,living41(x)+n)
  x.hp+=n*x.m.pv;x.mp+=n*x.m.pm;x.sent+=n
+ if(replacement)markStrength(x)
  const msg=(replacement?'Substituição':'Reforços')+' · '+x.m.name+' +'+n+' · '+r.o.title
  record(r.o,msg,w.secret);log41(w,msg);notice=msg;reset41()
 }
@@ -2009,6 +2021,7 @@ function next41(w){
   if(w.turn===order.length){w.turn=0;w.round++}
  }while(!field41(order[w.turn]))
  const x=order[w.turn]
+ if(w.round!==previous)order.forEach(markStrength)
  if(x.hero)refresh42(x)
  for(const y of order)y.cd=y.cd.map((v,i)=>(y.m.actions[i].cooldownUnit==='Rodadas'?w.round!==previous:y===x)?Math.max(0,v-1):v)
  for(const y of order)y.fx=y.fx.filter(f=>f.k==='guard'?f.source!==x.id:y!==x||['stun','control','ail'].includes(f.k)||--f.left>0)
