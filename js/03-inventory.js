@@ -184,6 +184,24 @@ const GREEN_POTION_CLEANSE_V0934 = Object.freeze({
 });
 
 
+// Joias padrão: identidade fixa e contrapartida por raridade.
+const JEWEL_PAIRS23 = {
+ 'Anel de rubi':['PV máximos','PM máximos'], 'Colar de rubi':['PV máximos','PM máximos'],
+ 'Anel de safira':['PM máximos','PV máximos'], 'Colar de safira':['PM máximos','PV máximos'],
+ 'Anel de esmeralda':['Destreza','Constituição'], 'Anel de ametista':['Constituição','Destreza'],
+ 'Anel dourado':['CA','Iniciativa'], 'Anel sombrio':['Inteligência','Força'],
+ 'Colar lunar':['Força','Inteligência'], 'Colar da natureza':['Sabedoria','Carisma'],
+ 'Colar solar':['Carisma','Sabedoria'], 'Colar arcano':['Iniciativa','CA']
+};
+function jewelPair23(x){return x?.category==='Acessórios'&&Object.hasOwn(JEWEL_PAIRS23,x.name)&&JEWEL_PAIRS23[x.name];}
+function jewelBalance23(x,rarity=x.rarity){
+ const pair=jewelPair23(x); if(!pair)return x;
+ const i=Math.max(0,['Raro','Épico','Lendário'].indexOf(rarity));
+ const values=['PV máximos','PM máximos'].includes(pair[0])?[[5,3],[7,4],[9,5]]:['CA','Iniciativa'].includes(pair[0])?[[1,1],[2,2],[3,3]]:[[3,2],[4,3],[5,4]];
+ x.rarity=['Raro','Épico','Lendário'][i];
+ x.bonuses=[{kind:pair[0],value:values[i][0]},{kind:pair[1],value:-values[i][1]}];
+ x.description='';return x;
+}
 // Benefícios modestos e permanentes, aplicados somente enquanto equipado.
 // Não usam efeitos especiais nem rolagens extras.
 const ACCESSORY_BONUSES_V0933 = Object.freeze({
@@ -878,6 +896,7 @@ function basicBagModels() {
             x.bonuses = bonus ? [{ ...bonus }] : [];
             x.effects = [];
             x.description = bonus ? `${art}. Enquanto equipado: +${bonus.value} em ${bonus.kind}.` : x.description;
+            if(jewelPair23(x))jewelBalance23(x,"Raro");
         }
         if (category === 'Consumíveis') {
             const recovery = art.startsWith('Poção vermelha ') ? 'Restaurar PV'
@@ -1121,7 +1140,7 @@ function updateConsumablesV0934(s = state) {
 function bagLibModelKey(x) {
     let name = String(x.name || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
     if (x.category === 'Consumíveis' && ['pocao vermelha', 'pocao azul'].includes(name)) name += ' pequena';
-    return x.category + ':' + name;
+    return x.category + ':' + name + (jewelPair23(x)?':'+x.rarity:'');
 }
 function bagLibEntries(category = bagLibCategory) {
     const entries = [], seen = new Set();

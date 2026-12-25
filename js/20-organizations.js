@@ -2,7 +2,15 @@
 document.addEventListener('cancel',e=>{if(e.target.matches?.('#forgeDialog.fg-working'))e.preventDefault()},true)
 const dlg=document.createElement('dialog');dlg.id='realm';document.body.append(dlg)
 const E=esc,id=itemId,people=()=>state.characters||[],find=(a,k)=>a.find(x=>x.id===k),person=k=>people().find(p=>p.marketId===k),name=k=>identity(k)?.name||'Ausente'
-const W=()=>state.realm??={day:0,era:'',months:'Germinal Floreal Pradial Solidor Termidor Frutidor Dourário Folhário Brumário Nivoso Glacioso Ventoso'.split(' '),seasons:['Primavera','Verão','Outono','Inverno'],events:[],bank:{title:'Banco Real',cash:100000000,accounts:[],loans:[],history:[]},orgs:[],wars:[]}
+const W=()=>migrateRealm23(state.realm??={day:0,era:'',months:'Germinal Floreal Pradial Solidor Termidor Frutidor Dourário Folhário Brumário Nivoso Glacioso Ventoso'.split(' '),seasons:['Primavera','Verão','Outono','Inverno'],events:[],bank:{title:'Banco Real',cash:100000000,accounts:[],loans:[],history:[]},orgs:[],wars:[]})
+function migrateRealm23(w){
+ if(!w.economy23){
+  const old=[450,425,425,415,440,410,440,485,410];
+  for(const o of w.orgs||[])if(Number.isInteger(o.preset27)&&o.preset27>=0&&o.preset27<9&&o.income===old[o.preset27]&&!o.policies?.some(Boolean))o.income-=43;
+  w.economy23=true;
+ }
+ return w;
+}
 let direct47=false
 let panel="",gm=false,tab=0,day=0,pid='',oid='',edit='',left=0,notice='',lock=false
 const titles=['Calendário','Banco','Organizações','Arena de Guerra','Organizações']
@@ -438,7 +446,7 @@ for(const ev of ['pointerup','pointercancel','lostpointercapture'])dlg.addEventL
 
 
 const rights28={withdraw39:'Retirar do Armazém',admit:'Admitir',expel:'Expulsar',promote:'Promover',demote:'Rebaixar',vault:'Tesouraria',recruit:'Recrutar',command:'Comandar tropas',diplomacy:'Diplomacia',declare:'Declarar guerra'}
-const wages28=[2,5,10,20,30]
+const wages28=[1,2,4,7,10]
 const revenue28=['Dízimos e doações','Impostos','Tributos e propriedades','Comércio','Contratos','Atividades clandestinas','Financiamento real','Ensino e pesquisas','Contratos militares','Serviços financeiros']
 const rule28=(o,i)=>o.policies?.[i]||{pay:wages28[o.ranks.length===1?4:Math.round(i*4/top(o))],rights:Object.keys(rights28).filter(k=>k==='command'?i>=o.command:i===top(o))}
 const actor28=()=>c()?.marketId
@@ -458,7 +466,7 @@ const troops38=[
  [35,15,25,20,0,5],[35,20,0,15,25,5],[45,25,15,10,0,5]
 ]
 const money38=[1100,1360,1380,1400,1280,1485,1265,1035,1455]
-const income38=[450,425,425,415,440,410,440,485,410]
+const income38=[407,382,382,372,397,367,397,442,367]
 const defaults38=war37.models()
 const bank38=o=>o?.preset27===9
 const key38=i=>'base-'+i
@@ -786,9 +794,7 @@ function marketPrice39(x){
   }
  }
  if(price!==undefined)return price
- if(!BAG_BASIC_MODELS.some(same))return 0n
- const seed=Object.values(MARKET_SEED).flat().find(row=>row[0]===x.name)
- return seed?coinTotal(seed.slice(1)):0n
+ return coinTotal(marketShelfPrice(x))
 }
 function proceeds39(lot,qty=lot.item.quantity){
  return BigInt(lot.price)*BigInt(qty)*BigInt(lot.rate)/100n

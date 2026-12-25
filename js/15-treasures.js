@@ -243,7 +243,7 @@ function chestNew(){return {id:itemId(),name:'',size:'Pequeno',rarity:'Comum',ca
 // 100 bronzes = 1 prata; 100 pratas = 1 ouro (regra já usada no Bregathyel).
 const CHEST_SACK_MAX_GOLD={Pequeno:20,Médio:80,Grande:120};
 function chestSack(size){
- const limit=CHEST_SACK_MAX_GOLD[size]||20;
+ const limit=({Pequeno:2,Médio:6,Grande:12})[size]||2;
  // Sorteia o VALOR total em bronze, nunca acima do teto em equivalentes de ouro.
  // A decomposição sempre permite misturar ouro, prata e bronze.
  const total=1+chestRand(limit*10000);
@@ -344,6 +344,8 @@ function chestCreateEnhanced(source,rarity,existingNames=[]){
    }
  }else if(x.category==='Acessórios'){
    x.effects=[];
+   if(jewelPair23(source)&&BAG_BASIC_MODELS.includes(source))return jewelBalance23(x,rarity);
+   if(['Anel','Colar'].includes(x.accessory)){x.rarity=source.rarity;return x;}
    if(magic){
      const attribute=chestPick(['Constituição','Inteligência','Sabedoria','Força','Destreza','Carisma']);
      x.bonuses=[{kind:attribute,value:rarity==='Lendário'?2:rarity==='Épico'?2:1}];
@@ -376,13 +378,13 @@ function chestCreateEnhanced(source,rarity,existingNames=[]){
  return x;
 }
 function chestRollItem(rarity,existingNames=[]){
- const candidates=chestLootSources(rarity).filter(x=>RARITIES.indexOf(x.rarity)<=RARITIES.indexOf(rarity));
+ const candidates=chestLootSources(rarity).filter(x=>RARITIES.indexOf(x.rarity)<=RARITIES.indexOf(rarity)&&(!["Anel","Colar"].includes(x.accessory)||BAG_BASIC_MODELS.includes(x)||x.rarity===rarity));
  if(!candidates.length)throw Error('Não há equipamentos na biblioteca ou modelos padrão disponíveis.');
  const fresh=candidates.filter(x=>!forgeRule(x)||!existingNames.includes(x.name));
  const x=chestPick(fresh.length?fresh:candidates);
  if(forgeRule(x))return {id:itemId(),type:'item',item:{...libTemplate('equipment',x),id:itemId()}};
  const item=chestCreateEnhanced(x,rarity,existingNames);
- if(existingNames.includes(item.name)){const base=item.name;item.name=chestDistinctName(()=>base+' '+chestPick(CHEST_PLAIN_TITLES),existingNames);}
+ if(!jewelPair23(item)&&existingNames.includes(item.name)){const base=item.name;item.name=chestDistinctName(()=>base+' '+chestPick(CHEST_PLAIN_TITLES),existingNames);}
  return {id:itemId(),type:'item',item};
 }
 // Todas as gerações de baús lendários, padrão ou personalizados, têm

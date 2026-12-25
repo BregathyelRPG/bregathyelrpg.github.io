@@ -302,9 +302,10 @@ function exchangeMarket({ a, b, itemsA = [], itemsB = [], moneyA = [0, 0, 0], mo
         pb.coins = coinSplit(coinTotal(cb) - coinTotal(moneyB) + coinTotal(moneyA));
         if (!pb.marketId && aa.length === 1 && !bb.length && moneyA.every(v => !v)) {
             pb.prices ||= {};
-            const x = aa[0], cost = moneyB.slice();
-            if (!pb.prices[x.id])
-                pb.prices[x.id] = { buy: cost, sell: cost.map(v => Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(v * 1.5))) };
+            const x = aa[0], stocked=pb.stock.find(y=>y?.id===x.id)||pb.stock.find(y=>canMerge(y,x));
+            const cost=coinTotal(moneyB)/BigInt(x.quantity);
+            if(stocked&&!pb.prices[stocked.id])
+                pb.prices[stocked.id]={buy:coinSplit(cost),sell:coinSplit((cost*3n+1n)/2n)};
         }
         recordMarket(s, `${pa.name} ↔ ${pb.name}: ${aa.map(x => x.name + ' ×' + x.quantity).join(', ') || 'sem itens'} (${moneyText(moneyA)}) ↔ ${bb.map(x => x.name + ' ×' + x.quantity).join(', ') || 'sem itens'} (${moneyText(moneyB)})`);
     });
@@ -557,7 +558,7 @@ function marketSeedDefaults() {
         m.elsonOreRestockedV0925 = true;
         if (Store.ready && !Store.blocked) Store.save();
     }
-    if (m.defaultStockV0910) return;
+    if (m.defaultStockV0910) {migrateMarket23(m);return;}
     const models = [...BAG_BASIC_MODELS, ...libList('equipment')].filter(x=>!isHiddenLegendaryTreasure(x));
     let seeded = 0;
     for (const n of m.npcs) {
@@ -579,6 +580,7 @@ function marketSeedDefaults() {
         if (coinTotal(coinsOf(n)) === 10000000n) n.coins = MARKET_START_CASH[n.name].slice();
     }
     m.defaultStockV0910 = true;
+    migrateMarket23(m);
     if (Store.ready && !Store.blocked) Store.save();
 }
 function marketShelfLibrary(id, slot, category='Armas') {
@@ -586,7 +588,7 @@ function marketShelfLibrary(id, slot, category='Armas') {
     const models = bagLibEntries(category).filter(({item}) => !(item.category === 'Utilidades' && item.name === 'Aljava'));
     mkOpen(`<h2>Biblioteca de itens · Estoque</h2><div class="baglib-tabs">${tabs}</div><div class="baglib-grid market-shelf-library">${models.map(({item},i)=>`<button type="button" class="baglib-tile" style="--rar:${RAR_COLORS[RARITIES.indexOf(item.rarity)] || RAR_COLORS[0]}" data-mk="shelf-pick" data-id="${esc(id)}" data-i="${slot}" data-category="${esc(category)}" data-model="${i}">${imageMarkup(item)}<span>${esc(item.name)}</span></button>`).join('')}</div>${mkBack}`);
 }
-function marketShelfPrice(x) {
+function oldMarketShelfPrice23(x) {
     if(['Armas','Armaduras','Escudos'].includes(x.category)){
         const base=BAG_BASIC_MODELS.find(m=>m.category===x.category&&m.name===x.name&&m.rarity===x.rarity);
         const entry=base&&Object.values(MARKET_SEED).flat().find(v=>v[0]===x.name);
@@ -599,6 +601,55 @@ function marketShelfPrice(x) {
     if (x.category === 'Escudos') return [0,25,0];
     if (x.category === 'Consumíveis' || x.category === 'Utilidades') return [0,2,0];
     return [0,20,0];
+}
+function marketShelfPrice(x) {
+ const i=Math.max(0,Math.min(4,RARITIES.indexOf(x.rarity)));
+ const price=(arr)=>arr[i];
+ let silver=2;
+ const r=x.forgeRule;
+ if(isHiddenLegendaryTreasure(x))return [0,0,0];
+ if(r){silver=({smith:[100,250,500],armor:[100,200,400],magic:[150,300,600],jewel:[25,25,25]}[r.service]||[2,2,2])[Math.max(0,i-2)];}
+ else if(x.category==='Armas')silver=price(({Leve:[80,160,320,640,1280],Média:[150,300,600,1200,2400],Pesada:[200,400,800,1600,3200]})[family21(x)]);
+ else if(x.category==='Armaduras')silver=price(({Vestimenta:[50,100,200,400,800],Leve:[60,150,300,600,1200],Média:[150,350,800,1600,3200],Pesada:[350,700,1400,2800,5600]})[x.armorType]||[150,350,800,1600,3200]);
+ else if(x.category==='Escudos')silver=price([x.ca>=2?125:50,250,500,1000,2000]);
+ else if(x.category==='Acessórios')silver=price(({'Anel':[20,50,200,400,800],'Colar':[20,50,200,400,800],'Botas':[60,120,240,480,960],'Capa':[40,80,160,320,640],'Elmo ou chapéu':[80,160,320,640,1280]})[x.accessory]||[20,50,200,400,800]);
+ else {
+  const nm=String(x.art||x.name||'').toLowerCase();
+  if(nm.includes('poção')){
+   const sizes=nm.includes('verde')?[30,85,180]:[15,45,120];
+   silver=sizes[nm.includes('grande')?2:nm.includes('média')?1:0]*[1,1.5,2,3,4][i];
+  }else{
+   const entry=Object.values(MARKET_SEED).flat().find(v=>v[0]===x.name);
+   if(entry)return entry.slice(1);
+  }
+ }
+ silver+=100*forgeLevel(x);
+ if(x.forgeRune)silver+=({Raro:100,Épico:200,Lendário:400}[x.forgeRune.rarity]||100);
+ if(x.forgeSpell)silver+=({Raro:150,Épico:300,Lendário:600}[x.forgeSpellRarity||x.forgeSpell.rarity]||150);
+ silver+=[0,25,100,225][steps815(x).length];
+ return coinSplit(BigInt(Math.round(silver*100)));
+}
+function migrateMarket23(m){
+ if(m.economy23)return;
+ for(const n of m.npcs){
+  if(!fixedMerchant(n))continue;
+  for(const x of n.stock||[]){
+   if(!x)continue;
+   const p=n.prices?.[x.id]; if(!p)continue;
+   const entry=Object.values(MARKET_SEED).flat().find(v=>v[0]===x.name);
+   const old=coinTotal(entry?entry.slice(1):oldMarketShelfPrice23(x));
+   const sell=marketShelfPrice(x);
+   if(coinTotal(p.sell||[0,0,0])===old)p.sell=sell;
+   if(coinTotal(p.buy||[0,0,0])===old/2n)p.buy=coinSplit(coinTotal(sell)/2n);
+  }
+  if(n.name==='Elson Vespúcio'&&!n.stock[8]){
+   const x=libTemplate('equipment',BAG_BASIC_MODELS.find(x=>x.name==='Anel de rubi'));
+   x.id=itemId();x.quantity=1;n.stock[8]=x;
+   n.prices[x.id]={sell:marketShelfPrice(x),buy:coinSplit(coinTotal(marketShelfPrice(x))/2n)};
+  }
+ }
+ m.economy23=true;
+ if(Store.ready&&!Store.blocked)Store.save();
 }
 function marketMoneyEdit(id) {
     const n = market().npcs.find(x => x.id === id);
@@ -748,6 +799,7 @@ function tradeForm(key, listing = null, pre = -1, sellSlot = -1) {
     const price = l?.price || (pre >= 0 ? b.prices?.[b.stock[pre]?.id]?.sell : null) || [0, 0, 0];
     const merchantBuys = sale ? (b.prices?.[sale.id]?.buy || coinSplit(coinTotal(marketShelfPrice(sale)) / 2n)) : [0, 0, 0];
     mkOpen(`<h2 class="trade-title">${sale ? 'Vender ao mercador' : 'Negociação'}</h2><p class="trade-intro">A troca só acontece quando ambos aceitam.</p><form id="marketTrade"><div class="market-trade">${tradeSide(p, 'a', price, sellSlot)}${tradeSide(b, 'b', merchantBuys, pre, l)}</div><div class="trade-price-tools"><button type="button" data-mk="roll-price">🎲 Sortear valor</button><small id="tradePriceNote">Valor fixo + dados, ou somente dados.</small></div><div class="trade-footer"><small>Alterações na oferta cancelam os aceites.</small><div><button type="button" data-mk="close">Cancelar</button><button type="submit" disabled>Confirmar negociação</button></div></div></form>`);
+    tradeDraft.auto23=!b.marketId&&!l&&(pre>=0||sale)?{payer: sale?'b':'a',side:sale?'a':'b',slot:sale?sellSlot:pre,unit:coinTotal(sale?merchantBuys:price)}:null;
     updateTradeView($('marketTrade'));
 }
 
@@ -818,6 +870,14 @@ marketDialog.addEventListener('input', e => {
     const f = e.target.closest('#marketTrade');
     if (!f)
         return;
+    const a23=tradeDraft?.auto23;
+    if(a23){
+       if(e.target.name.startsWith(a23.payer+'Money'))tradeDraft.auto23=null;
+       else if(e.target.name===a23.side+'q'+a23.slot||e.target.name===a23.side+'pick'+a23.slot){
+          const q=Number(f.elements[a23.side+'q'+a23.slot].value);
+          if(Number.isSafeInteger(q)&&q>=0){const v=coinSplit(a23.unit*BigInt(f.elements[a23.side+'pick'+a23.slot].checked?q:0));v.forEach((n,i)=>f.elements[a23.payer+'Money'+i].value=n);}
+       }
+    }
     if (!e.target.name.startsWith('accept')) {
         f.elements.acceptA.checked = false;
         f.elements.acceptB.checked = false;
@@ -1205,6 +1265,7 @@ $('diceApplyPrice').onclick = () => {
     const total = tableDice.reduce((a, x) => a + x.n, 0), value = r.base + total;
     if (!Number.isSafeInteger(value) || value < 0)
         return;
+    if(tradeDraft)tradeDraft.auto23=null;
     const f = r.trade, field = f.elements[r.payer + 'Money' + r.coin], payer = marketFind(tradeDraft[r.payer]);
     field.value = String(value);
     f.elements.acceptA.checked = false;

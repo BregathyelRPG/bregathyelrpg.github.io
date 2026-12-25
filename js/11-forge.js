@@ -15,7 +15,7 @@ const minerals815=[
 function mineral815(x){
  if(x?.category!=='Acessórios'||!['Anel','Colar'].includes(x.accessory))return null;
  const art=accessoryArtKey(x);
- return minerals815.find(a=>a.slice(1).includes(art))||minerals815.find(a=>a.slice(1).some(n=>modelNameKey(n)===modelNameKey(x.name||'')));
+ return minerals815.find(a=>a.slice(1).includes(art))||minerals815.find(a=>a.slice(1).some(n=>modelNameKey(n)===modelNameKey(x.name||'')))||minerals815.find(a=>a.slice(1).includes(accessoryDefault[x.accessory]));
 }
 function steps815(x){
  return Array.isArray(x?.lap815)?x.lap815.filter(v=>Number.isSafeInteger(v)&&v>0&&v<=9999).slice(0,3):[];
@@ -24,8 +24,10 @@ function first815(x){return x?.bonuses?.find(b=>b.value>0)}
 function bonuses815(x){
  const bonus=x.bonuses||[];
  if(!x.lap815||!mineral815(x))return bonus;
- const primary=first815(x);
- return bonus.map(b=>b===primary?{...b,value:b.value+steps815(x).reduce((n,v)=>n+v,0)}:b);
+ const seen=new Set(), levels=steps815(x).length;
+ return bonus.map(b=>{if(b.value<=0||seen.has(b.kind))return b;seen.add(b.kind);return {...b,value:b.value+levels*jewelStep23(b.kind)}});
+}
+function jewelStep23(kind){return ['PV máximos','PM máximos'].includes(kind)?2:1;
 }
 function markArt31(key,preview=false){
  const path=localArt('assets/images/ui31_'+key+'.webp')
@@ -44,7 +46,7 @@ function gemRule815(r){
 function lap815(x,r,win){
  const levels=steps815(x);
  if(!gemRule815(r)||mineral815(x)?.[0]!==r.kind||!first815(x)||levels.length>=3)throw Error('Lapidação indisponível.');
- if(win)levels.push(r.value);else levels.pop();
+ if(win)levels.push(1);else levels.pop();
  if(levels.length)x.lap815=levels;else delete x.lap815;
 }
 
@@ -174,7 +176,7 @@ function bonus86(service,rarity,kind){
  return (service==='smith'?[1,2,4]:['PV máximos','PM máximos'].includes(kind)?[5,10,15]:[2,4,6])[tier86(rarity)];
 }
 function effect86(r){
- if(r.service==='jewel')return r.kind+' · +'+r.value+' por nível';
+ if(r.service==='jewel')return r.kind+' · +2 PV/PM ou +1 nos outros bônus por nível';
  return r.service==='smith'?'+'+r.value+' de dano':r.service==='armor'?r.kind+' +'+r.value:r.spell.name;
 }
 function normalize86(x){
@@ -418,9 +420,9 @@ function openForge(merchant,editor=null) {
         reagent=groups.find(g=>g.x===reagent?.x)||groups[0]||null;
         const qty=reagent?.count||0,mat=reagent?.x|| (stone&&forgeStandard86().find(z=>z.forgeRule.kind===stone[0]));
         const enough=!!(mat&&qty>=need&&n<3);
-        const b=x&&bonuses815(x).find(b=>b.value>0);
+        const boosts=x?bonuses815(x).filter(b=>b.value>0):[];
         const count=n===3?'Máximo':qty+' / '+need+(groups.length>1?' ▾':'');
-        const text=!x?'Escolha um anel ou colar':b.kind+' +'+b.value+(n<3?' → +'+(b.value+mat.forgeRule.value):'');
+        const text=!x?'Escolha um anel ou colar':boosts.map(b=>b.kind+' +'+b.value+(n<3?' → +'+(b.value+jewelStep23(b.kind)):'')).join(' · ');
         frame(`<div class="fg-stage">${tile(target,'gear')}
         <div class="fg-center"><div class="fg-seal">${forgeIcon(type)}</div></div>
         <button type="button" class="fg-slot" data-gem815 ${groups.length<2?'disabled':''}><small>Mineral</small>
@@ -433,7 +435,7 @@ function openForge(merchant,editor=null) {
         <button class="fg-act" disabled>${forgeIcon(type)} Lapidar</button>`);
         bind('[data-slot]',()=>choose('gear'));
         bind('[data-gem815]',()=>{
-          frame(`<div class="fg-toolbar"><h3>Minerais</h3><button class="fg-back">Voltar</button></div><div class="fg-list">${groups.map((g,i)=>`<button data-pick="${i}">${thumb(g.x)}<div><strong>${esc(g.x.name)}</strong><small>+${g.x.forgeRule.value} por estrela</small></div><small>×${g.count}</small></button>`).join('')}</div>`);
+          frame(`<div class="fg-toolbar"><h3>Minerais</h3><button class="fg-back">Voltar</button></div><div class="fg-list">${groups.map((g,i)=>`<button data-pick="${i}">${thumb(g.x)}<div><strong>${esc(g.x.name)}</strong><small>+2 PV/PM · +1 demais bônus</small></div><small>×${g.count}</small></button>`).join('')}</div>`);
           bind('[data-pick]',el=>{reagent=groups[+el.dataset.pick];result=null;draw()});
           bind('.fg-back',draw);
         });
@@ -597,7 +599,7 @@ function openForge(merchant,editor=null) {
         <label>Raridade<select name="rarity">${opts(tiers86,model?.rarity)}</select></label>
         ${jewel?`<label>Mineral<select name="kind">${opts(minerals815.map(a=>a[0]),r?.kind||minerals815[0][0])}</select></label>`:''}
         ${armor?`<label>Atributo<select name="kind">${opts([...new Set([...runeKinds86,...(r?[r.kind]:[])])],r?.kind||'CA')}</select></label>`:''}
-        ${magic?'':`<label class="bonus810">${jewel?'Bônus por nível':armor?'Bônus da runa':'Bônus de dano'}<input type="number" name="amount" required min="1" max="9999" step="1" inputmode="numeric"></label>`}
+        ${magic?'':jewel?'<input type="hidden" name="amount" value="1">':`<label class="bonus810">${armor?'Bônus da runa':'Bônus de dano'}<input type="number" name="amount" required min="1" max="9999" step="1" inputmode="numeric"></label>`}
         ${magic?`<label class="fg-name">Ataque<select name="spell">${choices.map((s,i)=>`<option value="${i}">${esc(s.name)}${i===0&&r?.spell?' · atual':''}</option>`).join('')}</select></label><output class="effect86"></output><button type="button" class="editAttack89">Editar ataque</button>`:''}
         <div class="fg-toolbar"><button type="button" class="fg-back">Cancelar</button><button>Salvar material</button></div></form>
         ${model?'<div class="fg-tools84"><button data-operation="duplicate">Duplicar</button><button data-operation="delete">Excluir</button></div>':''}`);
@@ -620,9 +622,9 @@ function openForge(merchant,editor=null) {
         }else{
             const suggested=()=>bonus86(type,f.rarity.value,f.kind?.value);
             let custom=r?.value!=null&&r.value!==suggested();
-            f.amount.value=r?.value??suggested();
+            f.amount.value=jewel?1:r?.value??suggested();
             f.amount.oninput=()=>{custom=true};
-            const sync=()=>{if(!custom)f.amount.value=suggested()};
+            const sync=()=>{if(jewel)f.amount.value=1;else if(!custom)f.amount.value=suggested()};
             f.rarity.onchange=sync;
             if(jewel)f.kind.onchange=()=>{pic=forgePath84(21+minerals815.findIndex(row=>row[0]===f.kind.value));pictures()};
             if(armor)f.kind.onchange=()=>{pic=forgePath84(artIds86.armor[runeKinds86.indexOf(f.kind.value)]??3);pictures();sync()};
