@@ -64,7 +64,7 @@ function signature(x) {
 }
 
 function canMerge(a, b, manual = false) {
-    return stackable(a) && stackable(b) && (a.id === b.id || manual) && signature(a) === signature(b);
+    return stackable(a) && stackable(b) && (a.id === b.id || manual || (perishDays24(a)&&perishDays24(b))) && signature(a) === signature(b);
 }
 
 function bagCount(p = c()) {
@@ -74,6 +74,7 @@ function bagCount(p = c()) {
 function bagPlace(p, x, preferred = -1) {
     if (!x || !Number.isSafeInteger(x.quantity) || x.quantity < 1)
         return false;
+    perishStamp24(x);
     const b = bag(p), cap = Rules.capacity(p);
     let merge = b.findIndex((v, i) => i < cap && canMerge(v, x));
     if (merge >= 0) {
@@ -176,7 +177,7 @@ const CONSUMABLE_ARTS_V0934 = Object.freeze({
     "Poção azul grande": "assets/images/9b7efd9d014b4308cd4e960f.webp",
     "Poção verde grande": "assets/images/8ed88f8dbf9fd95ff0d1bc52.webp"
 });
-Object.assign(artCatalog, CONSUMABLE_ARTS_V0934);
+Object.assign(artCatalog, CONSUMABLE_ARTS_V0934, { "Pão mofado":"assets/images/food24_moldy_bread.png", "Carne podre":"assets/images/food24_rotten_meat.png" });
 const GREEN_POTION_CLEANSE_V0934 = Object.freeze({
     'Poção verde pequena': 1,
     'Poção verde média': 3,
@@ -345,7 +346,7 @@ function itemDetails(x) {
         return `Utilidades · Saco de moedas ${sack.size||'Pequeno'} · ${moneyText(coins)} · capacidade ${CHEST_SACK_MAX_GOLD[sack.size]||20} ouro(s) equivalente(s)`;
     }
     return [
-        x.category, x.rarity, forgeInfo(x), food212(x)?'Somente fora de combate':'', x.category === 'Armas' ? (x.basicAttack === false ? `Sem ataque convencional · ${weaponTwoHand(x)?2:1} mão(s)` : `${family21(x)} · ${x.attack} · ${x.attribute} · ${weaponTwoHand(x)?2:1} mão(s) · ${diceText(x.damage)} · Acerto ${sign(x.hit || 0)}`) : '', canConjureWith(x) ? `Conjuração · ${clamp(Math.trunc(number(x.spellCapacity ?? 1)), 1, 5)} espaço(s)` : '', x.category === 'Armaduras' ? `${x.armorType} · CA ${sign(x.ca || 0)}` : '', x.category === 'Escudos' ? `CA ${sign(x.ca || 0)}` : '', bonuses815(x).map(b => `${b.kind} ${sign(b.value)}`).join(', '), x.effects?.map(e => x.legendaryKey ? (e.condition||e.kind)+' · '+e.chance+'% ao acertar'+(e.intensity==='1'?'':' · '+e.intensity) : e.kind + (e.charged ? ' (carga)' : '')).join(', '), x.category === 'Consumíveis' ? `${x.consumption?.type || 'Narrativo'}${['Restaurar PV', 'Restaurar PM'].includes(x.consumption?.type) ? ' ' + diceText(x.consumption.amount) : x.consumption?.type === 'Remover condições' ? ' · até ' + consumableCleanseLimit(x) + ' negativas' + consumableCleanseDetail(x) : ''}` : '', x?.legendaryKey || x?.uniqueArtifact ? 'Arma lendária única' : x.description
+        x.category, x.rarity, perishText24(x), perishSpoiled24(x)?'Estragado · Sem valor comercial':'', forgeInfo(x), food212(x)?'Somente fora de combate':'', x.category === 'Armas' ? (x.basicAttack === false ? `Sem ataque convencional · ${weaponTwoHand(x)?2:1} mão(s)` : `${family21(x)} · ${x.attack} · ${x.attribute} · ${weaponTwoHand(x)?2:1} mão(s) · ${diceText(x.damage)} · Acerto ${sign(x.hit || 0)}`) : '', canConjureWith(x) ? `Conjuração · ${clamp(Math.trunc(number(x.spellCapacity ?? 1)), 1, 5)} espaço(s)` : '', x.category === 'Armaduras' ? `${x.armorType} · CA ${sign(x.ca || 0)}` : '', x.category === 'Escudos' ? `CA ${sign(x.ca || 0)}` : '', bonuses815(x).map(b => `${b.kind} ${sign(b.value)}`).join(', '), x.effects?.map(e => x.legendaryKey ? (e.condition||e.kind)+' · '+e.chance+'% ao acertar'+(e.intensity==='1'?'':' · '+e.intensity) : e.kind + (e.charged ? ' (carga)' : '')).join(', '), x.category === 'Consumíveis' ? `${x.consumption?.type || 'Narrativo'}${['Restaurar PV', 'Restaurar PM'].includes(x.consumption?.type) ? ' ' + diceText(x.consumption.amount) : x.consumption?.type === 'Remover condições' ? ' · até ' + consumableCleanseLimit(x) + ' negativas' + consumableCleanseDetail(x) : x.consumption?.type === 'Aplicar condição' ? ' · '+x.consumption.condition : ''}` : '', x?.legendaryKey || x?.uniqueArtifact ? 'Arma lendária única' : x.description
     ].filter(Boolean).join(' · ');
 }
 
@@ -923,6 +924,14 @@ function basicBagModels() {
     });
 }
 const BAG_BASIC_MODELS = basicBagModels();
+for(const [fresh,days,spoiled,condition] of [['Pão',5,'Pão mofado','Exausto'],['Carne',2,'Carne podre','Envenenado']]){
+ const source=BAG_BASIC_MODELS.find(x=>x.name===fresh&&x.category==='Consumíveis');
+ const result=newDraft('Consumíveis');result.id='basic-food24-'+days;result.name=result.art=spoiled;
+ result.spoiled24=true;result.description='Alimento estragado.';
+ Object.assign(result.consumption,{type:'Aplicar condição',condition,amount:{fixed:condition==='Envenenado'?1:0},duration:3,durationUnit:'Turnos próprios',dotUnit:'Turnos próprios'});
+ BAG_BASIC_MODELS.push(result);artOptions.Consumíveis.push(spoiled);
+ source.perish24={days,afterId:result.id};
+}
 const generatedDescriptions87=new Map([['Sem proficiência, a CA é mantida e os bônus extras positivos diminuem em 2, até o mínimo de zero.','']]);
 for(const x of BAG_BASIC_MODELS){
  if(!x.description||(x.category==='Consumíveis'&&x.consumption?.type!=='Narrativo'))continue;
@@ -1292,6 +1301,7 @@ function openItemForm(d, slot = -1, editing = false) {
     selectedSlot = slot;
     const k = d.category, weapon = k === 'Armas', armor = k === 'Armaduras', shield = k === 'Escudos', acc = k === 'Acessórios', cons = k === 'Consumíveis', util = k === 'Utilidades', equip = weapon || armor || shield || acc;
     itemDialog.innerHTML = `<h2>${editing ? 'Editar' : 'Adicionar'} · ${k}</h2><form id="itemForm">${weapon ? '<section data-wstep="0">' : ''}<div class="item-cols">${field('Nome', 'name', d.name, 'text', 'required maxlength="120"')}${selectField('Raridade', 'rarity', d.forgeRule?tiers86:RARITIES, d.rarity)}${weapon ? selectField('Tipo da arma', 'weaponType', WEAPON_TYPES, weaponTypeOf(d)) : ''}</div><div class="item-art-selector"><span class="item-art-title">Imagem do item</span><div class="item-art-current"><img id="itemPreview" ${itemArt({...d, image:editImage}) ? `src="${esc(itemArt({...d, image:editImage}))}"` : 'hidden'} alt="Prévia da imagem selecionada"><div class="item-art-choices"><label class="upload-art"><span>Enviar imagem</span><input type="file" accept="image/*" id="itemPhoto"></label><button type="button" data-item-open-arts>Usar arte já existente</button><button type="button" data-item-noart>Sem imagem</button></div></div></div><label>Descrição<textarea name="description" rows="2" maxlength="4000">${esc(d.description)}</textarea></label>${!libItemEditing && (!editing || stackable(d)) ? field('Quantidade', 'quantity', d.quantity, 'number', 'min="1" max="1000000" step="1" required') : ''}${util ? check('Empilhável', 'stackable', d.stackable) : ''}${weapon ? `</section><section data-wstep="1">${check('Possui ataque convencional', 'basicAttack', d.basicAttack !== false)}<div class="item-cols">${selectField('Tipo de ataque', 'attack', ['Físico', 'Distância', 'Mágico'], d.attack)}${selectField('Atributo de ataque', 'attribute', ['Nenhum', ...names], d.attribute)}${selectField('Empunhadura', 'hands', ['1', '2'], String(d.hands))}${field('Bônus de acerto', 'hit', d.hit, 'number', 'step="1"')}</div><h3>Dano base</h3>${diceFields('damage', d.damage)}</section><section data-wstep="2">${check('Permite conjuração de magias', 'spellEnabled', canConjureWith(d))}<div id="spellCapacityField">${field('Capacidade de magias preparadas', 'spellCapacity', d.spellCapacity ?? 1, 'number', 'min="1" max="5" step="1" required')}</div>${check('Usa munição', 'ammoEnabled', d.ammo?.enabled)}<div id="ammoFields" class="item-cols">${field('Nome da munição', 'ammoName', d.ammo?.name || 'Flechas')}${field('Capacidade', 'ammoMax', d.ammo?.max ?? 10, 'number', 'min="1"')}${field('Atual', 'ammoCurrent', d.ammo?.current ?? 10, 'number', 'min="0"')}${field('Consumo por ataque', 'ammoCost', d.ammo?.cost ?? 1, 'number', 'min="1"')}</div>${check('Usa cargas mágicas', 'chargeEnabled', d.charges?.enabled)}<div id="chargeFields"><div class="item-cols">${field('Capacidade', 'chargeMax', d.charges?.max ?? 5, 'number', 'min="1"')}${field('Atual', 'chargeCurrent', d.charges?.current ?? 5, 'number', 'min="0"')}${field('Acerto extra', 'chargeHit', d.charges?.hit ?? 0, 'number')}${field('Consumo', 'chargeCost', d.charges?.cost ?? 1, 'number', 'min="1"')}${selectField('Quando consome', 'chargeTrigger', ['Ao atacar', 'Quando ativa o efeito'], d.charges?.trigger || 'Ao atacar')}${selectField('Ativação', 'chargeActivation', ['Automática', 'Manual'], d.charges?.activation || 'Automática')}</div><h3>Dano adicional com carga</h3>${diceFields('chargeDamage', d.charges?.damage)}</div></section>` : ''}${armor ? selectField('Tipo de proteção', 'armorType', ['Vestimenta', 'Leve', 'Média', 'Pesada'], d.armorType) : ''}${armor || shield ? field('Bônus de CA', 'ca', d.ca, 'number', 'step="1"') : ''}${acc ? selectField('Tipo de acessório', 'accessory', ['Capa', 'Elmo ou chapéu', 'Colar', 'Anel', 'Botas'], d.accessory) : ''}${equip ? `${weapon ? '<section data-wstep="3">' : ''}<h3>Bônus permanentes</h3><div id="bonusRows">${(d.bonuses || []).map(bonusRow).join('')}</div><button type="button" data-add-bonus>+ Adicionar bônus</button>${weapon ? '</section><section data-wstep="4">' : ''}<h3>Efeitos especiais <small id="effectCount"></small></h3><div id="effectRows">${(d.effects || []).map(effectRow).join('')}</div><button type="button" data-add-effect>+ Adicionar efeito</button>${weapon ? '</section>' : ''}` : ''}${cons ? `<h3>Efeito ao consumir</h3>${selectField('Efeito', 'consType', ['Restaurar PV', 'Restaurar PM', 'Remover condição', 'Remover condições', 'Aplicar condição', 'Bônus temporário', 'Narrativo'], d.consumption?.type || 'Restaurar PV')}${diceFields('consAmount', d.consumption?.amount)}${selectField('Condição', 'consCondition', CONDITION_KINDS, d.consumption?.condition || 'Envenenado')}${field('Quantidade de condições negativas removidas', 'consConditionCount', d.consumption?.conditionCount ?? 1, 'number', 'min="1" max="6" step="1"')}<fieldset id="consConditionTargets" class="cons-condition-targets"><legend>Condições que esta poção pode curar</legend><small>Sem seleção: sorteia entre todas as condições negativas. Se marcar uma ou mais, só essas poderão ser curadas.</small><div class="cons-condition-grid">${NEGATIVE_CONDITION_KINDS.map(k => `<label class="item-check"><input type="checkbox" name="consConditionKinds" value="${esc(k)}" ${consumableCleanseFilter(d).includes(k) ? 'checked' : ''}>${esc(k)}</label>`).join('')}</div></fieldset>${selectField('Estatística temporária', 'consBonus', BONUS_KINDS, d.consumption?.bonusKind || 'Força')}${field('Valor do bônus', 'consBonusAmount', d.consumption?.bonusAmount ?? 0, 'number')}${field('Duração', 'consDuration', d.consumption?.duration ?? 1, 'number', 'min="1"')}${clockSelect('consDurationUnit', d.consumption?.durationUnit, 'Contar duração em')}${clockSelect('consDotUnit', d.consumption?.dotUnit, 'Dano periódico a cada')}` : ''}<p id="itemError" role="alert"></p><div class="item-actions"><button type="button" data-item-close>Cancelar</button><button type="submit">${libItemEditing ? 'Salvar modelo' : editing ? 'Salvar' : marketItemContext ? 'Adicionar ao estoque' : 'Adicionar à mochila'}</button></div></form>`;
+    if(cons){const form=itemDialog.querySelector('#itemForm');const errorEl=form.querySelector('#itemError');if(errorEl)errorEl.insertAdjacentHTML('beforebegin',perishFields24(d));else form.insertAdjacentHTML('beforeend',perishFields24(d));}
     if (!itemDialog.open)
         itemDialog.showModal();
     const f = $('itemForm');
@@ -1340,6 +1350,7 @@ function updateForm() {
         if ($(id))
             $(id).hidden = !f.elements[name].checked;
     const n = $('effectRows')?.children.length || 0, limit = effectLimit(f.elements.rarity.value);
+    if (f.elements.perishEnabled){const on=f.elements.perishEnabled.checked;$('perishFields24').hidden=!on;f.elements.perishDays.disabled=!on;f.elements.perishAfter.disabled=!on;}
     if ($('consConditionTargets')) {
         const multi = f.elements.consType.value === 'Remover condições';
         $('consConditionTargets').hidden = !multi;
@@ -1376,6 +1387,7 @@ function saveItem(f) {
         d.consumption = {
             type: v('consType'), amount: readDice('consAmount'), extraEffects:cloneItem(d.consumption?.extraEffects||[]), condition: v('consCondition'), conditionCount: Math.max(1, Math.min(6, Math.trunc(n('consConditionCount', 1)))), conditionKinds: v('consType') === 'Remover condições' ? [...f.querySelectorAll('[name="consConditionKinds"]:checked')].map(el => el.value) : [], bonusKind: v('consBonus'), bonusAmount: n('consBonusAmount'), duration: n('consDuration', 1), durationUnit: clockUnit(v('consDurationUnit')), dotUnit: clockUnit(v('consDotUnit'))
         };
+    if(d.category==='Consumíveis'&&!perishSaveRule24(d,editDraft,f))return error('Confira a validade e o consumível de substituição.');
     // Atualiza apenas a descrição automática das poções, sem apagar texto próprio do mestre.
     if (d.category === 'Consumíveis' && d.consumption.type === 'Remover condições' &&
         /^Remove (aleatoriamente )?até \d+ condição\(ões\) negativa\(s\)/.test(d.description)) {
@@ -1476,6 +1488,7 @@ function saveItem(f) {
     }
     else if (!bagPlace(p, d, selectedSlot))
         return error('Mochila cheia. Libere espaços antes de adicionar.');
+    perishSweep24();
     itemDialog.close();
     render();
     toast('Item salvo na mochila.');
@@ -1675,8 +1688,10 @@ itemDialog.addEventListener('click', async (e) => {
         if (typeof amount !== 'number' || amount <= 0)
             return;
         const q = Math.floor(amount);
-        if (d.itemOp === 'add')
-            x.quantity = Math.min(Number.MAX_SAFE_INTEGER, x.quantity + q);
+        if (d.itemOp === 'add') {
+            if(perishDays24(x)){const copy={...cloneItem(x),id:itemId(),quantity:q};delete copy.expires24;if(!bagPlace(p,copy))return toast('Mochila cheia para o novo lote.');}
+            else x.quantity = Math.min(Number.MAX_SAFE_INTEGER, x.quantity + q);
+        }
         else {
             x.quantity -= q;
             if (x.quantity <= 0)
@@ -1801,7 +1816,7 @@ function usableConsumableEffect(item){
 }
 function food212(item){
     if(item?.category!=='Consumíveis')return false;
-    return [item.name,item.art].some(v=>/^(pão|pao|carne)$/i.test(String(v||'').trim()));
+    return [item.name,item.art].some(v=>/^(pão|pao|carne|pão mofado|carne podre)$/i.test(String(v||'').trim()));
 }
 function usableConsumableItem(item){
     return item?.category === 'Consumíveis' && Number.isSafeInteger(Number(item.quantity)) && Number(item.quantity) > 0;
@@ -1853,6 +1868,7 @@ function quickPotionFeedback(color, amount, label) {
 }
 
 function quickConsumeAtPortrait(p, i) {
+    perishSweep24();i=perishOldest24(p,i);
     if (p !== c() || !quickConsumableEligible(p, i))
         return false;
     const x = bag(p)[i];
@@ -2199,6 +2215,9 @@ function inspectItem(el) {
 
         if (x.category === 'Consumíveis')
             rows.push(`${x.consumption?.type || 'Narrativo'} · ${diceText(x.consumption?.amount)}`);
+        if(perishText24(x))rows.push(perishText24(x));
+        if(perishSpoiled24(x))rows.push('Estragado · Sem valor comercial');
+        if(x.category==='Consumíveis'&&x.consumption?.type==='Aplicar condição')rows.push(x.consumption.condition);
         if (stackable(x))
             rows.push('Quantidade: ' + x.quantity);
         for (const b of bonuses815(x))
@@ -2246,13 +2265,15 @@ for (const root of [$('content'), $('heroEquipment')]) inspectObserver.observe(r
 // CONSUMÍVEIS E ARMAS PREPARADAS
 // ==============================================================================
 let pendingPotion = null;
-function consumeItem(p, i) {
+async function consumeItem(p, i) {
     if (deployed42(p.marketId)||arenaState()?.participants.some(x => x.kind === 'player' && x.playerId === p.marketId))
         return toast('Use os consumíveis pela Arena durante o encontro.');
+    perishSweep24();i=perishOldest24(p,i);
     const x = bag(p)[i];
     if (!x || x.category !== 'Consumíveis' || x.quantity < 1 || pendingPotion)
         return;
     const type = x.consumption?.type || 'Narrativo';
+    if(type==='Aplicar condição')return perishCondition24(p,i,x);
     if (type === 'Narrativo') {
         x.quantity--;
         if (x.quantity === 0)

@@ -2,7 +2,7 @@
 // ==============================================================================
 // NÚCLEO — constantes, regras de atributos, estado e armazenamento
 // ==============================================================================
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.4';
 const appVersionLabel = document.getElementById('appVersion');
 if (appVersionLabel)
     appVersionLabel.textContent = 'Bregathyel · v' + APP_VERSION;
@@ -250,6 +250,7 @@ function showCampaignLabel() {
     label.setAttribute('aria-label','Editar nome da campanha: '+name);
 }
 function render() {
+    if(typeof perishSweep24==="function")perishSweep24();
     showCampaignLabel();
     renderSwitch();
     normalizeWallet(c());

@@ -559,6 +559,8 @@ const localFiles = new Map([
   "assets/images/v110_carroca_nivel_1.webp",
   "assets/images/v110_carroca_nivel_2.webp",
   "assets/images/v110_carroca_nivel_3.webp",
+  "assets/images/food24_moldy_bread.png",
+  "assets/images/food24_rotten_meat.png",
   "assets/images/winter.webp"
 ].map(path => [path,path]));
 function localArt(path){

@@ -237,6 +237,7 @@ function commitMarket(fn) {
     trial.character = trial.characters[trial.active] || cloneItem(state.character);
     try {
         fn(trial);
+        perishSweep24(trial);
         state = trial;
         Store.save();
     }
@@ -283,6 +284,7 @@ function exchangeMarket({ a, b, itemsA = [], itemsB = [], moneyA = [0, 0, 0], mo
             return items.map(x => takeMarketItem(p, x.i, x.q, x.id));
         };
         const aa = extract(pa, itemsA), bb = extract(pb, itemsB);
+        if((!pb.marketId&&aa.some(perishSpoiled24))||(!pa.marketId&&bb.some(perishSpoiled24)))throw Error('Alimentos estragados não são negociáveis com mercadores.');
         if (listing) {
             const j = s.market.listings.findIndex(x => x.id === listing && x.owner === b);
             if (j < 0)
@@ -292,6 +294,7 @@ function exchangeMarket({ a, b, itemsA = [], itemsB = [], moneyA = [0, 0, 0], mo
         }
         if (!aa.length && !bb.length && !moneyA.some(Boolean) && !moneyB.some(Boolean))
             throw Error('A negociação está vazia.');
+        if((aa.some(perishSpoiled24)&&(moneyB.some(Boolean)||bb.length))||(bb.some(perishSpoiled24)&&(moneyA.some(Boolean)||aa.length)))throw Error('Itens estragados não possuem valor comercial.');
         for (const x of aa)
             if (!marketRoom(pb, x))
                 throw Error('Sem espaço no estoque ou mochila de ' + pb.name + '.');
@@ -445,7 +448,7 @@ const MARKET_SEED = {
     'Filippa Uffberth': [['Gibão de Couro',0,60,0],['Couro Reforçado',1,50,0],['Cota de Malha',1,50,0],['Armadura de Placas',3,50,0],['Escudo de Madeira',0,50,0],['Escudo de Ferro',1,25,0],['Armadura de Escamas',3,50,0],['Couraça do Guardião',8,0,0]],
     'Elson Vespúcio': [['Pão',0,0,10],['Corda',0,2,0],['Tocha',0,0,30],['Chave',0,3,0],['Pergaminho',0,8,0],['Minério',0,5,0],['Carne',0,0,40],['Botas de couro',0,60,0]]
 };
-const MARKET_START_CASH = {'Massamune':[35,60,0],'Hyn Paracelso':[18,45,0],'Filippa Uffberth':[30,40,0],'Elson Vespúcio':[12,45,80]};
+const MARKET_START_CASH = {'Massamune':[356,0,0],'Hyn Paracelso':[184,50,0],'Filippa Uffberth':[304,0,0],'Elson Vespúcio':[124,58,0]};
 // Guardas predefinidos, usando os IDs estáveis das 24 criaturas originais.
 const MARKET_DEFAULT_GUARDS_V0946 = {
     'Massamune': [['Guarda', 2]],
@@ -498,7 +501,7 @@ function marketSeedDefaults() {
             const items = goods.map(([label, gold, silver, bronze]) => {
                 const model = models.find(x => x.name === label);
                 if (!model) throw Error('Modelo de mercadoria padrão ausente: ' + label);
-                return {model, sell:[gold,silver,bronze]};
+                return {model, sell:marketShelfPrice(model)};
             });
             return [name,items];
         }));
@@ -552,7 +555,7 @@ function marketSeedDefaults() {
                 x.id = itemId();
                 x.quantity = 5;
                 n.stock[5] = x;
-                n.prices[x.id] = { buy: coinSplit(250n), sell: [0, 5, 0] };
+                n.prices[x.id] = { buy: coinSplit(coinTotal(marketShelfPrice(x))/2n), sell: marketShelfPrice(x) };
             }
         }
         m.elsonOreRestockedV0925 = true;
@@ -573,7 +576,8 @@ function marketSeedDefaults() {
             x.id = itemId();
             x.quantity = x.category === 'Consumíveis' || x.category === 'Utilidades' ? 5 : 1;
             n.stock[i] = x;
-            n.prices[x.id] = {buy:coinSplit(coinTotal([gold,silver,bronze])/2n),sell:[gold,silver,bronze]};
+            const price=marketShelfPrice(x);
+            n.prices[x.id] = {buy:coinSplit(coinTotal(price)/2n),sell:price};
             seeded++;
         }
         // Corrige apenas o saldo-padrão antigo de 1000 ouros; preserva saldos personalizados.
@@ -607,7 +611,7 @@ function marketShelfPrice(x) {
  const price=(arr)=>arr[i];
  let silver=2;
  const r=x.forgeRule;
- if(isHiddenLegendaryTreasure(x))return [0,0,0];
+ if(isHiddenLegendaryTreasure(x)||perishSpoiled24(x))return [0,0,0];
  if(r){silver=({smith:[100,250,500],armor:[100,200,400],magic:[150,300,600],jewel:[25,25,25]}[r.service]||[2,2,2])[Math.max(0,i-2)];}
  else if(x.category==='Armas')silver=price(({Leve:[80,160,320,640,1280],Média:[150,300,600,1200,2400],Pesada:[200,400,800,1600,3200]})[family21(x)]);
  else if(x.category==='Armaduras')silver=price(({Vestimenta:[50,100,200,400,800],Leve:[60,150,300,600,1200],Média:[150,350,800,1600,3200],Pesada:[350,700,1400,2800,5600]})[x.armorType]||[150,350,800,1600,3200]);
@@ -620,14 +624,14 @@ function marketShelfPrice(x) {
    silver=sizes[nm.includes('grande')?2:nm.includes('média')?1:0]*[1,1.5,2,3,4][i];
   }else{
    const entry=Object.values(MARKET_SEED).flat().find(v=>v[0]===x.name);
-   if(entry)return entry.slice(1);
+   if(entry)return ['Pão','Carne','Tocha'].includes(x.name)?entry.slice(1):coinSplit(coinTotal(entry.slice(1))*10n);
   }
  }
  silver+=100*forgeLevel(x);
  if(x.forgeRune)silver+=({Raro:100,Épico:200,Lendário:400}[x.forgeRune.rarity]||100);
  if(x.forgeSpell)silver+=({Raro:150,Épico:300,Lendário:600}[x.forgeSpellRarity||x.forgeSpell.rarity]||150);
  silver+=[0,25,100,225][steps815(x).length];
- return coinSplit(BigInt(Math.round(silver*100)));
+ return coinSplit(BigInt(Math.round(silver*1000)));
 }
 function migrateMarket23(m){
  if(m.economy23)return;
@@ -920,6 +924,7 @@ marketDialog.addEventListener('submit', e => {
             return;
         if (!x || !validMoney(price))
             return toast('Oferta inválida.');
+        if(perishSpoiled24(x)&&v('mode')!=='Doação')return toast('Alimentos estragados só podem ser doados.');
         ok = commitMarket(s => {
             const slot = +f.dataset.listSlot;
             if (!Number.isInteger(slot) || slot < 0 || slot >= 9 || s.market.listings.some(l => l.owner === marketKey(p) && l.slot === slot))

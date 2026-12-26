@@ -76,8 +76,9 @@ async function caravanDeliverChest(chest,fromPending=false){
     caravanChestDelivering.add(chest.id);
     // A mesma unidade física deixa a biblioteca/fila antes de entrar na carroça.
     const beforeRoad=state.roadChests;
-    if(direct)state.roadChests=[...(beforeRoad||[]),cloneItem(chest)];
-    else w.slots[slot]={kind:'chest',chest:cloneItem(chest)};
+    const delivered=perishStampChest24(cloneItem(chest));
+    if(direct)state.roadChests=[...(beforeRoad||[]),delivered];
+    else w.slots[slot]={kind:'chest',chest:delivered};
     if(fromPending)state.pendingCaravanChests=chestPendingList().filter(x=>x.id!==chest.id);
     else state.contentLibraries.chests=oldLibrary.filter(x=>x.id!==chest.id);
     state.legendaryTreasuresDelivered=[...new Set([...(oldDelivered||[]),...uniqueKeys])];
@@ -145,7 +146,7 @@ function caravanPanel(){
        </section>
     </div>`;
 }
-function caravanRefresh(){if(tab===4)renderTab();persist();}
+function caravanRefresh(){perishSweep24();if(tab===4)renderTab();persist();}
 function caravanDialogOpen(html){if(caravanDialog.open)caravanDialog.close();caravanDialog.innerHTML=html+'<div class="cv-dialog-actions"><button type="button" data-cv-close>Fechar</button></div>';caravanDialog.showModal();}
 function caravanChangeLevel(level){
     const w=caravanInit(),tier=CARAVAN_TIERS.find(t=>t.level===level);
@@ -161,6 +162,7 @@ function caravanCommitIntegrity(){const input=caravanDialog.querySelector('#cvHe
 function caravanStoreItemAt(item,slot){
     const w=caravanInit(),cap=caravanTier().capacity;
     if(!Number.isInteger(slot)||slot<0||slot>=cap||caravanSlotBlocked(slot))return false;
+    perishStamp24(item);
     const dest=w.slots[slot];
     if(dest){if(dest.kind!=='item'||!canMerge(dest.item,item))return false;const sum=dest.item.quantity+item.quantity;if(!Number.isSafeInteger(sum)||sum>1000000)return false;dest.item.quantity=sum;return true;}
     if(!caravanCanDepositAt(slot))return false;

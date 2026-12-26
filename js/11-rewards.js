@@ -120,7 +120,7 @@ function deliverChests47(foundChests,w,oldRoad,oldDelivered){
             // A fila pré-existente não é movimentada sem a decisão do mestre.
             if(!travelAllowed(4)){
                 if(!state.characters.length)throw Error('Crie um personagem para receber os tesouros.');
-                state.roadChests=[...(oldRoad||[]),...foundChests];
+                state.roadChests=[...(oldRoad||[]),...foundChests.map(ch=>perishStampChest24(ch))];
                 const keys=foundChests.flatMap(ch=>ch.contents.map(d=>d.item?.legendaryKey).filter(Boolean));
                 state.legendaryTreasuresDelivered=[...new Set([...(oldDelivered||[]),...keys])];
             }else{
@@ -129,7 +129,7 @@ function deliverChests47(foundChests,w,oldRoad,oldDelivered){
             for(const chest of foundChests){
                 const slot=free.shift();
                 if(slot===undefined){pending.push(chest);waiting++;}
-                else{w.slots[slot]={kind:'chest',chest};sent++;}
+                else{w.slots[slot]={kind:'chest',chest:perishStampChest24(chest)};sent++;}
             }
             if(pending.length)state.pendingCaravanChests=[...chestPendingList(),...pending];
             }

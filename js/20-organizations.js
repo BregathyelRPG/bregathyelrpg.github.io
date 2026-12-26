@@ -132,7 +132,7 @@ function orgDesk40(){
  const grant=!active40(o).some(wLate)&&!mourning39(o)&&!mourning39(lender40())
  return box(sel('Organização','borrower40',all.map(x=>[x.id,x.title]),o.id)+
  `<div class="borrow40">${insignia(o)}<div><small>Tesouraria</small>${head(funds39(o))}</div></div>`+
- (grant?form('issue40',hidden39('target40',o.id)+units('Valor em ouro','amount',100,.0001)+units('Juros (%)','rate',10)+units('Multa (%)','fine',5)+row('Vencimento')+dates(W().day+30)+'<output id="total40"></output>','Conceder empréstimo'):'') )+head('Contratos')+loans40(o)
+ (grant?form('issue40',hidden39('target40',o.id)+units('Valor em ouro','amount',1000,.0001)+units('Juros (%)','rate',10)+units('Multa (%)','fine',5)+row('Vencimento')+dates(W().day+30)+'<output id="total40"></output>','Conceder empréstimo'):'') )+head('Contratos')+loans40(o)
 }
 function bank(){
  const w=W(),b=w.bank,admin=gm&&mode40==='org'
@@ -192,7 +192,7 @@ function personal40(){
  const b=W().bank,p=person(pid),ls=b.loans.filter(l=>!l.org40&&l.pid===pid&&!l.paid)
  return p?box(picker()+row('Mochila · '+E(money(balance(p))))+head('Depósito · '+money(find(b.accounts,pid)?.sum||0))+form('move',sel('Operação','op',frozen44()?[[-1,'Sacar']]:[[1,'Depositar'],[-1,'Sacar']])+num('Ouro','g',0)+num('Prata','s',0)+num('Bronze','b',0),'Confirmar'))+head('Empréstimos')+
  (ls.map(l=>box(head(money(due(l)))+E(money(l.amount)+' + '+l.rate+'% · multa de '+l.fine+'%')+row(frozen44()?'Prazo suspenso':'Vence em '+E(date(l.day)))+(wLate(l)?'<strong>Em atraso · Crédito bloqueado</strong>'+row(l.hunt?'Caçado por mercenários':'')+(gm&&!frozen44()?btn(l.hunt?'Encerrar caçada':'Iniciar caçada','hunt',l.id):''):'')+(!frozen44()&&W().day>=l.day?btn('Quitar pela mochila','pay',l.id):''))).join('')||'<p>Sem dívida.</p>')+
- (gm&&!mourning39(lender40())&&!ls.some(wLate)?more('Conceder empréstimo',form('loan',units('Valor em ouro','amount',1,0.0001)+units('Juros (%)','rate',10)+units('Multa (%)','fine',5)+row('Vencimento')+dates(W().day+30)+'<output id="total40"></output>','Conceder')):'')+
+ (gm&&!mourning39(lender40())&&!ls.some(wLate)?more('Conceder empréstimo',form('loan',units('Valor em ouro','amount',10,0.0001)+units('Juros (%)','rate',10)+units('Multa (%)','fine',5)+row('Vencimento')+dates(W().day+30)+'<output id="total40"></output>','Conceder')):'')+
  more('Extrato',b.history.filter(x=>x.pid===pid).slice().reverse().map(x=>row(E(date(x.day)+' · '+x.msg))).join('')||'Sem movimentações.'):'Crie uma ficha para abrir uma conta.'
 }
 function wLate(l){return !l.paid&&l.day<bankDay44()}
@@ -368,7 +368,7 @@ function tagline30(i,t){
 
 function template27(i){
  const [title,type,land,desc,r]=houses27[i]
- return {id:id(),title:i===9?W().bank.title:title,type,land,desc,ranks:r.split('|').reverse(),command:2,bosses:[2,3,4,4,null],members:[],pic:art27('crest',i),hall:art27('hall',i),preset27:i,gold:i===9?Math.floor(W().bank.cash/10000):(money38[i]??1000),change39:i===9?W().bank.cash%10000:0,income:income38[i]??300,count:(troops38[i]||[]).reduce((a,b)=>a+b,0),conflicts:[],secret:false}
+ return {id:id(),title:i===9?W().bank.title:title,type,land,desc,ranks:r.split('|').reverse(),command:2,bosses:[2,3,4,4,null],members:[],pic:art27('crest',i),hall:art27('hall',i),preset27:i,gold:i===9?Math.floor(W().bank.cash/10000):(money38[i]??10000),change39:i===9?W().bank.cash%10000:0,income:income38[i]??3000,count:(troops38[i]||[]).reduce((a,b)=>a+b,0),conflicts:[],secret:false}
 }
 function adopt27(i){
  if(existing27(i))return
@@ -446,7 +446,7 @@ for(const ev of ['pointerup','pointercancel','lostpointercapture'])dlg.addEventL
 
 
 const rights28={withdraw39:'Retirar do Armazém',admit:'Admitir',expel:'Expulsar',promote:'Promover',demote:'Rebaixar',vault:'Tesouraria',recruit:'Recrutar',command:'Comandar tropas',diplomacy:'Diplomacia',declare:'Declarar guerra'}
-const wages28=[1,2,4,7,10]
+const wages28=[10,20,40,70,100]
 const revenue28=['Dízimos e doações','Impostos','Tributos e propriedades','Comércio','Contratos','Atividades clandestinas','Financiamento real','Ensino e pesquisas','Contratos militares','Serviços financeiros']
 const rule28=(o,i)=>o.policies?.[i]||{pay:wages28[o.ranks.length===1?4:Math.round(i*4/top(o))],rights:Object.keys(rights28).filter(k=>k==='command'?i>=o.command:i===top(o))}
 const actor28=()=>c()?.marketId
@@ -465,8 +465,8 @@ const troops38=[
  [40,25,0,25,0,10],[40,25,10,10,10,5],[35,40,5,10,10,0],
  [35,15,25,20,0,5],[35,20,0,15,25,5],[45,25,15,10,0,5]
 ]
-const money38=[1100,1360,1380,1400,1280,1485,1265,1035,1455]
-const income38=[407,382,382,372,397,367,397,442,367]
+const money38=[11000,13600,13800,14000,12800,14850,12650,10350,14550]
+const income38=[4070,3820,3820,3720,3970,3670,3970,4420,3670]
 const defaults38=war37.models()
 const bank38=o=>o?.preset27===9
 const key38=i=>'base-'+i
@@ -512,7 +512,7 @@ function survivors41(side){
 function upkeep38(o,side){
  if(bank38(o))return 0
  const costs=new Map(catalog38().map(v=>[v.key,v.m.upkeep]))
- return [...quarter38(o).stock,...survivors41(side)].reduce((v,r)=>v+r.n*(o.upkeep??costs.get(r.key)??1),0)
+ return [...quarter38(o).stock,...survivors41(side)].reduce((v,r)=>v+r.n*(o.upkeep??costs.get(r.key)??10),0)
 }
 function training38(){
  return W().orgs.flatMap(o=>bank38(o)||mourning39(o)||(!gm&&o.secret)?[]:(o.quarter38?.jobs||[]).map(j=>({
@@ -540,7 +540,7 @@ function month28(from,to){
  let info=[]
  for(const t of [...deadlines].sort((a,b)=>a-b)){
  const msg=payroll38(from,t);if(msg)info.push(msg)
- settle38(t);sell39(t);from=t
+ perishSweep24(state,t);settle38(t);sell39(t);from=t
  }
  return info.join(' · ')
 }
@@ -775,6 +775,7 @@ function warehouse39(o){
  return o.warehouse39??={slots:Array(40).fill(null),days:7,rate:50,enabled:true}
 }
 function protected39(x){
+ if(perishSpoiled24(x))return "Estragado"
  if(isHiddenLegendaryTreasure(x)||x.rarity==='Lendário')return 'Lendário'
  if(x.treasureSack||x.contents||x.questItem||x.bound||x.unique||x.special)return 'Item especial'
  if(x.forgeRule||forgeTint22(x)||x.preparedSpells?.length)return 'Forja ou magia'
@@ -801,6 +802,7 @@ function proceeds39(lot,qty=lot.item.quantity){
 }
 function lot39(o,item,donor,keep=false){
  const w=warehouse39(o)
+ perishStamp24(item);
  const lot={id:id(),item,donor,start:W().day,price:String(marketPrice39(item)),rate:w.rate,due:null}
  if(!keep&&w.enabled&&proceeds39(lot)>0n)lot.due=W().day+w.days
  return lot
@@ -991,9 +993,9 @@ const calc28=o=>{
  const troops=bank38(o)?0:o.count+(army?count(army):0)
  const entries=roster(o).map(m=>({target:person(m.pid),pay:rule28(o,m.rank).pay}))
  const players=entries.reduce((n,x)=>x.target?n+x.pay:n,0),npcs=entries.reduce((n,x)=>x.target?n:n+x.pay,0)
- const base=o.income??300,maintenance=upkeep38(o,army),total=players+npcs
+ const base=o.income??3000,maintenance=upkeep38(o,army),total=players+npcs
  const cut=bank38(o)||mourning39(o)?0:o.recovery43?.[0]||0
- const income=mourning39(o)?0:bank38(o)?base:cut?Math.floor(base*(100-cut)/100):Math.max(base,maintenance+total+100)
+ const income=mourning39(o)?0:bank38(o)?base:cut?Math.floor(base*(100-cut)/100):Math.max(base,maintenance+total+1000)
  return {cut,entries,players,npcs,maintenance,tot:total,troops,base,income,extra:Math.max(0,income-base),net:income-total-maintenance}
 }
 function status43(o,r=calc28(o)){
@@ -1148,7 +1150,7 @@ function orgEdit(o,all){
  const rivals=all.filter(x=>x!==v)
  return head(edit==='new'?'Fundar organização':'Editar organização')+
  form('org',box(str('Nome','title',v.title)+str('Tipo','type',v.type||'Guilda')+str('Território','land',v.land,false)+label('Descrição',`<textarea name="desc" maxlength="2000" rows="3">${E(v.desc||'')}</textarea>`)+photo('Bandeira ou brasão')+label('Imagem da sede','<input type=file name=hall accept="image/*">')+check('Secreta','secret'))+
- box(label('Patentes da menor à maior',`<textarea name="ranks" rows="4" required maxlength="900">${E(v.ranks.join('\n'))}</textarea>`)+(!v.policies?sel('Comando a partir de','cmd',v.ranks.map((r,i)=>[i+1,r]),v.command+1):'<input type="hidden" name="cmd" value="1">')+num('Tesouro em ouro','gold',v.gold??1000)+(edit==='new'?num('Infantaria na reserva','count',100):''))+
+ box(label('Patentes da menor à maior',`<textarea name="ranks" rows="4" required maxlength="900">${E(v.ranks.join('\n'))}</textarea>`)+(!v.policies?sel('Comando a partir de','cmd',v.ranks.map((r,i)=>[i+1,r]),v.command+1):'<input type="hidden" name="cmd" value="1">')+num('Tesouro em ouro','gold',v.gold??10000)+(edit==='new'?num('Infantaria na reserva','count',100):''))+
  ''+btn('Cancelar','cancel'),'Salvar')
 }
 function orgView(){
@@ -2637,7 +2639,7 @@ async function run(a,k,f={}){let opening20=false;
  const prior=v.policies,previous=v.ranks
  v.policies=ranks.map((r,i)=>{
  const exact=previous.indexOf(r),old=exact>=0?exact:(previous.length===ranks.length&&!ranks.includes(previous[i])?i:-1)
- return prior[old]||{pay:2,rights:[]}
+ return prior[old]||{pay:20,rights:[]}
  })
  }
  v.members.forEach((m,i)=>m.rank=assigned[i])

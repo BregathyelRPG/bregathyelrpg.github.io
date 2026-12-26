@@ -25,7 +25,7 @@ function models(){
  ma=basic('Rajada Arcana',3,10,5,15,10,2),cu=basic('Luz Sagrada',4,6,5,20),
  heal=basic('Graça Divina',4,12,5,20),ho=basic('Ataque Selvagem',0,10,5,30);
  const row=(i,description,min,max,pv,pm,ca,ini,attrs,cost,upkeep,days,actions)=>({
- name:labels[i],category:labels[i],image:art(i),description,min,max,pv,pm,ca,ini,attrs,cost,upkeep,days,actions});
+ name:labels[i],category:labels[i],image:art(i),description,min,max,pv,pm,ca,ini,attrs,cost:cost*10,upkeep:upkeep*10,days,actions});
  return [
  row(0,'Mantém a linha de frente e avança em formação.',10,150,5,0,12,2,[14,12,10,10,10,8],5,1,2,
  [inf,support(inf,'Formação defensiva',4,2,2,4,2),upgrade(inf,'Investida coletiva',3,150)]),
@@ -389,6 +389,7 @@ function libTemplate(k, x) {
         delete o.preparedSpells;
         delete o.ghost;
         delete o.owner;
+        delete o.expires24;
         if (o.ammo?.enabled)
             o.ammo.current = o.ammo.max;
         if (o.charges?.enabled)

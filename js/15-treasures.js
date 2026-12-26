@@ -243,17 +243,19 @@ function chestNew(){return {id:itemId(),name:'',size:'Pequeno',rarity:'Comum',ca
 // 100 bronzes = 1 prata; 100 pratas = 1 ouro (regra já usada no Bregathyel).
 const CHEST_SACK_MAX_GOLD={Pequeno:20,Médio:80,Grande:120};
 function chestSack(size){
- const limit=({Pequeno:2,Médio:6,Grande:12})[size]||2;
+ const range=({Pequeno:[1,20],Médio:[15,60],Grande:[40,120]})[size]||[1,20];
  // Sorteia o VALOR total em bronze, nunca acima do teto em equivalentes de ouro.
  // A decomposição sempre permite misturar ouro, prata e bronze.
- const total=1+chestRand(limit*10000);
+ const low=size==='Pequeno'&&chestRand(10)===0?1:range[0]*10000;
+ const high=low===1?9999:range[1]*10000;
+ const total=low+chestRand(high-low+1);
  const gold=Math.floor(total/10000),silver=Math.floor((total%10000)/100),bronze=total%100;
  return {id:itemId(),type:'sack',size,coins:[gold,silver,bronze],name:'Saco '+size.toLocaleLowerCase('pt-BR')+' de moedas',image:CHEST_SIZE_ART[size]};
 }
 function chestCoinValue(coins){return coins[0]*10000+coins[1]*100+coins[2];}
 // Alimentos ficam fora tanto da geração quanto do seletor manual de recompensas.
 function chestEligibleEquipment(x){
- if(!x||!CATEGORIES.includes(x.category)||isHiddenLegendaryTreasure(x)||isDecorativeQuiverV0935(x))return false;
+ if(!x||!CATEGORIES.includes(x.category)||isHiddenLegendaryTreasure(x)||isDecorativeQuiverV0935(x)||perishSpoiled24(x))return false;
  const n=String(x.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
  return !( (['Consumíveis','Utilidades'].includes(x.category)&&/\b(pao|carne|racao|alimento|comida|queijo|bife|fruta|maca|peixe|sopa|bolo)\b/.test(n))
     );
