@@ -1623,3 +1623,19 @@ body:not(.light) #characterSheet .inventory .prepared-row:is(.prepared-weapon,.s
 #realm #detail41.detail41 .reverse41 {background:transparent !important;}
 #realm #detail41.detail41 .painting46 {border:2px solid #c9a35e !important;}
 #realm #detail41.detail41 .seal46 {background:transparent !important;}
+
+/* 2.4.1 — dedicated winter art; preserve the original spring/summer/autumn
+   scenes and the existing seasonal behavior of all other views. */
+body[data-season="3"] { --img-camp-art: url("../assets/images/winter_camp.webp"); }
+body[data-season="3"]:not(.camp-view) #campArt { background-size: cover; }
+body[data-season="3"] #restScene .rest-static,
+body[data-season="3"] img.merchant-shop-art[src*="winter_merchant_"],
+body[data-season="3"] img.fg-scene[src*="winter_merchant_"] { filter: none; }
+body[data-season="3"] #restScene .rest-painting::before,
+body[data-season="3"] .merchant-scene:has(img.merchant-shop-art[src*="winter_merchant_"])::before { content: none; }
+/* The new fire's center is slightly to the right. Retain the animated
+   original flame, lighting and embers, aligned to its new log pile. */
+#restScene .rest-painting .rest-fire { left: 42.35%; }
+body[data-season="3"] #restScene .rest-light {
+  background: radial-gradient(ellipse 37% 48% at 50% 68%,#ffb14b30 0%,#ff9e2b16 45%,transparent 100%);
+}
