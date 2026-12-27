@@ -561,10 +561,28 @@ const localFiles = new Map([
   "assets/images/v110_carroca_nivel_3.webp",
   "assets/images/food24_moldy_bread.png",
   "assets/images/food24_rotten_meat.png",
-  "assets/images/winter.webp"
+  "assets/images/winter.webp",
+  "assets/images/winter_rest.webp",
+  "assets/images/winter_camp.webp",
+  "assets/images/winter_merchant_hyn.webp",
+  "assets/images/winter_merchant_filippa.webp",
+  "assets/images/winter_merchant_massamune.webp",
+  "assets/images/winter_merchant_elson.webp"
 ].map(path => [path,path]));
 function localArt(path){
     if (typeof path !== 'string') return path;
     const key=path.replace(/^(?:\.\.?\/)+/, '').split(/[?#]/,1)[0];
     return localFiles.get(key)||path;
+}
+
+// Seasonal variants are presentation-only. Original paths remain registered.
+const winterArt241 = Object.freeze({
+    'assets/images/adcf1b21cc5163d4b17e2673.webp': 'assets/images/winter_rest.webp',
+    'assets/images/merchant_massamune.webp': 'assets/images/winter_merchant_massamune.webp',
+    'assets/images/merchant_filippa.webp': 'assets/images/winter_merchant_filippa.webp',
+    'assets/images/merchant_hyn.webp': 'assets/images/winter_merchant_hyn.webp',
+    'assets/images/merchant_elson.webp': 'assets/images/winter_merchant_elson.webp'
+});
+function seasonalArt241(path, season = document.body?.dataset.season) {
+    return localArt(String(season) === '3' && winterArt241[path] ? winterArt241[path] : path);
 }

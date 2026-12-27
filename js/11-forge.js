@@ -339,7 +339,7 @@ function openForge(merchant,editor=null) {
     dlg.setAttribute('aria-labelledby','fg-heading');
     function frame(content) {
         dlg.innerHTML=`<div class="fg-top">
-            <img class="fg-scene" src="${localArt(bregMerchantArt[merchant.name])}" alt="">
+            <img class="fg-scene" src="${seasonalArt241(bregMerchantArt[merchant.name])}" alt="">
             <div class="fg-heading"><small>${esc(merchant.name)}</small><h2 id="fg-heading">${title}</h2></div>
             <button class="fg-close" aria-label="Fechar">×</button></div>
             <div class="fg-body">${content}<div class="fg-error" role="alert"></div></div>`;

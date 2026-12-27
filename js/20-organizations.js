@@ -33,11 +33,9 @@ const events=(at=W().day)=>{
  ...holidays().flatMap(h=>[base,base+360].map(y=>({...h,holiday:true,day:y+h.day}))),
  ...W().bank.loans.filter(l=>!frozen44()&&!l.paid&&(!l.org40||gm||!org(l.org40)?.secret)).map(l=>({day:l.day,title:'Vencimento · '+borrower40(l)}))]
 }
-const art='assets/images/merchant_massamune.webp',original=localArt(art)
 window.realmDate=()=>{
  const w=W(),s=Math.floor(w.day/90)%4
  document.body.dataset.season=s
- localFiles.set(art,s===3?localArt('assets/images/winter.webp'):original)
  const el=$('realmDateLink');el.textContent=date(w.day)+(events().some(x=>x.day===w.day&&!x.secret)?' ◆':'');el.title='Abrir calendário'
 }
 window.advanceRest=()=>{let w=W();const summary=month28(w.day,w.day+1);w.day++;const m=events().filter(x=>x.day===w.day&&!x.secret);const msg=[summary,...m.map(x=>x.title)].filter(Boolean).join(' · ');if(msg)setTimeout(()=>toast(msg),400)}
