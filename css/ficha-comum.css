@@ -256,12 +256,11 @@ html{scrollbar-width:none;scrollbar-gutter:auto}html::-webkit-scrollbar{display:
  body>#travelFan.corner-fan #travelLinks button{--fan-x:calc(-1 * var(--fy));--fan-y:var(--fx)}
  body>#travelFan.corner-fan.lifted{inset:var(--home-y) auto auto var(--home-x);--size:var(--home-size);z-index:55}
 }
-/* Com o topo recolhido em janelas baixas, preservar o acesso ao retrato. */
+/* Com o topo recolhido, preservar as dimensoes originais da bussola e do leque. */
 @media(min-width:1100px) and (min-aspect-ratio:2/1), (min-width:1100px) and (max-height:630px){
  body.autoHead:not(:has(>#mainHeader:is(.revealed,:focus-within)))>#travelFan.corner-fan:not(.lifted){
-  --size:32px;inset:2px auto auto calc(2px + env(safe-area-inset-left))
+  inset:2px auto auto calc(2px + env(safe-area-inset-left))
  }
- body.autoHead>#travelFan.corner-fan{--radius:200px;--icon-dimension:36px}
 }
 
 /* A largura devolvida pelo nível fica na coluna do nome. */
