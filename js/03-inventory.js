@@ -343,7 +343,7 @@ function imageMarkup(x) {
 function itemDetails(x) {
     if(x?.treasureSack){
         const sack=x.treasureSack,coins=Array.isArray(sack.coins)&&validMoney(sack.coins)?sack.coins:[0,0,0];
-        return `Utilidades · Saco de moedas ${sack.size||'Pequeno'} · ${moneyText(coins)} · capacidade ${CHEST_SACK_MAX_GOLD[sack.size]||20} ouro(s) equivalente(s)`;
+        return `Utilidades · Saco de moedas ${sack.size||'Pequeno'} · ${moneyText(coins)}`;
     }
     return [
         x.category, x.rarity, perishText24(x), perishSpoiled24(x)?'Estragado · Sem valor comercial':'', forgeInfo(x), food212(x)?'Somente fora de combate':'', x.category === 'Armas' ? (x.basicAttack === false ? `Sem ataque convencional · ${weaponTwoHand(x)?2:1} mão(s)` : `${family21(x)} · ${x.attack} · ${x.attribute} · ${weaponTwoHand(x)?2:1} mão(s) · ${diceText(x.damage)} · Acerto ${sign(x.hit || 0)}`) : '', canConjureWith(x) ? `Conjuração · ${clamp(Math.trunc(number(x.spellCapacity ?? 1)), 1, 5)} espaço(s)` : '', x.category === 'Armaduras' ? `${x.armorType} · CA ${sign(x.ca || 0)}` : '', x.category === 'Escudos' ? `CA ${sign(x.ca || 0)}` : '', bonuses815(x).map(b => `${b.kind} ${sign(b.value)}`).join(', '), x.effects?.map(e => x.legendaryKey ? (e.condition||e.kind)+' · '+e.chance+'% ao acertar'+(e.intensity==='1'?'':' · '+e.intensity) : e.kind + (e.charged ? ' (carga)' : '')).join(', '), x.category === 'Consumíveis' ? `${x.consumption?.type || 'Narrativo'}${['Restaurar PV', 'Restaurar PM'].includes(x.consumption?.type) ? ' ' + diceText(x.consumption.amount) : x.consumption?.type === 'Remover condições' ? ' · até ' + consumableCleanseLimit(x) + ' negativas' + consumableCleanseDetail(x) : x.consumption?.type === 'Aplicar condição' ? ' · '+x.consumption.condition : ''}` : '', x?.legendaryKey || x?.uniqueArtifact ? 'Arma lendária única' : x.description
@@ -1495,7 +1495,7 @@ function saveItem(f) {
 }
 
 // Sacos são recipientes permanentes. Guardar e retirar transfere valor entre
-// carteira e saco, respeitando seu tamanho; a unidade não é consumida ao esvaziar.
+// carteira e saco; a unidade não é consumida ao esvaziar.
 let sackActiveStorage='bag', sackActiveItemId=null;
 function sackStorageItem(location,i){
     if(location==='wagon'){
@@ -1512,11 +1512,10 @@ function sackStorageOpen(location,i){
     selectedSlot=i;
     const sack=x.treasureSack;
     const size=CHEST_SACK_MAX_GOLD[sack.size]?sack.size:'Pequeno';
-    const limit=CHEST_SACK_MAX_GOLD[size],coins=validMoney(sack.coins)?sack.coins:[0,0,0];
+    const coins=validMoney(sack.coins)?sack.coins:[0,0,0];
     const artwork=itemArt(x);
     itemDialog.innerHTML=`<div class="item-heading">${artwork?`<img class="item-art" src="${esc(artwork)}" alt="Imagem do saco de moedas">`:''}<h2>${esc(x.name||'Saco de moedas')}</h2></div>
      <p>${esc(size)} · ${esc(moneyText(coins))}</p>
-     <p>Capacidade: ${limit} ouros equivalentes · Ocupado: ${Math.round(Number(coinTotal(coins))*10000/(limit*10000))/100}%</p>
      <p>Carteira: ${esc(moneyText(coinsOf(c())))}</p>
      <form id="sackWalletForm"><div class="sack-wallet-fields">${['Ouro','Prata','Bronze'].map((n,k)=>`<label>${n}<input type="number" name="sackCoin${k}" min="0" max="9007199254740991" step="1" value="0" required></label>`).join('')}</div>
      <p class="sack-wallet-help">Troco automático.</p>
@@ -1528,18 +1527,19 @@ async function sackWalletTransfer(mode){
     if(mode!=='deposit'&&mode!=='withdraw')return false;
     const p=c(),i=selectedSlot,location=sackActiveStorage,x=sackStorageItem(location,i),f=itemDialog.querySelector('#sackWalletForm');
     if(!x?.treasureSack||x.id!==sackActiveItemId||!f)return false;
-    const sack=x.treasureSack,size=sack.size,limit=CHEST_SACK_MAX_GOLD[size];
-    if(!limit||!validMoney(sack.coins)){toast('Saco de moedas inválido.');return false;}
+    const sack=x.treasureSack,size=sack.size;
+    if(!Object.hasOwn(CHEST_SACK_MAX_GOLD,size)||!validMoney(sack.coins)){toast('Saco de moedas inválido.');return false;}
     const amounts=[0,1,2].map(k=>Number(f.elements['sackCoin'+k].value));
     if(!validMoney(amounts)||amounts.every(v=>v===0)){toast('Informe uma quantidade positiva de moedas.');return false;}
-    const transfer=coinTotal(amounts),wallet=coinTotal(coinsOf(p)),held=coinTotal(sack.coins),capacity=BigInt(limit)*10000n;
+    const transfer=coinTotal(amounts),wallet=coinTotal(coinsOf(p)),held=coinTotal(sack.coins);
     if(mode==='deposit'&&wallet<transfer){toast('A carteira não tem moedas suficientes.');return false;}
-    if(mode==='deposit'&&held+transfer>capacity){toast('Não cabe essa quantidade de moedas no saco.');return false;}
     if(mode==='withdraw'&&held<transfer){toast('O saco não tem moedas suficientes.');return false;}
     const oldWallet=cloneItem(p.coins),oldCoins=cloneItem(sack.coins);
     try{
         p.coins=coinSplit(mode==='deposit'?wallet-transfer:wallet+transfer);
-        sack.coins=mode==='deposit'?sack.coins.map((n,k)=>n+amounts[k]):coinSplit(held-transfer);
+        const next=mode==='deposit'?sack.coins.map((n,k)=>n+amounts[k]):coinSplit(held-transfer);
+        if(!validMoney(next))throw Error('Limite numérico de moedas excedido.');
+        sack.coins=next;
         // Um saco vazio continua no inventário: apenas Excluir pode removê-lo.
         await Store.flush();itemDialog.close();render();sackStorageOpen(location,i);
         toast(mode==='deposit'?'Moedas guardadas no saco.':'Moedas retiradas do saco.');return true;

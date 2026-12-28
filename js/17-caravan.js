@@ -100,8 +100,7 @@ async function caravanDeliverChest(chest,fromPending=false){
 // incluir o saco em um baú. Cada entrega ocupa um espaço e preserva o modelo.
 async function caravanDeliverSack(sack){
  if(!travelAllowed(4)){const el=$('sackPreviewMsg');if(el)el.textContent='A carroça está bloqueada.';return false;}
- if(!sack||!['Pequeno','Médio','Grande'].includes(sack.size)||!validMoney(sack.coins)||
-    chestCoinValue(sack.coins)>CHEST_SACK_MAX_GOLD[sack.size]*10000){
+ if(!sack||!['Pequeno','Médio','Grande'].includes(sack.size)||!Array.isArray(sack.coins)||!validMoney(sack.coins)){
    toast('Saco de moedas inválido. Confira o cadastro antes de entregar.');return false;
  }
  const slot=caravanFreeSlot();
@@ -138,7 +137,7 @@ function caravanPanel(){
        </section>
        <section class="cv-wagon-panel"><div class="cv-col-heading"><h2 class="bag-heading">Carroça ${esc(t.name)} <small title="Ocupados / espaços operacionais; itens já guardados são preservados">${caravanUsed()} / ${caravanOperationalLimit()}</small></h2>${pending?`<small class="cv-pending">${pending} baú(s) aguardando decisão do mestre</small>`:''}</div>
           <div class="cv-stage cv-stage-dropzone" data-cv-zone="wagon" aria-label="Carroça ${esc(t.name)}">
-             <img class="cv-scene-art" src="${t.image}" alt="Cenário da carroça ${esc(t.name)}" draggable="false">
+             <img class="cv-scene-art" src="${esc(seasonalArt241(t.image))}" alt="Cenário da carroça ${esc(t.name)}" draggable="false">
              <div class="cv-scene-storage"><button type="button" class="cv-page-arrow" data-caravan-page="prev" ${caravanPage===0?'disabled':''} aria-label="Itens anteriores">‹</button>
                 <div class="cv-strip ${anim==='next'?'cv-slide-next':anim==='prev'?'cv-slide-prev':''}">${slots}</div>
                 <button type="button" class="cv-page-arrow" data-caravan-page="next" ${caravanPage===pages-1?'disabled':''} aria-label="Mais itens">›</button></div>

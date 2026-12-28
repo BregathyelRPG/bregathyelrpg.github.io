@@ -241,13 +241,14 @@ function chestApplyPresetRules(chest,preset){
 }
 function chestNew(){return {id:itemId(),name:'',size:'Pequeno',rarity:'Comum',capacity:1,image:CHEST_PRESETS[0].image,contents:[],guarantee:[],sourcePreset:0,security:chestSecurityDefaults()};}
 // 100 bronzes = 1 prata; 100 pratas = 1 ouro (regra já usada no Bregathyel).
-const CHEST_SACK_MAX_GOLD={Pequeno:20,Médio:80,Grande:120};
+const CHEST_SACK_MAX_GOLD=Object.freeze({Pequeno:20,Médio:80,Grande:120}); // limites exclusivos da geração aleatória
 function chestSack(size){
- const range=({Pequeno:[1,20],Médio:[15,60],Grande:[40,120]})[size]||[1,20];
+ const min=({Pequeno:1,Médio:15,Grande:40})[size]||1;
+ const max=CHEST_SACK_MAX_GOLD[size]||20;
  // Sorteia o VALOR total em bronze, nunca acima do teto em equivalentes de ouro.
  // A decomposição sempre permite misturar ouro, prata e bronze.
- const low=size==='Pequeno'&&chestRand(10)===0?1:range[0]*10000;
- const high=low===1?9999:range[1]*10000;
+ const low=size==='Pequeno'&&chestRand(10)===0?1:min*10000;
+ const high=low===1?9999:max*10000;
  const total=low+chestRand(high-low+1);
  const gold=Math.floor(total/10000),silver=Math.floor((total%10000)/100),bronze=total%100;
  return {id:itemId(),type:'sack',size,coins:[gold,silver,bronze],name:'Saco '+size.toLocaleLowerCase('pt-BR')+' de moedas',image:CHEST_SIZE_ART[size]};
@@ -580,10 +581,10 @@ function sackOpenPreview(sack){
 function sackEditorOpen(sack){
  sackEditingId=sack?.id||null;
  const x=sack||{name:'',size:'Pequeno',coins:[0,0,0]};
- sackDialog.innerHTML=`<h2>${sack?'Editar':'Criar'} saco de moedas</h2><p>Valores máximos: pequeno 20, médio 80, grande 120 ouros equivalentes. Um saco ocupa um espaço.</p><form id="sackForm"><div class="sack-editor-layout"><img id="sackArt" src="${esc(CHEST_SIZE_ART[x.size])}" alt="Arte do saco"><div><label>Nome do saco<input name="name" maxlength="120" required value="${esc(x.name)}" placeholder="Ex.: Pagamento dos mercenários"></label><label>Tamanho<select name="size">${options(['Pequeno','Médio','Grande'],x.size)}</select></label><div class="sack-money-fields">${['Ouro','Prata','Bronze'].map((n,i)=>`<label>${n}<input type="number" name="coin${i}" min="0" max="1000000" required step="1" value="${x.coins[i]||0}"></label>`).join('')}</div><small id="sackLimit"></small></div></div><p id="sackError" role="alert"></p><div class="chest-sack-actions"><button type="button" data-sack-random>🎲 Gerar valores</button>${sack?'<button type="button" data-sack-delete>Excluir</button>':''}<button type="button" data-sack-cancel>Cancelar</button><button type="submit" class="lib-primary">Salvar saco</button></div></form>`;
+ sackDialog.innerHTML=`<h2>${sack?'Editar':'Criar'} saco de moedas</h2><form id="sackForm"><div class="sack-editor-layout"><img id="sackArt" src="${esc(CHEST_SIZE_ART[x.size])}" alt="Arte do saco"><div><label>Nome do saco<input name="name" maxlength="120" required value="${esc(x.name)}" placeholder="Ex.: Pagamento dos mercenários"></label><label>Tamanho<select name="size">${options(['Pequeno','Médio','Grande'],x.size)}</select></label><div class="sack-money-fields">${['Ouro','Prata','Bronze'].map((n,i)=>`<label>${n}<input type="number" name="coin${i}" min="0" max="9007199254740991" required step="1" value="${x.coins[i]||0}"></label>`).join('')}</div><small id="sackLimit"></small></div></div><p id="sackError" role="alert"></p><div class="chest-sack-actions"><button type="button" data-sack-random>🎲 Gerar valores</button>${sack?'<button type="button" data-sack-delete>Excluir</button>':''}<button type="button" data-sack-cancel>Cancelar</button><button type="submit" class="lib-primary">Salvar saco</button></div></form>`;
  if(!sackDialog.open)sackDialog.showModal();sackUpdateLimit();
 }
-function sackUpdateLimit(){const f=sackDialog.querySelector('#sackForm');if(!f)return;const size=f.elements.size.value;f.querySelector('#sackArt').src=CHEST_SIZE_ART[size];const n=f.querySelector('#sackLimit');if(n)n.textContent='Teto do saco '+size.toLocaleLowerCase('pt-BR')+': '+CHEST_SACK_MAX_GOLD[size]+' ouros equivalentes.';}
+function sackUpdateLimit(){const f=sackDialog.querySelector('#sackForm');if(!f)return;const size=f.elements.size.value;f.querySelector('#sackArt').src=CHEST_SIZE_ART[size];const n=f.querySelector('#sackLimit');if(n)n.textContent='Limite do sorteio: '+CHEST_SACK_MAX_GOLD[size]+' ouros equivalentes.';}
 sackDialog.addEventListener('change',e=>{if(e.target.name==='size')sackUpdateLimit();});
 sackDialog.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -597,7 +598,7 @@ sackDialog.addEventListener('click',async e=>{
 sackDialog.addEventListener('submit',async e=>{
  if(e.target.id!=='sackForm')return;e.preventDefault();const f=e.target,err=f.querySelector('#sackError');err.textContent='';
  const size=f.elements.size.value,coins=[0,1,2].map(i=>Number(f.elements['coin'+i].value)),name=f.elements.name.value.trim();
- if(!name||name.length>120||!CHEST_SACK_MAX_GOLD[size]||!validMoney(coins)||chestCoinValue(coins)>CHEST_SACK_MAX_GOLD[size]*10000){err.textContent='Nome, moedas ou valor inválido para o tamanho escolhido.';return;}
+ if(!name||name.length>120||!Object.hasOwn(CHEST_SACK_MAX_GOLD,size)||!validMoney(coins)){err.textContent='Nome, tamanho ou quantidade de moedas inválidos.';return;}
  const old=chestSackList().slice(),next=old.slice(),idx=next.findIndex(x=>x.id===sackEditingId);
  const result={id:idx>=0?next[idx].id:itemId(),type:'sack',name,size,coins,image:CHEST_SIZE_ART[size]};
  if(idx>=0)next[idx]=result;else next.push(result);
@@ -643,7 +644,7 @@ libDialog.addEventListener('change',async e=>{
      if(typeof v.image!=='string'||(v.image&&!safeArt(v.image)))throw Error('Imagem de baú inválida.');
      if(v.security!==undefined&&!chestSecurityValid(v.security))throw Error('Tranca ou armadilha inválida.');
      for(const entry of v.contents){
-       if(entry.type==='sack'){if(!['Pequeno','Médio','Grande'].includes(entry.size)||!Array.isArray(entry.coins)||entry.coins.length!==3||!entry.coins.every(n=>Number.isSafeInteger(n)&&n>=0)||chestCoinValue(entry.coins)>CHEST_SACK_MAX_GOLD[entry.size]*10000)throw Error('Saco de moedas inválido ou acima do limite.');}
+       if(entry.type==='sack'){if(!['Pequeno','Médio','Grande'].includes(entry.size)||!Array.isArray(entry.coins)||entry.coins.length!==3||!entry.coins.every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Saco de moedas inválido.');}
        else if(entry.type==='item'){libValidate('equipment',entry.item);}else throw Error('Conteúdo desconhecido.');
      }
      const chest=cloneItem(v);chest.securityStatus={unlocked:false,disarmed:false,triggered:false,opened:false};if(!chest.id||known.has(chest.id))chest.id=itemId();known.add(chest.id);old.push(chest);count++;

@@ -567,7 +567,10 @@ const localFiles = new Map([
   "assets/images/winter_merchant_hyn.webp",
   "assets/images/winter_merchant_filippa.webp",
   "assets/images/winter_merchant_massamune.webp",
-  "assets/images/winter_merchant_elson.webp"
+  "assets/images/winter_merchant_elson.webp",
+  "assets/images/winter_caravan_1.webp",
+  "assets/images/winter_caravan_2.webp",
+  "assets/images/winter_caravan_3.webp"
 ].map(path => [path,path]));
 function localArt(path){
     if (typeof path !== 'string') return path;
@@ -581,7 +584,10 @@ const winterArt241 = Object.freeze({
     'assets/images/merchant_massamune.webp': 'assets/images/winter_merchant_massamune.webp',
     'assets/images/merchant_filippa.webp': 'assets/images/winter_merchant_filippa.webp',
     'assets/images/merchant_hyn.webp': 'assets/images/winter_merchant_hyn.webp',
-    'assets/images/merchant_elson.webp': 'assets/images/winter_merchant_elson.webp'
+    'assets/images/merchant_elson.webp': 'assets/images/winter_merchant_elson.webp',
+    'assets/images/v110_carroca_nivel_1.webp': 'assets/images/winter_caravan_1.webp',
+    'assets/images/v110_carroca_nivel_2.webp': 'assets/images/winter_caravan_2.webp',
+    'assets/images/v110_carroca_nivel_3.webp': 'assets/images/winter_caravan_3.webp'
 });
 function seasonalArt241(path, season = document.body?.dataset.season) {
     return localArt(String(season) === '3' && winterArt241[path] ? winterArt241[path] : path);
