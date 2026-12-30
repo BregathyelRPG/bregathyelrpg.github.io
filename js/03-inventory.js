@@ -1,3 +1,4 @@
+
 // ==============================================================================
 // ITENS E MOCHILA — categorias, empilhamento, arte e detalhes
 // ==============================================================================
@@ -57,14 +58,14 @@ function bag(p = c()) {
     return p.bagSlots;
 }
 
-const stackable = x => !!x && (x.category === 'Consumíveis' || x.category === 'Utilidades' && x.stackable);
+const stackable = x => !!x && (x.category==='Materiais' || x.category === 'Consumíveis' || x.category === 'Utilidades' && x.stackable);
 function signature(x) {
     let { id, quantity, ...rest } = x;
     return JSON.stringify(rest);
 }
 
 function canMerge(a, b, manual = false) {
-    return stackable(a) && stackable(b) && (a.id === b.id || manual || (perishDays24(a)&&perishDays24(b))) && signature(a) === signature(b);
+    return stackable(a) && stackable(b) && (a.id === b.id || a.alchemy25 || a.category==='Materiais' || manual || (perishDays24(a)&&perishDays24(b))) && signature(a) === signature(b);
 }
 
 function bagCount(p = c()) {
@@ -337,7 +338,7 @@ function itemArt(x) {
 
 function imageMarkup(x) {
     const a = itemArt(x);
-    return a ? `<img class="item-art" data-aura="${aura86(x)}" data-forge-tint="${forgeTint22(x)}" src="${a}" alt="">${runeMark86(x)}${marks31(x)}` : `<span class="item-letter">${esc(x.category === 'Consumíveis' ? '✚' : x.category === 'Utilidades' ? '✦' : x.name.slice(0, 1).toUpperCase())}</span>`;
+    return a ? `<img class="item-art" data-aura="${aura86(x)}" data-forge-tint="${forgeTint22(x)}"${metalLight25(x)} src="${a}" alt="">${runeMark86(x)}${marks31(x)}` : `<span class="item-letter">${esc(x.category === 'Consumíveis' ? '✚' : x.category === 'Utilidades' ? '✦' : x.name.slice(0, 1).toUpperCase())}</span>`;
 }
 
 function itemDetails(x) {
@@ -346,7 +347,7 @@ function itemDetails(x) {
         return `Utilidades · Saco de moedas ${sack.size||'Pequeno'} · ${moneyText(coins)}`;
     }
     return [
-        x.category, x.rarity, perishText24(x), perishSpoiled24(x)?'Estragado · Sem valor comercial':'', forgeInfo(x), food212(x)?'Somente fora de combate':'', x.category === 'Armas' ? (x.basicAttack === false ? `Sem ataque convencional · ${weaponTwoHand(x)?2:1} mão(s)` : `${family21(x)} · ${x.attack} · ${x.attribute} · ${weaponTwoHand(x)?2:1} mão(s) · ${diceText(x.damage)} · Acerto ${sign(x.hit || 0)}`) : '', canConjureWith(x) ? `Conjuração · ${clamp(Math.trunc(number(x.spellCapacity ?? 1)), 1, 5)} espaço(s)` : '', x.category === 'Armaduras' ? `${x.armorType} · CA ${sign(x.ca || 0)}` : '', x.category === 'Escudos' ? `CA ${sign(x.ca || 0)}` : '', bonuses815(x).map(b => `${b.kind} ${sign(b.value)}`).join(', '), x.effects?.map(e => x.legendaryKey ? (e.condition||e.kind)+' · '+e.chance+'% ao acertar'+(e.intensity==='1'?'':' · '+e.intensity) : e.kind + (e.charged ? ' (carga)' : '')).join(', '), x.category === 'Consumíveis' ? `${x.consumption?.type || 'Narrativo'}${['Restaurar PV', 'Restaurar PM'].includes(x.consumption?.type) ? ' ' + diceText(x.consumption.amount) : x.consumption?.type === 'Remover condições' ? ' · até ' + consumableCleanseLimit(x) + ' negativas' + consumableCleanseDetail(x) : x.consumption?.type === 'Aplicar condição' ? ' · '+x.consumption.condition : ''}` : '', x?.legendaryKey || x?.uniqueArtifact ? 'Arma lendária única' : x.description
+        x.category, x.rarity, prepSummary25(x),perishText24(x), perishSpoiled24(x)?'Estragado · Sem valor comercial':'', forgeInfo(x), food212(x)?'Somente fora de combate':'', x.category === 'Armas' ? (x.basicAttack === false ? `Sem ataque convencional · ${weaponTwoHand(x)?2:1} mão(s)` : `${family21(x)} · ${x.attack} · ${x.attribute} · ${weaponTwoHand(x)?2:1} mão(s) · ${diceText(x.damage)} · Acerto ${sign(x.hit || 0)}`) : '', canConjureWith(x) ? `Conjuração · ${clamp(Math.trunc(number(x.spellCapacity ?? 1)), 1, 5)} espaço(s)` : '', x.category === 'Armaduras' ? `${x.armorType} · CA ${sign(x.ca || 0)}` : '', x.category === 'Escudos' ? `CA ${sign(x.ca || 0)}` : '', bonuses815(x).map(b => `${b.kind} ${sign(b.value)}`).join(', '), x.effects?.map(e => x.legendaryKey ? (e.condition||e.kind)+' · '+e.chance+'% ao acertar'+(e.intensity==='1'?'':' · '+e.intensity) : e.kind + (e.charged ? ' (carga)' : '')).join(', '), x.category === 'Consumíveis' ? `${x.consumption?.type || 'Narrativo'}${['Restaurar PV', 'Restaurar PM'].includes(x.consumption?.type) ? ' ' + diceText(x.consumption.amount) : x.consumption?.type === 'Remover condições' ? ' · até ' + consumableCleanseLimit(x) + ' negativas' + consumableCleanseDetail(x) : x.consumption?.type === 'Aplicar condição' ? ' · '+x.consumption.condition : ''}` : '', x?.legendaryKey || x?.uniqueArtifact ? 'Arma lendária única' : x.alchemy25?alText[x.alchemy25]:x.category==='Consumíveis'&&/^(Recupera |Remove aleatoriamente até )/.test(x.description||'')&&BAG_BASIC_MODELS.some(t=>t.description===x.description&&t.art===x.art)?'':x.description
     ].filter(Boolean).join(' · ');
 }
 
@@ -418,7 +419,7 @@ function runeStatus212(p,x){
 }
 function equipmentBonus(p, kind) {
     const gear=activeEquipment(p);
-    return bestRune212(gear,kind,p).value + gear.reduce((sum, x) => sum
+    return (kind==='Carisma'&&p.plume25?.alchemy25===4?3:0)+(kind==='CA'&&equipment(p)[4]?.drake25===16?5:0)+bestRune212(gear,kind,p).value + gear.reduce((sum, x) => sum
         + bonuses815(x).reduce((n, b) => n + (b.kind === kind ? armorMagicBonus(p, x, b.value) : 0), 0)
         + (x.effects || []).reduce((n, e) => n + (e.kind === 'Bônus passivo' && e.trigger === 'Enquanto estiver equipado' && e.bonusKind === kind && (!e.charged || x.charges?.enabled && number(x.charges.current) >= Math.max(1, number(e.cost))) && /^[+-]?\d+$/.test(String(e.intensity).trim()) ? armorMagicBonus(p, x, e.intensity) : 0), 0), 0);
 }
@@ -641,9 +642,9 @@ function commitEquipment(p, plan) {
 
 function gearPanel() {
     const p = c(), es = equipment(p);
-    return `<div><h2>Equipamentos</h2><div class="equipment">${(isClassicSheet() ? [0,1,2,3,4,5,6,7,8] : [3,5,1,4,7,0,2,6,8]).map(i => { const n = gear[i];
+    return `<div><h2>Equipamentos</h2><div class="equipment">${[0,1,2,3,4,5,6,7,8].map(i => { const n = gear[i];
         const ghost = i === 5 && weaponTwoHand(es[3]), x = ghost ? es[3] : es[i], bad = x && !compatible(p, x), ammo = ghost && x.attack === 'Distância' && x.ammo?.enabled;
-        return `<button type="button" class="slot gear-slot ${x ? 'occupied' : ''} ${ghost ? 'gear-ghost' : ''} ${bad ? 'gear-incompatible' : ''}" data-gear="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}"` : ''} data-tip="${esc(x ? (ghost ? (ammo ? 'Munição: ' + x.ammo.name + ' · ' + x.ammo.current + '/' + x.ammo.max : 'Ocupado por arma de duas mãos') : bad ? (x.category==='Escudos'?itemName813(x):'Sem proficiência · ' + itemName813(x)) : itemName813(x) + ' · ' + itemDetails(x)) + (ghost?'':runeStatus212(p,x)) : n)}" aria-label="${esc(n + (x ? ' · ' + itemName813(x) : ''))}">${x ? (ammo ? `<span class="gear-ammo"><img class="item-art" src="${artCatalog.Aljava}" alt="Aljava"><small class="ammo-count">${x.ammo.current}</small></span>` : (i === 3 || i === 5) && !ghost && typeof equippedLegendaryMarkup === 'function' ? equippedLegendaryMarkup(x) : imageMarkup(x)) + (bad ? '<span class="gear-warning">!</span>' : '') : (`<img class="gear-art" src="${gearArt[i]}" alt="${n}">`)}</button>`;
+        return `<button type="button" class="slot gear-slot ${x ? 'occupied' : ''} ${ghost ? 'gear-ghost' : ''} ${bad ? 'gear-incompatible' : ''}" data-gear="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}"` : ''} data-tip="${esc(x ? (ghost ? (ammo ? 'Munição: ' + x.ammo.name + ' · ' + x.ammo.current + '/' + x.ammo.max : 'Ocupado por arma de duas mãos') : bad ? [itemName813(x),prepSummary25(x)].filter(Boolean).join(' · ') : itemName813(x) + ' · ' + itemDetails(x)) + (ghost?'':runeStatus212(p,x)) : n)}" aria-label="${esc(n + (x ? ' · ' + itemName813(x) : ''))}">${x ? (ammo ? `<span class="gear-ammo"><img class="item-art" src="${artCatalog.Aljava}" alt="Aljava"><small class="ammo-count">${x.ammo.current}</small></span>` : (i === 3 || i === 5) && !ghost && typeof equippedLegendaryMarkup === 'function' ? equippedLegendaryMarkup(x) : imageMarkup(x)) + (bad ? '<span class="gear-warning">!</span>' : '') : (`<img class="gear-art" src="${gearArt[i]}" alt="${n}">`)}</button>`;
     }).join('')}</div></div>`;
 }
 
@@ -729,11 +730,11 @@ function renderTab() {
         if (+button.dataset.tab === tab) button.setAttribute('aria-current', 'page');
         else button.removeAttribute('aria-current');
     });
-    $('tabs').innerHTML = labels.map((n, i) => `<button data-tab="${i}" class="${tab === i ? 'active' : ''}">${n}</button>`).join('') + (tab === 3 ? `<span class="market-tab-divider" aria-hidden="true"></span><button type="button" data-mk-view="npcs" class="market-top-control ${marketView === 'npcs' ? 'active' : ''}">Lojas</button><button type="button" data-mk-view="mine" class="market-top-control ${marketView === 'mine' ? 'active' : ''}">Meus anúncios</button><button type="button" data-mk-view="offers" class="market-top-control ${marketView === 'offers' ? 'active' : ''}">Ofertas</button><button type="button" class="market-top-control" data-mk="direct">Negociar com jogador</button>` : tab === 4 ? caravanTopNav() : '');
+    $('tabs').innerHTML = labels.map((n, i) => `<button data-tab="${i}" class="${tab === i ? 'active' : ''}">${n}</button>`).join('') + (tab === 3 ? `<span class="market-tab-divider" aria-hidden="true"></span><button type="button" data-mk-view="npcs" class="market-top-control ${marketView === 'npcs' ? 'active' : ''}">Lojas</button><button type="button" data-mk-view="deal" class="market-top-control ${marketView==='deal'?'active':''}">Negociações</button>` : tab === 4 ? caravanTopNav() : '');
     const p = c(), b = bag(p), cap = Rules.capacity(p), has = !!state.characters[state.active];
     const lock = inventoryLock812;
     if (tab === 3) {
-        $('content').innerHTML = marketPanel();
+        $('content').innerHTML = marketPanel();fitCounter25();marketPlaceSpeech();bindDeal25();
         return;
     }
     if (tab === 4) {
@@ -924,6 +925,156 @@ function basicBagModels() {
     });
 }
 const BAG_BASIC_MODELS = basicBagModels();
+const materials25='Pele|Presa|Osso|Garra|Pena|Chifre|Escama|Veneno|Seda de aranha|Muco corrosivo|Sangue de troll|Sangue de vampiro|Essência espectral|Essência de fogo|Essência infernal|Núcleo de golem|Escama dracônica|Presa dracônica'.split('|');
+CATEGORIES.push('Materiais');
+const alTier=[0,0,0,2,2,2,1,1,1,1,2,3,2,3,3,3,4,4],
+ alValue=[1,3,6,5,8,6,4,4,2,4,6,16,8,14,20,12,40,60],
+ alCost=[25,75,150,100,200,150,100,100,50,100,150,400,200,300,500,300,1000,1500],
+ alName=['Poção vermelha pequena','Poção vermelha média','Poção vermelha grande','Poção azul média','Pena ornamental','Tônico de baluarte','Verniz de escamas','Peçonha concentrada','Fio de seda','Gume cáustico','Elixir do troll','Elixir vampírico','Visão espectral','Óleo de brasas','Ímpeto infernal','Verniz de golem','Couraça dracônica','Gume dracônico'],
+ alText=['2 poções pequenas de PV','2 poções médias de PV','2 poções grandes de PV','2 poções médias de PM','+3 CAR','+5 CA por 1 turno','Escudo · +2 CA por 3 rodadas','Veneno · 2d4 por turno · 2 turnos · Ataque único','Próximo ataque · +4 de dano','Próximo ataque · +6 de dano','Gasta 5 PV e recupera 10 PM','Gasta 10 PM e recupera 15 PV','+3 SAB e +3 INT por 2 turnos','Fogo +2d8 · Queimadura: 1d6 por rodada por 2 rodadas · Uso único','+4 FOR por 3 turnos','Escudo · +4 CA por 3 rodadas','Armadura · +5 CA permanente','Arma · +5 de dano permanente'];
+function alRaw(x){return x?.category==='Materiais'?artOptions.Materiais.indexOf(x.art):-1}
+function alSlot(k){return [7,8,9,13,17].includes(k)?3:k===16?4:[6,15].includes(k)?5:-1}
+function alOut(k){
+ if(k<4)return {...libTemplate('equipment',BAG_BASIC_MODELS.find(t=>t.art===alName[k])),quantity:2};
+ return {...newDraft('Utilidades'),alchemy25:k,art:'Hyn'+[,,,,4,8,8,5,8,5,5,7,6,7,7,6,8,7][k],name:alName[k],rarity:RARITIES[alTier[k]],stackable:true,description:alText[k],consumption:{type:'Narrativo'}};
+}
+function alPay(p,n,i,k,out){
+ const raw=bag(p)[i],fee=BigInt(alCost[k])*100n;
+ if(alRaw(raw)!==k||!(raw.quantity>=1)||i>=Rules.capacity(p)||!n||n.name!=='Hyn Paracelso')throw Error('Selecione o material novamente.');
+ const wallet=coinSplit(coinTotal(coinsOf(p))-fee),cash=coinSplit(coinTotal(coinsOf(n))+fee);
+ if(--raw.quantity===0)bag(p)[i]=null;
+ if(!bagPlace(p,cloneItem(out),i))throw Error('Sem espaço na mochila.');
+ p.coins=wallet;n.coins=cash;
+}
+function shopPrep25(type,k){
+ return (type==='smith'&&alSlot(k)===3)||(type==='armor'&&[4,5].includes(alSlot(k)));
+}
+function prepPrice25(n,k){
+ const fee=n.prepFees25?.[k];
+ return Number.isSafeInteger(fee)&&fee>=0?fee:alCost[k];
+}
+function prepMatches25(g,k){
+ return !!g&&g.category===({3:'Armas',4:'Armaduras',5:'Escudos'})[alSlot(k)]&&(alSlot(k)!==3||g.basicAttack!==false||canConjureWith(g));
+}
+function prepError25(g,k){
+ if(!prepMatches25(g,k))return 'Escolha uma peça compatível.';
+ if(k>=16)return g.drake25?'Melhoria dracônica já aplicada.':'';
+ return g.oil25||g.guard25?'Já existe um preparo ativo.':'';
+}
+function applyPrep25(s,key,nk,target,mat,fee){
+ const p=marketFind(key,s),n=marketFind(nk,s);
+ if(!p||!n||!fixedMerchant(n))throw Error('Oficina indisponível.');
+ const list=target.where==='Mochila'?bag(p):target.where==='Equipado'?equipment(p):reserves(p);
+ const g=list[target.i],x=bag(p)[mat.i],k=x?.alchemy25;
+ if(!x||!g||!shopPrep25(forgeServices[n.name]?.[0],k)||mat.where!=='Mochila'||x.id!==mat.x.id||k!==mat.x.alchemy25||g.id!==target.x.id||mat.i>=Rules.capacity(p)||x.quantity<1||fee!==prepPrice25(n,k))throw Error('Selecione os itens novamente.');
+ const reason=prepError25(g,k);if(reason)throw Error(reason);if(alSlot(k)===5&&p.restState?.potionBuffs?.some(b=>[5,6,15].includes(b.alchemy25)))throw Error('Já existe um preparo de defesa ativo.');
+ const cost=BigInt(fee)*100n;
+ const a=coinSplit(coinTotal(coinsOf(p))-cost),b=coinSplit(coinTotal(coinsOf(n))+cost);
+ if(k>=16)g.drake25=k;
+ else if(alSlot(k)===3)g.oil25=k;
+ else g.guard25={k,left:3};
+ if(!--x.quantity)bag(p)[mat.i]=null;
+ p.coins=a;n.coins=b;
+}
+function enhancement25(x){
+ const g=x.guard25, d=x.drake25, k=x.oil25;
+ const list=[];
+ if(d)list.push([d===16?0:1,d===16?'Escama dracônica':'Presa dracônica',d===16?'CA: +5 · Permanente':'Dano: +5 · Permanente']);
+ if(k)list.push(({7:[2,'Veneno','Veneno: 2d4 por turno · Duração: 2 turnos · Uso único'],8:[3,'Seda','Dano adicional: +4 · Uso único'],9:[4,'Muco corrosivo','Dano adicional: +6 · Uso único'],13:[5,'Fogo','Dano adicional: 2d8 · Queimadura: 1d6 por rodada · Duração: 2 rodadas · Uso único']})[k]);
+ if(g)list.push([g.k===6?6:7,g.k===6?'Escama':'Núcleo de golem','CA: '+(g.k===6?'+2':'+4')+' · Duração: '+g.left+(g.left===1?' rodada':' rodadas')]);
+ return list.filter(Boolean);
+}
+function prepSummary25(x){return enhancement25(x).map(([,title,body])=>title+': '+body).join(' · ')}
+function badge25(icon,title,body,custom=''){
+ const style=custom?'--icon25:url(&quot;'+esc(new URL(custom,document.baseURI).href)+'&quot;)':'--icon25:var(--crest25-'+icon+')';
+ return '<i role="img" class="buff25" aria-label="'+esc(title+' · '+body)+'" data-buff25="'+esc(title)+'" data-effect25="'+esc(body)+'" style="'+style+'"></i>';
+}
+function prepMark25(x){
+ const a=enhancement25(x);
+ if(x.forgeSpell){
+  const spell=x.forgeSpell;
+  a.push([8,spell.name,spell.base?.effects?.length?powerSummary89(spell):'Magia inscrita']);
+ }
+ return a.length?'<span class="prepMark25 right25">'+a.map(v=>badge25(...v)).join('')+'</span>':'';
+}
+function metalLight25(x){
+ const n=forgeLevel(x);
+ if(!n||x.category!=='Armas')return '';
+ const t=Math.min(1,(n-1)/11), high=Math.max(0,(t*11-7)/4);
+ const vars=['--goldHue:'+(55-12*t),'--goldLum:'+(82-32*t)+'%','--edgeAlpha:'+(0.21+0.79*t),'--haloAlpha:'+(0.08+0.87*t*t),'--goldRadius:'+(2+6*t)+'px','--quiet:'+(0.76-0.28*high),'--period:'+(3.4-0.65*high)+'s'];
+ return ' data-metal25="'+n+'"'+(n>=8?' data-pulse25="on"':'')+' style="'+vars.join(';')+'"';
+}
+function marks31(x){
+ const m=prepMark25(x),spell=x.forgeSpell,count=steps815(x).length;
+ if(count){
+  const boosts=[...new Set((x.bonuses||[]).filter(b=>b.value>0).map(b=>b.kind))].map(k=>k+' +'+jewelStep23(k)*count);
+  return m+'<span class="marks31 gems31">'+Array.from({length:count},(_,i)=>badge25(0,'Lapidação '+count+'/3',boosts.join(' · ')||'Etapa '+(i+1),localArt('assets/images/ui31_jewel.webp'))).join('')+'</span>';
+ }
+ const metals=edges25(x);
+ return !metals.length?m:m+'<span class="marks31 metals25">'+metals.map(v=>badge25(0,v.name,'Dano: +'+v.value,edgePic25(v))).join('')+'</span>';
+}
+function prepMoney25(a){
+ return a.map((v,i)=>v?v+' '+['ouro','prata','bronze'][i]:'').filter(Boolean).join(' · ')||'0';
+}
+function alUse(p,i,a=null,x=null){
+ const item=bag(p)[i],k=item?.alchemy25,slot=alSlot(k),g=slot<0?null:equipment(p)[slot];
+ const err=m=>{toast(m);return false};
+ if(slot>=0)return err(slot===3?"Oficina de Massamune":"Oficina de Filippa");
+ if(!alName[k]||k<4||!item.quantity||i>=Rules.capacity(p))return false;
+ if(!x&&(deployed42(p.marketId)||arenaState()?.participants.some(v=>v.playerId===p.marketId)))return err('Use os preparados na arena.');
+ if(x&&(k===4||k>=16||!arenaAlive(x)))return false;
+ if(k===4){
+  if(p.plume25)return err('Já existe uma pena equipada.');
+  p.plume25={...item,quantity:1};
+ }else if(k===10||k===11){
+  const troll=k===10,from=troll?'hp':'mp',to=troll?'mp':'hp',cost=troll?5:10,cap=resourceMax(to,p);
+  if(p[from]<cost+(troll?1:0)||p[to]>=cap||p.hp<=0)return err('Verifique os PV e PM antes de usar.');
+  p[from]-=cost;p[to]=Math.min(cap,p[to]+(troll?10:15));
+ }else{
+  const buffs=x?(x.powerBuffs??=[]):(ensureRestState(p).potionBuffs??=[]);
+  if(buffs.some(b=>b.alchemy25)||k===5&&activeEquipment(p).some(v=>v.guard25))return err('Já existe um preparo temporário ativo.');
+  const stats=({5:{CA:5},6:{CA:2},12:{Sabedoria:3,Inteligência:3},14:{Força:4},15:{CA:4}})[k];
+  for(const [kind,amount] of Object.entries(stats))buffs.push({key:'hyn:'+kind,power:'hyn:'+k,source:x?.id||p.marketId,kind,amount,alchemy25:k,shield25:g?.id,potionBonus:true,remaining:k===5?1:k===12?2:3,durationUnit:g?'Rodadas':'Turnos próprios',roundApplied:x?number(a.round)-1:0,tick:false});
+ }
+ if(!--item.quantity)bag(p)[i]=null;
+ if(x){arenaLog(a,p.name+' usou '+item.name+' · '+alText[k]);arenaSave()}
+ else{render();toast(item.name+' · '+alText[k])}
+ return true;
+}
+function alPortrait(p){
+ const root=$('portrait').closest('.portrait');root.querySelector('.plume25')?.remove();
+ const i=bag(p).findIndex(v=>v?.alchemy25===4);
+ if(!p.plume25)return;
+ const b=document.createElement('button');b.className='plume25';b.type='button';
+ b.title=p.plume25?'Pena ornamental · +3 CAR · Retirar':'Equipar pena ornamental';
+ b.setAttribute('aria-label',b.title);
+ b.innerHTML='<img alt="" style="opacity:'+(p.plume25?1:.48)+'" src="'+artCatalog.Hyn4+'">';
+ b.onkeydown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();if(p!==c())return;
+ if(!p.plume25)return alUse(p,i);
+ if(arenaState()||deployed42(p.marketId))return toast('Retire a pena após a batalha.');
+ if(!bagPlace(p,p.plume25))return toast('Sem espaço na mochila.');
+ delete p.plume25;render()};
+ root.append(b)
+}
+function alStrike(r){
+ const k=r.o.oil25;if(k!==7&&k!==13)return;
+ effectApply(r,r.x,r.t,{name:alName[k]},{kind:k===7?'Envenenamento':'Queimadura',chance:100,duration:2,durationUnit:k===7?'Turnos próprios':'Rodadas',dotUnit:k===7?'Turnos próprios':'Rodadas',intensity:k===7?'2D4':'1D6',resistance:'Nenhuma'},0);
+}
+artCatalog.Hyn4="assets/images/hyn25-4.webp";
+artCatalog.Hyn5="assets/images/hyn25-5.webp";
+artCatalog.Hyn6="assets/images/hyn25-6.webp";
+artCatalog.Hyn7="assets/images/hyn25-7.webp";
+artCatalog.Hyn8="assets/images/hyn25-8.webp";
+
+artOptions.Materiais=materials25.map((name,i)=>{
+ const path='assets/images/25'+String(i).padStart(22,'0')+'.webp';
+ if(!localFiles.has(path)) localFiles.set(path,path);
+ const art='Espólio · '+name;
+ artCatalog[art]=path;
+ return art;
+});
+const matPrices25=[20,100,500,20000,100000];
+materials25.forEach((name,i)=>BAG_BASIC_MODELS.push({...newDraft('Materiais'),id:'mat25-'+i,name,art:artOptions.Materiais[i],stackable:true,rarity:RARITIES[alTier[i]]}));
 for(const [fresh,days,spoiled,condition] of [['Pão',5,'Pão mofado','Exausto'],['Carne',2,'Carne podre','Envenenado']]){
  const source=BAG_BASIC_MODELS.find(x=>x.name===fresh&&x.category==='Consumíveis');
  const result=newDraft('Consumíveis');result.id='basic-food24-'+days;result.name=result.art=spoiled;
@@ -1200,42 +1351,25 @@ function bagLibRememberScroll() {
 function bagFold22(text){
     return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 }
+function bagCatalog25(slot){
+ bagLibSlot=slot;
+ bagLibFormMode=null;
+ if(itemDialog.open)itemDialog.close();
+ const player=c();
+ catalog25(t=>{
+ if(c()!==player)throw Error('Personagem alterado.');
+ const trial=cloneItem(player);
+ if(t.template.treasureSack){
+   for(let i=0;i<t.q;i++){const x=t.sackSize?chestSackEquipment(chestSack(t.sackSize)):cloneItem(t.template);x.id=itemId();if(!bagPlace(trial,x,slot))throw Error('Mochila sem espaço.')}
+ }else{
+   const x=libTemplate('equipment',t.template);x.id=itemId();x.quantity=t.q;
+   if(!bagPlace(trial,x,slot))throw Error('Mochila sem espaço.');
+ }
+ player.bagSlots=trial.bagSlots;render();toast('Item adicionado à mochila.');
+ },{bag:true,slot});
+}
 function bagLibOpen(slot = bagLibSlot, category = bagLibCategory) {
-    if (!itemDialog.open || category !== bagLibCategory) {
-        bagLibWeaponType = ''; bagQuery22 = ''; bagScroll22 = 0;
-    }
-    bagLibSlot = slot;
-    bagLibCategory = CATEGORIES.includes(category) ? category : CATEGORIES[0];
-    bagLibChosen = null;
-    bagLibFormMode = null;
-    const allEntries = bagLibEntries(), entries = bagLibVisibleEntries();
-    const types = bagLibCategory === 'Armas' ? `<select id="bagType22" aria-label="Tipo de arma"><option value="">Todas as armas</option>${WEAPON_TYPES.filter(t=>allEntries.some(({item})=>weaponTypeOf(item)===t)).map(t=>`<option value="${esc(t)}" ${bagLibWeaponType===t?'selected':''}>${esc(WEAPON_TYPE_LABELS[t])}</option>`).join('')}</select>` : '';
-    const sorter = `<select id="bagSort22" aria-label="Ordenar por">${BAGLIB_SORT_OPTIONS.map(([k,name],i)=>`<option value="${k}" ${bagLibSort===k?'selected':''}>${['Ordem padrão','Nome A–Z','Tipo A–Z','Raridade ↑','Raridade ↓'][i]||esc(name)}</option>`).join('')}</select>`;
-    const tabs = CATEGORIES.map(k=>`<button type="button" data-baglib-tab="${esc(k)}" aria-pressed="${k===bagLibCategory}">${esc(k)}</button>`).join('');
-    itemDialog.innerHTML = `<h2>Adicionar à mochila</h2><nav class="baglib-tabs" aria-label="Categorias de itens">${tabs}</nav>
-        <div class="bag-tools22"><input type="search" id="bagQuery22" autocomplete="off" aria-label="Buscar nesta categoria" placeholder="Buscar nesta categoria" value="${esc(bagQuery22)}">${types}${sorter}<button type="button" data-baglib-new>+ Novo</button></div>
-        <div class="baglib-grid"></div><div class="bag-foot22"><small aria-live="polite" id="bagCount22"></small><button type="button" data-item-close>Fechar</button></div>`;
-    const grid = itemDialog.querySelector('.baglib-grid');
-    const search = $('bagQuery22');
-    const draw = () => {
-        const q = bagFold22(bagQuery22);
-        let count = 0;
-        grid.innerHTML = entries.map(({item,custom},i)=>{
-            if(q && !bagFold22(item.name+' '+bagLibItemType(item)+' '+item.rarity).includes(q)) return '';
-            count++;
-            const tint = RAR_COLORS[RARITIES.indexOf(item.rarity)] || RAR_COLORS[0];
-            return `<button type="button" class="baglib-tile" style="--rar:${tint}" data-baglib-select="${i}" aria-label="Ver ${esc(item.name)} · ${esc(item.rarity||'')}" title="${esc(item.name)} · ${esc(item.rarity||'')}"><span class="bag-art22">${imageMarkup(item)}</span><span class="bag-name22">${esc(item.name)}</span>${custom?'<small>Criado</small>':''}</button>`;
-        }).join('') || '<p class="baglib-empty">Nenhum item encontrado.</p>';
-        $('bagCount22').textContent = count + (count===1?' item':' itens');
-    };
-    search.oninput = () => {bagQuery22=search.value; draw(); grid.scrollTop=bagScroll22=0;};
-    const type = $('bagType22');
-    if(type) type.onchange = () => {bagLibWeaponType=type.value;bagScroll22=0;bagLibOpen();};
-    $('bagSort22').onchange = e => {bagLibSort=e.target.value;bagScroll22=0;bagLibOpen();};
-    draw();
-    if (!itemDialog.open) itemDialog.showModal();
-    itemDialog.scrollTop=0;
-    grid.scrollTop=bagScroll22;
+ return bagCatalog25(slot);
 }
 function bagLibPreview(index) {
     const model = bagLibVisibleEntries()[index];
@@ -1301,6 +1435,7 @@ function openItemForm(d, slot = -1, editing = false) {
     selectedSlot = slot;
     const k = d.category, weapon = k === 'Armas', armor = k === 'Armaduras', shield = k === 'Escudos', acc = k === 'Acessórios', cons = k === 'Consumíveis', util = k === 'Utilidades', equip = weapon || armor || shield || acc;
     itemDialog.innerHTML = `<h2>${editing ? 'Editar' : 'Adicionar'} · ${k}</h2><form id="itemForm">${weapon ? '<section data-wstep="0">' : ''}<div class="item-cols">${field('Nome', 'name', d.name, 'text', 'required maxlength="120"')}${selectField('Raridade', 'rarity', d.forgeRule?tiers86:RARITIES, d.rarity)}${weapon ? selectField('Tipo da arma', 'weaponType', WEAPON_TYPES, weaponTypeOf(d)) : ''}</div><div class="item-art-selector"><span class="item-art-title">Imagem do item</span><div class="item-art-current"><img id="itemPreview" ${itemArt({...d, image:editImage}) ? `src="${esc(itemArt({...d, image:editImage}))}"` : 'hidden'} alt="Prévia da imagem selecionada"><div class="item-art-choices"><label class="upload-art"><span>Enviar imagem</span><input type="file" accept="image/*" id="itemPhoto"></label><button type="button" data-item-open-arts>Usar arte já existente</button><button type="button" data-item-noart>Sem imagem</button></div></div></div><label>Descrição<textarea name="description" rows="2" maxlength="4000">${esc(d.description)}</textarea></label>${!libItemEditing && (!editing || stackable(d)) ? field('Quantidade', 'quantity', d.quantity, 'number', 'min="1" max="1000000" step="1" required') : ''}${util ? check('Empilhável', 'stackable', d.stackable) : ''}${weapon ? `</section><section data-wstep="1">${check('Possui ataque convencional', 'basicAttack', d.basicAttack !== false)}<div class="item-cols">${selectField('Tipo de ataque', 'attack', ['Físico', 'Distância', 'Mágico'], d.attack)}${selectField('Atributo de ataque', 'attribute', ['Nenhum', ...names], d.attribute)}${selectField('Empunhadura', 'hands', ['1', '2'], String(d.hands))}${field('Bônus de acerto', 'hit', d.hit, 'number', 'step="1"')}</div><h3>Dano base</h3>${diceFields('damage', d.damage)}</section><section data-wstep="2">${check('Permite conjuração de magias', 'spellEnabled', canConjureWith(d))}<div id="spellCapacityField">${field('Capacidade de magias preparadas', 'spellCapacity', d.spellCapacity ?? 1, 'number', 'min="1" max="5" step="1" required')}</div>${check('Usa munição', 'ammoEnabled', d.ammo?.enabled)}<div id="ammoFields" class="item-cols">${field('Nome da munição', 'ammoName', d.ammo?.name || 'Flechas')}${field('Capacidade', 'ammoMax', d.ammo?.max ?? 10, 'number', 'min="1"')}${field('Atual', 'ammoCurrent', d.ammo?.current ?? 10, 'number', 'min="0"')}${field('Consumo por ataque', 'ammoCost', d.ammo?.cost ?? 1, 'number', 'min="1"')}</div>${check('Usa cargas mágicas', 'chargeEnabled', d.charges?.enabled)}<div id="chargeFields"><div class="item-cols">${field('Capacidade', 'chargeMax', d.charges?.max ?? 5, 'number', 'min="1"')}${field('Atual', 'chargeCurrent', d.charges?.current ?? 5, 'number', 'min="0"')}${field('Acerto extra', 'chargeHit', d.charges?.hit ?? 0, 'number')}${field('Consumo', 'chargeCost', d.charges?.cost ?? 1, 'number', 'min="1"')}${selectField('Quando consome', 'chargeTrigger', ['Ao atacar', 'Quando ativa o efeito'], d.charges?.trigger || 'Ao atacar')}${selectField('Ativação', 'chargeActivation', ['Automática', 'Manual'], d.charges?.activation || 'Automática')}</div><h3>Dano adicional com carga</h3>${diceFields('chargeDamage', d.charges?.damage)}</div></section>` : ''}${armor ? selectField('Tipo de proteção', 'armorType', ['Vestimenta', 'Leve', 'Média', 'Pesada'], d.armorType) : ''}${armor || shield ? field('Bônus de CA', 'ca', d.ca, 'number', 'step="1"') : ''}${acc ? selectField('Tipo de acessório', 'accessory', ['Capa', 'Elmo ou chapéu', 'Colar', 'Anel', 'Botas'], d.accessory) : ''}${equip ? `${weapon ? '<section data-wstep="3">' : ''}<h3>Bônus permanentes</h3><div id="bonusRows">${(d.bonuses || []).map(bonusRow).join('')}</div><button type="button" data-add-bonus>+ Adicionar bônus</button>${weapon ? '</section><section data-wstep="4">' : ''}<h3>Efeitos especiais <small id="effectCount"></small></h3><div id="effectRows">${(d.effects || []).map(effectRow).join('')}</div><button type="button" data-add-effect>+ Adicionar efeito</button>${weapon ? '</section>' : ''}` : ''}${cons ? `<h3>Efeito ao consumir</h3>${selectField('Efeito', 'consType', ['Restaurar PV', 'Restaurar PM', 'Remover condição', 'Remover condições', 'Aplicar condição', 'Bônus temporário', 'Narrativo'], d.consumption?.type || 'Restaurar PV')}${diceFields('consAmount', d.consumption?.amount)}${selectField('Condição', 'consCondition', CONDITION_KINDS, d.consumption?.condition || 'Envenenado')}${field('Quantidade de condições negativas removidas', 'consConditionCount', d.consumption?.conditionCount ?? 1, 'number', 'min="1" max="6" step="1"')}<fieldset id="consConditionTargets" class="cons-condition-targets"><legend>Condições que esta poção pode curar</legend><small>Sem seleção: sorteia entre todas as condições negativas. Se marcar uma ou mais, só essas poderão ser curadas.</small><div class="cons-condition-grid">${NEGATIVE_CONDITION_KINDS.map(k => `<label class="item-check"><input type="checkbox" name="consConditionKinds" value="${esc(k)}" ${consumableCleanseFilter(d).includes(k) ? 'checked' : ''}>${esc(k)}</label>`).join('')}</div></fieldset>${selectField('Estatística temporária', 'consBonus', BONUS_KINDS, d.consumption?.bonusKind || 'Força')}${field('Valor do bônus', 'consBonusAmount', d.consumption?.bonusAmount ?? 0, 'number')}${field('Duração', 'consDuration', d.consumption?.duration ?? 1, 'number', 'min="1"')}${clockSelect('consDurationUnit', d.consumption?.durationUnit, 'Contar duração em')}${clockSelect('consDotUnit', d.consumption?.dotUnit, 'Dano periódico a cada')}` : ''}<p id="itemError" role="alert"></p><div class="item-actions"><button type="button" data-item-close>Cancelar</button><button type="submit">${libItemEditing ? 'Salvar modelo' : editing ? 'Salvar' : marketItemContext ? 'Adicionar ao estoque' : 'Adicionar à mochila'}</button></div></form>`;
+    if(k==='Materiais')$('itemError').insertAdjacentHTML('beforebegin','<label>Valor em bronze<input name="price25" type="number" min="0" max="1000000000" placeholder="'+(alRaw(d)>=0?alValue[alRaw(d)]*10000:matPrices25[RARITIES.indexOf(d.rarity)])+'" value="'+(Number.isSafeInteger(d.price25)?d.price25:'')+'"></label>');
     if(cons){const form=itemDialog.querySelector('#itemForm');const errorEl=form.querySelector('#itemError');if(errorEl)errorEl.insertAdjacentHTML('beforebegin',perishFields24(d));else form.insertAdjacentHTML('beforeend',perishFields24(d));}
     if (!itemDialog.open)
         itemDialog.showModal();
@@ -1367,6 +1502,7 @@ function updateForm() {
 function saveItem(f) {
     const p = c(), v = k => f.elements[k]?.value ?? '', n = (k, def = 0) => v(k) === '' ? def : Number(v(k)), is = k => !!f.elements[k]?.checked, readDice = key => Object.fromEntries([...DICE_KINDS, 'fixed'].map(d => [d, n(key + d)]));
     const d = { ...editDraft, name: v('name').trim(), description: v('description').trim(), rarity: v('rarity'), image: editImage, quantity: n('quantity', 1) };
+    if(d.category==='Materiais'){d.stackable=true; delete d.price25;if(v('price25')!=='')d.price25=n('price25');}
     if(d.forgeRule){
        d.forgeRule=cloneItem(d.forgeRule);
        const rule=d.forgeRule;
@@ -1567,7 +1703,7 @@ function itemMenu(i) {
         return;
     selectedSlot = i;
     if(x.treasureSack){sackInventoryOpen(i);return;}
-    itemDialog.innerHTML = `<div class="item-heading">${imageMarkup(x)}<h2 style="color:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}">${esc(itemName813(x))}</h2></div><p>${inscription813(itemDetails(x),x.forgeSpell?.name)}</p>${stackable(x) ? `<p>Quantidade: ${x.quantity}</p><button type="button" data-item-op="add">Adicionar unidades</button><button type="button" data-item-op="remove">Remover unidades</button>` : ''}${x.treasureSack ? '<button type="button" data-item-op="openSack">Abrir saco e guardar moedas</button>' : x.category === 'Consumíveis' ? '<button type="button" data-item-op="consume">Usar / consumir</button>' : ''}${possibleSlots(x).length ? '<button type="button" data-item-op="equip">Equipar</button>' : ''}${x.category === 'Armas' ? '<button type="button" data-prepare-bag="' + i + '">Preparar arma</button>' : ''}<button type="button" data-item-op="move">Mover / unir pilha</button><button type="button" data-item-op="edit">Editar</button>${x.legendaryKey||x.uniqueArtifact?'':'<button type="button" data-item-op="duplicate">Duplicar item</button>'}${travelAllowed(3)?'<button type="button" data-item-op="announce">Anunciar no Mercado</button>':''}<button type="button" data-item-op="discard">Descartar</button><button type="button" data-item-close>Fechar</button>`;
+    itemDialog.innerHTML = `<div class="item-heading">${imageMarkup(x)}<h2 style="color:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}">${esc(itemName813(x))}</h2></div><p>${inscription813(itemDetails(x),x.forgeSpell?.name)}</p>${stackable(x) ? `<p>Quantidade: ${x.quantity}</p><button type="button" data-item-op="add">Adicionar unidades</button><button type="button" data-item-op="remove">Remover unidades</button>` : ''}${x.treasureSack ? '<button type="button" data-item-op="openSack">Abrir saco e guardar moedas</button>' : x.category === 'Consumíveis' ? '<button type="button" data-item-op="consume">Usar / consumir</button>' : ''}${possibleSlots(x).length ? '<button type="button" data-item-op="equip">Equipar</button>' : ''}${x.category === 'Armas' ? '<button type="button" data-prepare-bag="' + i + '">Preparar arma</button>' : ''}${x.alchemy25?(alSlot(x.alchemy25)>=0?'<p>Oficina de '+(alSlot(x.alchemy25)===3?'Massamune':'Filippa')+'</p>':'<button type="button" data-item-op="alUse">'+(x.alchemy25===4?'Equipar pena':'Usar')+'</button>'):''}<button type="button" data-item-op="move">Mover / unir pilha</button><button type="button" data-item-op="edit">Editar</button>${x.legendaryKey||x.uniqueArtifact?'':'<button type="button" data-item-op="duplicate">Duplicar item</button>'}${travelAllowed(3)?'<button type="button" data-item-op="deal25">Negociar com jogador</button>':''}<button type="button" data-item-op="discard">Descartar</button><button type="button" data-item-close>Fechar</button>`;
     itemDialog.showModal();
 }
 itemDialog.addEventListener('submit', e => {if(e.target.id==='sackWalletForm')e.preventDefault();});
@@ -1590,7 +1726,9 @@ itemDialog.addEventListener('click', async (e) => {
     if ('baglibAdd' in d) { bagLibAdd(); return; }
 
     if (d.category) {
+        if(bagLibFormMode==='model')bagLibCategory=d.category;
         openItemForm(newDraft(d.category), selectedSlot);
+        if(bagLibFormMode==='model'){itemDialog.querySelector('h2').textContent='Novo modelo · '+d.category;itemDialog.querySelector('#itemForm button[type=submit]').textContent='Salvar na biblioteca';}
         return;
     }
     if ('itemOpenArts' in d) {
@@ -1650,8 +1788,9 @@ itemDialog.addEventListener('click', async (e) => {
     if (!x)
         return;
     itemDialog.close();
-    if (d.itemOp === 'announce') {
-        announceForm(i);
+    if(d.itemOp==='alUse')return alUse(p,i);if(d.itemOp==='deal25'&&travelAllowed(3)){
+        pair25=[];marketView='deal';tab=3;renderTab();
+        const deal=$('marketTrade');if(deal?.classList.contains('dealCompact'))setDealOffer25(deal,'a',i,1);
         return;
     }
     if (d.itemOp === 'openSack') {sackInventoryOpen(i);return;}
@@ -1821,14 +1960,18 @@ function food212(item){
 function usableConsumableItem(item){
     return item?.category === 'Consumíveis' && Number.isSafeInteger(Number(item.quantity)) && Number(item.quantity) > 0;
 }
+function validPortraitCondition25(x){
+    const effect=usableConsumableEffect(x);
+    return effect?.type==='Aplicar condição' && CONDITION_KINDS.includes(effect.condition) && effect.condition!=='Controlado';
+}
 function quickConsumableEligible(p, i) {
     if (!p || !Number.isInteger(i) || pendingPotion || $('diceDialog').open)
         return false;
     if (deployed42(p.marketId)||arenaState()?.participants?.some(v => v.kind === 'player' && v.playerId === p.marketId))
         return false;
     const x = bag(p)[i];
-    return usableConsumableItem(x) &&
-        ['Restaurar PV', 'Restaurar PM', 'Remover condições', 'Remover condição'].includes(usableConsumableEffect(x)?.type);
+    return (!!x?.alchemy25&&alSlot(x.alchemy25)<0) || usableConsumableItem(x) &&
+        (['Restaurar PV', 'Restaurar PM', 'Remover condições', 'Remover condição'].includes(usableConsumableEffect(x)?.type) || validPortraitCondition25(x));
 }
 
 function quickRollConsumable(amount = {}) {
@@ -1867,12 +2010,16 @@ function quickPotionFeedback(color, amount, label) {
     }, 1550);
 }
 
-function quickConsumeAtPortrait(p, i) {
+function quickConsumeAtPortrait(p, i) {if(bag(p)[i]?.alchemy25)return alUse(p,i);
     perishSweep24();i=perishOldest24(p,i);
     if (p !== c() || !quickConsumableEligible(p, i))
         return false;
     const x = bag(p)[i];
     const effect=usableConsumableEffect(x),type=effect.type;
+    if(type==='Aplicar condição'){
+        perishCondition24(p,i,x);
+        return true;
+    }
     let gained = 0, kind = '', label = '', sound = 'heal', color = '#ff4e5f', curedNames = [];
     if (type === 'Restaurar PV' || type === 'Restaurar PM') {
         const key = type === 'Restaurar PV' ? 'hp' : 'mp';
@@ -1942,6 +2089,7 @@ function dragPlan(p, d, el) {
 function validDrop(d, el) {
     if (!el || d.p !== c() || !el.isConnected || el.hasAttribute('data-locked-kind'))
         return false;
+    if(d.kind==='bag'&&el.dataset.gear!==undefined&&bag(d.p)[d.i]?.alchemy25)return false;
     if (el.matches('#characterSheet .hero .portrait'))
         return d.kind === 'bag' && quickConsumableEligible(d.p, d.i);
     if (el.hasAttribute('data-market-drop'))
@@ -2086,10 +2234,6 @@ function endItemDrag(e, cancel = false) {
         if (el.matches('#characterSheet .hero .portrait')) {
             ok = quickConsumeAtPortrait(d.p, d.i);
         }
-        else if (el.hasAttribute('data-market-drop')) {
-            announceForm(d.i, Number(el.dataset.listSlot ?? -1));
-            ok = true;
-        }
         else if (d.kind === 'spell')
             ok = prepareSpell(d.p, d.i, +el.dataset.spellSlot);
         else if (el.hasAttribute('data-weapon-empty'))
@@ -2100,7 +2244,7 @@ function endItemDrag(e, cancel = false) {
                 render();
         }
         else
-            ok = commitEquipment(d.p, dragPlan(d.p, d, el));
+            ok = d.kind==='bag'&&bag(d.p)[d.i]?.alchemy25?alUse(d.p,d.i):commitEquipment(d.p, dragPlan(d.p, d, el));
     }
     if (ok) {
         d.tile.remove();
@@ -2197,12 +2341,17 @@ function inspectItem(el) {
     const ammo = ghost && x.attack === 'Distância' && x.ammo?.enabled;
     const color = RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0];
     const rows = [];
-    if (!ammo&&forgeInfo(x)) rows.push(forgeInfo(x));
+    if(el.dataset.marketStock!==undefined){
+ const price=market().npcs.find(n=>n.id===marketNpc)?.prices?.[x.id]?.sell||marketShelfPrice(x);
+ rows.push('Preço: '+moneyText(price));
+ }
+ if (!ammo&&forgeInfo(x)) rows.push(forgeInfo(x));
+ if(!ammo&&prepSummary25(x))rows.push(...enhancement25(x).map(([,name,effect])=>name+': '+effect));
     if (ammo)
         rows.push('Munição: ' + x.ammo.name, `${x.ammo.current} / ${x.ammo.max}`);
     else {
         if (x.category === 'Armas') {
-            rows.push(`${family21(x)} · ${x.attack} · ${x.attribute} · ${weaponTwoHand(x)?2:1} mão(s)`, `Acerto: ${sign(x.hit || 0)}`, `Dano: ${diceText(x.damage)}`);
+            rows.push(`${family21(x)} · ${x.attack} · ${x.attribute} · ${weaponTwoHand(x)?2:1} mão(s)`, `Acerto: ${sign(x.hit || 0)}`, weaponDamage25(x));
             if (x.ammo?.enabled)
                 rows.push(`${x.ammo.name}: ${x.ammo.current}/${x.ammo.max}`);
             if (x.charges?.enabled)
@@ -2226,7 +2375,7 @@ function inspectItem(el) {
             rows.push(`${eff.kind} · ${eff.chance ?? 100}%`);
     }
     inspect.style.setProperty('--item-rarity', color);
-    inspect.innerHTML = `<div class="inspect-art">${ammo ? `<img src="${artCatalog.Aljava}" alt="Aljava">` : imageMarkup(x)}</div><div class="inspect-details"><h3>${esc(ammo ? 'Aljava' : itemName813(x))}</h3><small style="color:var(--item-rarity)">${esc(x.forgeRule?x.rarity:x.rarity + ' · ' + x.category)}</small>${rows.map(t => `<p>${inscription813(t,x.forgeSpell?.name)}</p>`).join('')}${!ammo && (x.legendaryKey || x.uniqueArtifact || x.description) && !(eq && !compatible(p,x) && [...generatedDescriptions87.values()].includes(x.description)) ? `<p class="inspect-desc">${esc(x.legendaryKey || x.uniqueArtifact ? 'Arma lendária única' : x.description)}</p>` : ''}</div>`;
+    inspect.innerHTML = `<div class="inspect-art">${ammo ? `<img src="${artCatalog.Aljava}" alt="Aljava">` : imageMarkup(x)}</div><div class="inspect-details"><h3 class="inspectTitle25">${esc(ammo ? 'Aljava' : x.name)}${ammo?'':smithTag25(x)}</h3><small style="color:var(--item-rarity)">${esc(x.forgeRule?x.rarity:x.rarity + ' · ' + x.category)}</small>${rows.map(t => `<p>${inscription813(t,x.forgeSpell?.name)}</p>`).join('')}${!ammo && (x.legendaryKey || x.uniqueArtifact || x.description) && !(eq && !compatible(p,x) && [...generatedDescriptions87.values()].includes(x.description)) ? `<p class="inspect-desc">${esc(x.legendaryKey || x.uniqueArtifact ? 'Arma lendária única' : x.description)}</p>` : ''}</div>`;
     inspected = el;
     inspect.hidden = false;
     const r = el.getBoundingClientRect(), w = inspect.offsetWidth, h = inspect.offsetHeight;
@@ -2404,7 +2553,7 @@ function preparedWeaponList(p) {
         if (!it)
             return `<button type="button" class="prepared-row ${locked ? 'locked' : ''}" data-weapon-empty ${locked ? `data-locked-kind="weapon" data-locked-index="${i}" aria-disabled="true"` : ''}><img src="${gearArt[3]}" alt=""><div>${locked ? 'Bloqueado' : '+ Preparar arma'}<small>${locked ? 'Indisponível' : 'Clique ou arraste da mochila'}</small></div></button>`;
         const { x, k } = it;
-        return `<button type="button" class="prepared-row prepared-weapon ${k === 'active' ? 'weapon-active' : ''} ${locked ? 'weapon-overflow' : ''}" data-prepared-weapon="${k}">${k === 'active' || k === 'offhand' ? equippedLegendaryMarkup(x) : imageMarkup(x)}<div><span>${esc(itemName813(x))}</span><small>${k === 'active' ? '✦ Ativa' : k === 'offhand' ? '✦ Mão auxiliar · Preparada' : locked ? 'Acima do limite' : 'Preparada'}${x.ammo?.enabled ? ' · ' + esc(x.ammo.name) + ': ' + x.ammo.current + '/' + x.ammo.max : ''}${x.charges?.enabled ? ' · Cargas: ' + x.charges.current + '/' + x.charges.max : ''}</small></div></button>`;
+        return `<button type="button" class="prepared-row prepared-weapon ${k === 'active' ? 'weapon-active' : ''} ${locked ? 'weapon-overflow' : ''}" data-prepared-weapon="${k}" aria-label="${esc(x.name+' · '+(k==='active'?'Ativa':k==='offhand'?'Mão auxiliar':locked?'Acima do limite':'Preparada'))}" title="${esc([k==='active'?'Ativa':k==='offhand'?'Mão auxiliar':locked?'Acima do limite':'Preparada',x.ammo?.enabled?x.ammo.name+' '+x.ammo.current+'/'+x.ammo.max:'',x.charges?.enabled?'Cargas '+x.charges.current+'/'+x.charges.max:''].filter(Boolean).join(' · '))}">${itemArt(x)?`<img class="item-art" alt="" src="${esc(itemArt(x))}">`:''}<div><span>${esc(x.name)}</span></div></button>`;
     }).join('')}</div><small>${items.length} / ${limit} preparados</small>${items.length > limit ? '<p class="weapon-overflow-note">Limite excedido: devolva reservas à mochila ou libere a mão auxiliar.</p>' : ''}`;
 }
 
@@ -2433,7 +2582,7 @@ function prepareFromBag(p, i) {
 function choosePrepared() {
     if (preparedTotal() >= preparedCapacity('weapon', c()))
         return toast('Limite de armas preparadas atingido.');
-    const opts = bag().map((x, i) => x?.category === 'Armas' ? `<button type="button" data-prepare-bag="${i}">${esc(itemName813(x))}</button>` : '').join('');
+    const opts = bag().map((x, i) => x?.category === 'Armas' ? `<button type="button" data-prepare-bag="${i}">${esc(x.name)}</button>` : '').join('');
     itemDialog.innerHTML = '<h2>Preparar arma da mochila</h2>' + (opts || '<p>Nenhuma arma na mochila.</p>') + '<button type="button" data-item-close>Cancelar</button>';
     itemDialog.showModal();
 }
@@ -2498,12 +2647,31 @@ function weaponByKey(k, p = c()) {
     return k === 'active' ? activeWeapon(p) : k === 'offhand' ? offhandWeapon(p) : reserves(p)[Number(k)];
 }
 
+function smithTag25(x){
+ const n=x?.category==='Armas'?forgeLevel(x):0;
+ return n?`<span class="smithTag25" aria-label="Afiação +${n}">+${n}</span>`:'';
+}
+function weaponDamage25(x){
+ const n=forgeLevel(x);
+ return 'Dano: '+diceText(x.damage)+(n?' + '+n:'');
+}
+function preparedFacts25(x){
+ const rows=[x.rarity+' · '+family21(x)+' · '+(weaponTwoHand(x)?'2 mãos':'1 mão')];
+ if(x.basicAttack!==false)rows.push(x.attack+' · '+x.attribute+' · Acerto '+sign(x.hit||0),weaponDamage25(x));
+ if(canConjureWith(x))rows.push('Conjuração · '+clamp(Math.trunc(number(x.spellCapacity??1)),1,5)+' espaço(s)');
+ if(x.ammo?.enabled)rows.push(x.ammo.name+': '+x.ammo.current+'/'+x.ammo.max);
+ if(x.charges?.enabled)rows.push('Cargas: '+x.charges.current+'/'+x.charges.max+' · Dano adicional: '+diceText(x.charges.damage));
+ const bonuses=bonuses815(x).map(b=>b.kind+' '+sign(b.value));
+ if(bonuses.length)rows.push(bonuses.join(' · '));
+ for(const e of x.effects||[])rows.push(x.legendaryKey?(e.condition||e.kind)+' · '+e.chance+'% ao acertar'+(e.intensity==='1'?'':' · '+e.intensity):e.kind);
+ return '<div class="preparedFacts25">'+rows.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>';
+}
 function preparedMenu(k) {
     const x = weaponByKey(k);
     if (!x)
         return;
     const i = Number(k), aux = k === 'offhand', locked = !aux && k !== 'active' && i + (activeWeapon() ? 1 : 0) + (offhandWeapon() ? 1 : 0) >= preparedCapacity('weapon', c());
-    itemDialog.innerHTML = `<div class="item-heading">${k === 'active' || aux ? equippedLegendaryMarkup(x) : imageMarkup(x)}<h2>${esc(itemName813(x))}</h2></div><p>${inscription813(itemDetails(x),x.forgeSpell?.name)}</p>${k === 'active' ? '<p>Arma ativa</p>' : `<button type="button" data-activate-weapon="${k}" ${locked ? 'disabled' : ''}>Tornar ativa</button>`}${weaponResourceButtons(x, k)}${k === 'active' ? '<button type="button" data-unequip="3">Devolver à mochila</button>' : aux ? '<button type="button" data-unequip="5">Desequipar da mão auxiliar</button>' : `<button type="button" data-return-weapon="${k}">Devolver à mochila</button>`}<button type="button" data-item-close>Fechar</button>`;
+    itemDialog.innerHTML = `<div class="item-heading preparedHeading25">${itemArt(x)?`<img class="item-art" src="${esc(itemArt(x))}" alt="">`:''}<h2>${esc(x.name)}</h2>${smithTag25(x)}</div>${preparedFacts25(x)}${k === 'active' ? '<p>Arma ativa</p>' : `<button type="button" data-activate-weapon="${k}" ${locked ? 'disabled' : ''}>Tornar ativa</button>`}${weaponResourceButtons(x, k)}${k === 'active' ? '<button type="button" data-unequip="3">Devolver à mochila</button>' : aux ? '<button type="button" data-unequip="5">Desequipar da mão auxiliar</button>' : `<button type="button" data-return-weapon="${k}">Devolver à mochila</button>`}<button type="button" data-item-close>Fechar</button>`;
     itemDialog.showModal();
 }
 $('content').addEventListener('click', e => {
@@ -2558,3 +2726,4 @@ itemDialog.addEventListener('click', async (e) => {
     }
 });
 // Habilidades: modelos imutáveis, cópias independentes por ficha e perfis de evolução.
+

@@ -1,4 +1,5 @@
 
+
 // Bregathyel 1.0.9 — Baús, sacos independentes e recompensas variadas.
 'use strict';
 const TREASURE_ASSETS = Object.freeze({"abraco_da_floresta": "assets/images/9557af5c66ed4943a85c857e.png", "bau_1": "assets/images/01d70f241902da866f0c8777.png", "bau_2": "assets/images/f0d4fcd87f506c4636afba6b.png", "bau_3": "assets/images/5797f3f4f605e547eefd5c79.png", "bau_4": "assets/images/652c1e6e182e0b8c38a8e925.png", "bau_5": "assets/images/9dc4941962b02c3c27ec8625.png", "bau_6": "assets/images/bea0adcaad8f23d14a851dc9.png", "bau_7": "assets/images/9d45854fab7ea27ca8986b29.png", "bau_8": "assets/images/fcf52dc574edbc1d6945b3e5.png", "bau_9": "assets/images/39b9c684b995fea8ab5324e8.png", "cajado_do_eclipse": "assets/images/1dbc423cd1eaa6029a5147a0.png", "coracao_da_tempestade": "assets/images/5e7d4ac46596739423778d22.png", "furia_dos_ancestrais": "assets/images/8d526bf30636637f67b7d974.png", "juramento_eterno": "assets/images/dff5c1f8df1ff58e66debceb.png", "luz_da_redencao": "assets/images/9c2da38b8b39a008427fccc2.png", "matadora_de_dragoes": "assets/images/6273acc606b75d7624c37488.png", "olho_do_infinito": "assets/images/19d9568b46d3bfc5fba1cf31.png", "pacto_do_abismo": "assets/images/76fa0519754ee16a7e5b0689.png", "punhos_do_trovao": "assets/images/3dc8ea3f1bf094151b27295c.png", "saco_grande": "assets/images/v108_saco_grande_inteiro.png", "saco_medio": "assets/images/v108_saco_medio_inteiro.png", "saco_pequeno": "assets/images/v108_saco_pequeno_inteiro.png", "ultima_cancao": "assets/images/c646a74d426f5fd1c1501e10.png", "ultimo_sussurro": "assets/images/9d3a75723af3c07ef0cc77ae.png"});
@@ -54,15 +55,15 @@ function isHiddenLegendaryTreasure(item){
   return !!item && (!!item.legendaryKey || !!item.uniqueArtifact || LEGENDARY_DATA.some(([name])=>item.name===name && item.rarity==='Lendário'));
 }
 const CHEST_PRESETS = [
- {name:'Baú Pequeno 1',rarity:'Comum',capacity:1,size:'Pequeno',guarantee:[],maxRarity:'Comum'},
- {name:'Baú Pequeno 2',rarity:'Comum',capacity:2,size:'Pequeno',guarantee:[],maxRarity:'Comum'},
- {name:'Baú Pequeno 3',rarity:'Incomum',capacity:2,size:'Pequeno',guarantee:['Incomum'],maxRarity:'Incomum'},
- {name:'Baú Médio 1',rarity:'Incomum',capacity:3,size:'Médio',guarantee:['Incomum'],maxRarity:'Incomum'},
- {name:'Baú Médio 2',rarity:'Raro',capacity:3,size:'Médio',guarantee:['Raro','Raro'],maxRarity:'Raro'},
- {name:'Baú Médio 3',rarity:'Raro',capacity:4,size:'Médio',guarantee:['Raro','Raro'],maxRarity:'Raro'},
- {name:'Baú Grande 1',rarity:'Épico',capacity:4,size:'Grande',guarantee:['Épico','Raro','Raro'],maxRarity:'Épico'},
- {name:'Baú Grande 2',rarity:'Épico',capacity:5,size:'Grande',guarantee:['Épico','Raro','Raro'],maxRarity:'Épico'},
- {name:'Baú Grande 3',rarity:'Lendário',capacity:6,size:'Grande',guarantee:['Lendário','Épico','Raro','Raro','Raro'],maxRarity:'Lendário',legendChance:0.03}
+ {name:'Baú Pequeno 1',rarity:'Comum',capacity:6,size:'Pequeno',guarantee:[],maxRarity:'Comum'},
+ {name:'Baú Pequeno 2',rarity:'Comum',capacity:8,size:'Pequeno',guarantee:[],maxRarity:'Comum'},
+ {name:'Baú Pequeno 3',rarity:'Incomum',capacity:9,size:'Pequeno',guarantee:['Incomum'],maxRarity:'Incomum'},
+ {name:'Baú Médio 1',rarity:'Incomum',capacity:10,size:'Médio',guarantee:['Incomum'],maxRarity:'Incomum'},
+ {name:'Baú Médio 2',rarity:'Raro',capacity:12,size:'Médio',guarantee:['Raro','Raro'],maxRarity:'Raro'},
+ {name:'Baú Médio 3',rarity:'Raro',capacity:14,size:'Médio',guarantee:['Raro','Raro'],maxRarity:'Raro'},
+ {name:'Baú Grande 1',rarity:'Épico',capacity:16,size:'Grande',guarantee:['Épico','Raro','Raro'],maxRarity:'Épico'},
+ {name:'Baú Grande 2',rarity:'Épico',capacity:18,size:'Grande',guarantee:['Épico','Raro','Raro'],maxRarity:'Épico'},
+ {name:'Baú Grande 3',rarity:'Lendário',capacity:24,size:'Grande',guarantee:['Lendário','Épico','Raro','Raro','Raro'],maxRarity:'Lendário',legendChance:0.03}
 ].map((p,i)=>({...p,id:'chest-default-'+(i+1),image:TREASURE_ASSETS['bau_'+(i+1)],contents:[],sourcePreset:i+1}));
 const CHEST_SIZE_ART={Pequeno:TREASURE_ASSETS.saco_pequeno,Médio:TREASURE_ASSETS.saco_medio,Grande:TREASURE_ASSETS.saco_grande};
 // Bregathyel v1.0.9: nomes procedurais e encantamentos combatíveis com o motor de efeitos.
@@ -203,7 +204,7 @@ function chestPendingList(){return Array.isArray(state.pendingCaravanChests)?sta
 // Os modelos padrão são consultados sem copiá-los para Equipamentos.
 function chestEquipmentCatalog(){
  const entries=[...BAG_BASIC_MODELS.map(x=>({key:'basic:'+x.id,item:x,origin:'Padrão'})),...libList('equipment').map(x=>({key:'custom:'+x.id,item:x,origin:'Criado'}))];
- return entries.filter(x=>chestEligibleEquipment(x.item)&&!forgeRule(x.item)).sort((a,b)=>a.item.name.localeCompare(b.item.name,'pt-BR')).concat(chestMaterials89());
+ return entries.filter(x=>(chestEligibleEquipment(x.item)||x.item.perish24&&!perishSpoiled24(x.item))&&!forgeRule(x.item)).sort((a,b)=>a.item.name.localeCompare(b.item.name,'pt-BR')).concat(chestMaterials89());
 }
 function chestMaterials89(){
  const entries=[],seen=new Set();
@@ -242,6 +243,12 @@ function chestApplyPresetRules(chest,preset){
 function chestNew(){return {id:itemId(),name:'',size:'Pequeno',rarity:'Comum',capacity:1,image:CHEST_PRESETS[0].image,contents:[],guarantee:[],sourcePreset:0,security:chestSecurityDefaults()};}
 // 100 bronzes = 1 prata; 100 pratas = 1 ouro (regra já usada no Bregathyel).
 const CHEST_SACK_MAX_GOLD=Object.freeze({Pequeno:20,Médio:80,Grande:120}); // limites exclusivos da geração aleatória
+const SACK_PRESETS25=Object.freeze(['Pequeno','Médio','Grande'].map((size,i)=>Object.freeze({
+ id:'sack-default-'+(i+1),type:'sack',size,name:'Saco '+size.toLocaleLowerCase('pt-BR')+' de moedas',image:CHEST_SIZE_ART[size]
+})));
+function chestSackModel25(preset){
+ return {...chestSackEquipment({...preset,coins:[0,0,0]}),id:preset.id};
+}
 function chestSack(size){
  const min=({Pequeno:1,Médio:15,Grande:40})[size]||1;
  const max=CHEST_SACK_MAX_GOLD[size]||20;
@@ -251,7 +258,7 @@ function chestSack(size){
  const high=low===1?9999:max*10000;
  const total=low+chestRand(high-low+1);
  const gold=Math.floor(total/10000),silver=Math.floor((total%10000)/100),bronze=total%100;
- return {id:itemId(),type:'sack',size,coins:[gold,silver,bronze],name:'Saco '+size.toLocaleLowerCase('pt-BR')+' de moedas',image:CHEST_SIZE_ART[size]};
+ return {...SACK_PRESETS25.find(p=>p.size===size)||SACK_PRESETS25[0],id:itemId(),coins:[gold,silver,bronze]};
 }
 function chestCoinValue(coins){return coins[0]*10000+coins[1]*100+coins[2];}
 // Alimentos ficam fora tanto da geração quanto do seletor manual de recompensas.
@@ -264,6 +271,7 @@ function chestEligibleEquipment(x){
 
 // A edição manual também aceita objetos de história. O sorteio exige uso mecânico.
 function chestRandomSource(x,rarity){
+ if(x?.category==='Materiais'||x?.alchemy25)return false;
  if(forgeRule(x)){
    if(!tiers86.includes(rarity)||x.rarity!==rarity)return false;
    const f=x.forgeRule;
@@ -295,7 +303,8 @@ function chestLootSources(rarity){
 }
 const chestReservedLegendKeys=new Set();
 function chestForbidLegendKeys(excluding){
- const preTaken=chestReservedLegendKeys;
+ const preTaken=new Set(chestReservedLegendKeys);
+ for(const t of state.arena?.pool25?.items||[])if(t.model&&t.model.id!==excluding?.id)for(const drop of t.model.contents||[])if(drop.item?.legendaryKey)preTaken.add(drop.item.legendaryKey);
  const taken=new Set([...(state.legendaryTreasuresFound||[]),...preTaken]);
  // A carroça contém baús fechados e também armas já retiradas desses baús.
  const stored=(state.caravan?.slots||[]).filter(Boolean);
@@ -380,13 +389,26 @@ function chestCreateEnhanced(source,rarity,existingNames=[]){
 
  return x;
 }
-function chestRollItem(rarity,existingNames=[]){
- const candidates=chestLootSources(rarity).filter(x=>RARITIES.indexOf(x.rarity)<=RARITIES.indexOf(rarity)&&(!["Anel","Colar"].includes(x.accessory)||BAG_BASIC_MODELS.includes(x)||x.rarity===rarity));
+const CHEST_GROUPS25={mixed:'Variados',treasure:'Tesouros',material:'Materiais',supply:'Suprimentos'};
+function chestGroup25(x){
+ if(x?.treasureSack||['Armas','Armaduras','Escudos','Acessórios'].includes(x?.category))return 'treasure';
+ if(x?.category==='Materiais'||forgeRule(x))return 'material';
+ return 'supply';
+}
+function chestChoices25(rarity,group){
+ const sources=chestLootSources(rarity);
+ // Only fresh provisions, never spoiled food or narrative-only items.
+ if(group==='supply'&&rarity==='Comum')sources.push(...BAG_BASIC_MODELS.filter(x=>x.perish24&&!perishSpoiled24(x)));
+ return sources.filter(x=>(!group||group==='mixed'||chestGroup25(x)===group)&&RARITIES.indexOf(x.rarity)<=RARITIES.indexOf(rarity)&&(!["Anel","Colar"].includes(x.accessory)||BAG_BASIC_MODELS.includes(x)||x.rarity===rarity));
+}
+function chestRollItem(rarity,existingNames=[],group=null,cached=null){
+ const candidates=cached||chestChoices25(rarity,group);
  if(!candidates.length)throw Error('Não há equipamentos na biblioteca ou modelos padrão disponíveis.');
  const fresh=candidates.filter(x=>!forgeRule(x)||!existingNames.includes(x.name));
  const x=chestPick(fresh.length?fresh:candidates);
  if(forgeRule(x))return {id:itemId(),type:'item',item:{...libTemplate('equipment',x),id:itemId()}};
- const item=chestCreateEnhanced(x,rarity,existingNames);
+ if(x.category==='Materiais')return {id:itemId(),type:'item',item:{...cloneItem(x),id:itemId(),quantity:1}};
+ const item=x.perish24?{...libTemplate("equipment",x),id:itemId()}:chestCreateEnhanced(x,rarity,existingNames);
  if(!jewelPair23(item)&&existingNames.includes(item.name)){const base=item.name;item.name=chestDistinctName(()=>base+' '+chestPick(CHEST_PLAIN_TITLES),existingNames);}
  return {id:itemId(),type:'item',item};
 }
@@ -400,26 +422,35 @@ function chestRandomize(chest){
  const isLegendary=chest.rarity==='Lendário';
  // O sorteio da única não depende do tamanho, da arte, de sourcePreset ou
  // de configurações antigas de legendChance salvas em baús personalizados.
- const unique=isLegendary && Math.random()<CHEST_UNIQUE_CHANCE?chestLegend(chest):null;
+ const group=Object.hasOwn(CHEST_GROUPS25,chest.lootCategory25)?chest.lootCategory25:'mixed';
+ const unique=isLegendary && ['mixed','treasure'].includes(group) && Math.random()<CHEST_UNIQUE_CHANCE?chestLegend(chest):null;
  // Reservar espaço para a única ANTES de preencher as recompensas normais:
  // baús de capacidade 1 também podem encontrar uma única. Se houver espaço,
  // a garantia de pelo menos uma lendária normal continua valendo.
  const regularSlots=Math.max(0,chest.capacity-(unique?1:0));
  const needed=Array.isArray(guarantees)?guarantees.slice(0,regularSlots):[];
+ if(standard&&regularSlots>0&&chest.rarity!=='Comum'&&!needed.includes(chest.rarity))needed.unshift(chest.rarity);
  if(isLegendary && regularSlots>0){
    if(!needed.includes('Lendário'))needed.unshift('Lendário');
    if(needed.length>regularSlots)needed.length=regularSlots;
  }
  const drops=[];
  const usedNames=()=>drops.filter(d=>d.type==='item').map(d=>d.item.name);
- for(const rarity of needed) drops.push(chestRollItem(rarity,usedNames()));
+ // A mistura usa uma rotação embaralhada: não pode virar um baú só de materiais.
+ const cycle=['treasure','material','supply'];
+ for(let i=cycle.length-1;i>0;i--){const j=chestRand(i+1);[cycle[i],cycle[j]]=[cycle[j],cycle[i]]}
+ let turn=0;const pools=new Map();
+ function roll(rarity,guaranteed){
+   let type=group==='mixed'?cycle[turn++%cycle.length]:group;
+   if(type==='treasure'&&!guaranteed&&Math.random()<.23)return chestSack(chest.size);
+   const key=rarity+'|'+type;if(!pools.has(key))pools.set(key,chestChoices25(rarity,type));
+   return chestRollItem(rarity,usedNames(),type,pools.get(key));
+ }
+ for(const rarity of needed)drops.push(roll(rarity,true));
  if(unique)drops.push({id:itemId(),type:'item',item:unique});
  const choices=isLegendary?['Raro','Épico','Lendário']:
    RARITIES.slice(0,Math.min(4,RARITIES.indexOf(chest.rarity))+1);
- while(drops.length<chest.capacity){
-   if(Math.random()<.23)drops.push(chestSack(chest.size));
-   else drops.push(chestRollItem(chestPick(choices),usedNames()));
- }
+ while(drops.length<chest.capacity)drops.push(roll(chestPick(choices),false));
  // As armas únicas nunca são escolhidas pelo mestre nem copiadas dos modelos.
  // chestLegend respeita o registro permanente de únicas já encontradas.
  chest.contents=drops.sort(()=>Math.random()-.5);
@@ -429,18 +460,19 @@ function chestArt(chest){return safeArt(chest.image)||CHEST_PRESETS[(chest.sourc
 function chestDropArt(drop){return drop.type==='sack'?CHEST_SIZE_ART[drop.size]:itemArt(drop.item);}
 function chestDropUnique(drop){return drop?.type==='item'&&isHiddenLegendaryTreasure(drop.item);}
 function chestDropName(drop){return drop.type==='sack'?drop.name+(drop.coins?' · '+drop.coins.map((n,i)=>n+' '+['ouro','prata','bronze'][i]).join(', '):''):itemName813(drop.item)||'Item';}
-function chestDropMarkup(drop,index){return `<div class="chest-drop ${chestDropUnique(drop)?'chest-unique-drop':''}" data-drop-index="${index}"><img src="${esc(chestDropArt(drop))}" alt=""><div><strong>${esc(chestDropName(drop))}</strong><small>${esc(drop.type==='sack'?'Moedas · 1 espaço':drop.item.category+' · '+drop.item.rarity+' · 1 espaço')}</small></div><button type="button" data-chest-remove="${index}" aria-label="Remover recompensa">✕</button></div>`;}
+function chestDropMarkup(drop,index){return `<div class="chest-drop ${chestDropUnique(drop)?'chest-unique-drop':''}" data-drop-index="${index}"><img src="${esc(chestDropArt(drop))}" alt=""><div><strong>${esc(chestDropName(drop))}</strong><small>${esc(drop.type==='sack'?'Moedas · 1 espaço':drop.item.category+' · '+drop.item.rarity+' · 1 espaço')}</small></div>${drop.type==='sack'&&chestDialog.take25?'<button type="button" data-drop-edit25="'+index+'">Editar</button>':''}<button type="button" data-chest-remove="${index}" aria-label="Remover recompensa">✕</button></div>`;}
 let chestDraft=null, chestEditingId=null, chestView='chests', chestRulesCustomized=false;
 let sackEditingId=null;
 const sackDialog=restDialogMake('coinSackEditorDialog');
 const chestDialog=restDialogMake('chestEditorDialog');
+for(const dlg of [chestDialog,sackDialog])dlg.addEventListener('close',()=>{if(!dlg.open)delete dlg.take25});
 function chestTabBar(){return `<nav class="lib-tabs" aria-label="Categorias da biblioteca">${Object.entries(LIB_INFO).sort((a,b)=>a[1][0].localeCompare(b[1][0],'pt-BR')).map(([k,v])=>`<button type="button" data-lib-tab="${k}" aria-pressed="${libKind===k}" class="${libKind===k?'selected':''}">${v[0]} <small>${libList(k).length}</small></button>`).join('')}</nav>`;}
 function chestSubnav(){return `<div class="chest-subnav"><button type="button" data-chest-view="chests" class="${chestView==='chests'?'selected':''}">Baús</button><button type="button" data-chest-view="sacks" class="${chestView==='sacks'?'selected':''}">Sacos de moedas (${chestSackList().length})</button><button type="button" data-chest-view="pending" class="${chestView==='pending'?'selected':''}">Para a carroça (${chestPendingList().length})</button></div>`;}
 function chestLibraryDraw(){
   const presets=libSource,search=libQuery.toLocaleLowerCase('pt-BR'),entries=presets?CHEST_PRESETS:chestList();
   if(chestView==='sacks'){
-    const sacks=chestSackList().filter(x=>x.name.toLocaleLowerCase('pt-BR').includes(search));
-    libDialog.innerHTML=`<div class="lib-page-head"><div><h2>Bibliotecas</h2></div><button type="button" data-lib-close>✕ Fechar</button></div>${chestTabBar()}${chestSubnav()}<div class="lib-toolbar"><button type="button" class="lib-primary" data-sack-new>+ Criar saco de moedas</button><button type="button" data-chest-return>← Voltar aos baús</button></div><input id="chestSearch" type="search" placeholder="Pesquisar sacos" value="${esc(libQuery)}"><p id="chestMessage" role="status"></p><div class="lib-content-grid">${sacks.map(x=>`<button type="button" class="lib-content-tile" data-sack-open="${esc(x.id)}"><span class="lib-content-art"><img src="${esc(CHEST_SIZE_ART[x.size])}" alt=""></span><span class="lib-content-name">${esc(x.name)}</span><span class="lib-origin">${esc(x.size)} · ${esc(moneyText(x.coins))}</span></button>`).join('')||'<p class="empty-note">Nenhum saco criado.</p>'}</div>`;
+    const sacks=(presets?SACK_PRESETS25:chestSackList()).filter(x=>x.name.toLocaleLowerCase('pt-BR').includes(search));
+    libDialog.innerHTML=`<div class="lib-page-head"><div><h2>Bibliotecas</h2></div><button type="button" data-lib-close>✕ Fechar</button></div>${chestTabBar()}${chestSubnav()}<div class="lib-toolbar"><button type="button" class="lib-primary" data-sack-new>+ Criar saco de moedas</button><button type="button" data-chest-presets>${presets?'← Voltar à biblioteca':'Copiar modelos padrão'}</button></div><input id="chestSearch" type="search" placeholder="Pesquisar sacos" value="${esc(libQuery)}"><p id="chestMessage" role="status"></p><div class="lib-content-grid">${sacks.map(x=>`<button type="button" class="lib-content-tile" data-sack-open="${esc(x.id)}"><span class="lib-content-art"><img src="${esc(CHEST_SIZE_ART[x.size])}" alt=""></span><span class="lib-content-name">${esc(x.name)}</span><span class="lib-origin">${presets?'Até '+CHEST_SACK_MAX_GOLD[x.size]+' ouros · aleatório':esc(x.size)+' · '+esc(moneyText(x.coins))}</span></button>`).join('')||'<p class="empty-note">'+(presets?'Nenhum modelo encontrado.':'Nenhum saco criado.')+'</p>'}</div>`;
     return;
   }
   if(chestView==='pending'){
@@ -463,7 +495,7 @@ function chestEditorDraw(){
   }).join('');
   const gallery=[...CHEST_PRESETS.map(x=>x.image)];
   const selectedImg=chestArt(d);
-  chestDialog.innerHTML=`<div class="chest-editor-head"><h2>${chestEditingId?'Editar baú':'Cadastrar baú'}</h2><button type="button" data-chest-close>✕ Fechar</button></div>
+  chestDialog.innerHTML=`<div class="chest-editor-head"><h2>${chestDialog.take25?'Editar recompensa':chestEditingId?'Editar baú':'Cadastrar baú'}</h2><button type="button" data-chest-close>✕ Fechar</button></div>
     <div class="chest-editor-main"><div class="chest-art-preview"><img src="${esc(selectedImg)}" alt="Arte do baú"><label class="chest-upload">Enviar imagem própria<input type="file" accept="image/png,image/jpeg,image/webp" id="chestPhoto"></label></div>
     <div class="chest-form-fields"><label>Nome do baú<input id="chestName" maxlength="120" value="${esc(d.name)}" placeholder="Nome do baú"></label>
     <label>Raridade<select id="chestRarity">${options(RARITIES,d.rarity)}</select></label>
@@ -471,9 +503,9 @@ function chestEditorDraw(){
     <label>Quantidade de espaços<input id="chestCapacity" type="number" min="1" max="30" value="${d.capacity}"></label></div></div>
     ${chestSecurityEditorMarkup(d)}
     <h3>Escolher uma das nove artes</h3><p class="lib-help">Em baús novos, a arte define a raridade, os espaços e as recompensas mínimas. Trocar a arte de um baú salvo preserva os itens.</p><div class="chest-art-grid">${gallery.map((art,i)=>`<button type="button" class="${selectedImg===art?'selected':''}" data-chest-art="${i}" title="${esc(CHEST_PRESETS[i].name)}"><img src="${esc(art)}" alt="${esc(CHEST_PRESETS[i].name)}"></button>`).join('')}</div>
-    <div class="chest-loot-head"><div><h3>Conteúdo (${current.length}/${d.capacity})</h3><small>Cada saco de moedas ocupa um espaço.</small></div><button type="button" data-chest-generate>🎲 Gerar conteúdo aleatório</button></div>
+    <div class="chest-loot-head"><div><h3>Conteúdo (${current.length}/${d.capacity})${d.lootCategory25?" · "+esc(CHEST_GROUPS25[d.lootCategory25]||"Variados"):""}</h3><small>Cada saco de moedas ocupa um espaço.</small></div><button type="button" data-chest-generate>🎲 Gerar conteúdo aleatório</button></div>
     <div class="chest-loot-items">${current.map(chestDropMarkup).join('')||'<p class="empty-note">Baú vazio. Adicione recompensas ou use a geração aleatória.</p>'}</div>
-    <div class="chest-add-row"><label>Equipamentos e forja<select id="chestEquipmentChoice"><option value="">Selecione um item…</option>${options89}</select></label><button type="button" data-chest-add-item>+ Item</button><label>Saco de moedas<select id="chestSackChoice"><option value="random">Aleatório do tamanho do baú</option>${chestSackList().map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(moneyText(x.coins))}</option>`).join('')}</select></label><button type="button" data-chest-add-sack>+ Saco de moedas</button></div>
+    <div class="chest-add-row"><label>Equipamentos e forja<select id="chestEquipmentChoice"><option value="">Selecione um item…</option>${options89}</select></label><button type="button" data-chest-add-item>+ Item</button><label>Saco de moedas<select id="chestSackChoice"><option value="random">Aleatório do tamanho do baú</option>${SACK_PRESETS25.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')}${chestSackList().map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(moneyText(x.coins))}</option>`).join('')}</select></label><button type="button" data-chest-add-sack>+ Saco de moedas</button></div>
     <p id="chestEditorMsg" role="status"></p><div class="chest-editor-actions"><button type="button" data-chest-cancel>Cancelar</button>${chestEditingId?'<button type="button" class="lib-editor-danger" data-chest-delete>Excluir</button>':''}<button type="button" class="lib-primary" data-chest-save>Salvar baú</button></div>`;
   chestSecurityUpdateControls(chestDialog);
 }
@@ -497,7 +529,7 @@ function chestOpenPreview(chest){
 }
 function chestOpenEditor(x){
   const isPreset=String(x?.id||'').startsWith('chest-default-');
-  chestEditingId=isPreset?null:(x?.id||null);
+  chestEditingId=isPreset||chestDialog.take25?null:(x?.id||null);
   chestDraft=x?(isPreset?chestDefaultCopy(x):cloneItem(x)):chestNew();
   // Modelos existentes podem trocar de arte sem perder raridade/capacidade.
   chestRulesCustomized=!!(x&&!isPreset);
@@ -513,6 +545,7 @@ function chestSave(){
   if(!RARITIES.includes(d.rarity)||!['Pequeno','Médio','Grande'].includes(d.size)){chestMsg('Raridade ou tamanho inválido.');return;}
   if(!chestSecurityValid(d.security)){chestMsg('Tranca, armadilha ou dano inválidos. Confira as CDs (1–50) e o dano em dados (ex.: 2d6).');return;}
   d.securityStatus={unlocked:false,disarmed:false,triggered:false,opened:false};
+  if(chestDialog.take25){chestDialog.take25(cloneItem(d));chestDialog.close();return}
   const prev=chestList().slice(),next=prev.slice(),i=next.findIndex(x=>x.id===chestEditingId);
   const clean=cloneItem(d);clean.id=i>=0?next[i].id:itemId();
   if(i>=0)next[i]=clean;else next.push(clean);
@@ -557,10 +590,11 @@ chestDialog.addEventListener('click',async e=>{
    }else chestDraft.image=preset.image;
    chestEditorDraw();return;
  }
+ if('dropEdit25' in d&&chestDraft){chestSyncForm();const i=+d.dropEdit25;sackDialog.take25=x=>{chestDraft.contents[i]=x;chestEditorDraw()};sackEditorOpen(chestDraft.contents[i]);return}
  if('chestGenerate' in d){chestSyncForm();try{chestRandomize(chestDraft);chestEditorDraw();}catch(err){chestMsg(err.message);}return;}
  if('chestRemove' in d){chestSyncForm();chestDraft.contents.splice(Number(d.chestRemove),1);chestEditorDraw();return;}
  if('chestAddItem' in d){const id=chestDialog.querySelector('#chestEquipmentChoice')?.value;const found=chestEquipmentCatalog().find(x=>x.key===id);if(!found)return chestMsg('Selecione um item.');chestSyncForm();if(chestDraft.contents.length>=chestDraft.capacity)return chestMsg('O baú está cheio.');const item=libTemplate('equipment',found.item);item.id=itemId();chestDraft.contents.push({id:itemId(),type:'item',item});chestEditorDraw();return;}
- if('chestAddSack' in d){const key=chestDialog.querySelector('#chestSackChoice')?.value;chestSyncForm();if(chestDraft.contents.length>=chestDraft.capacity)return chestMsg('O baú está cheio.');const chosen=chestSackList().find(x=>x.id===key);const sack=chosen?cloneItem(chosen):chestSack(chestDraft.size);sack.id=itemId();sack.image=CHEST_SIZE_ART[sack.size];chestDraft.contents.push(sack);chestEditorDraw();return;}
+ if('chestAddSack' in d){const key=chestDialog.querySelector('#chestSackChoice')?.value;chestSyncForm();if(chestDraft.contents.length>=chestDraft.capacity)return chestMsg('O baú está cheio.');const chosen=chestSackList().find(x=>x.id===key);const sack=chosen?cloneItem(chosen):chestSack(SACK_PRESETS25.find(p=>p.id===key)?.size||chestDraft.size);sack.id=itemId();sack.image=CHEST_SIZE_ART[sack.size];chestDraft.contents.push(sack);chestEditorDraw();return;}
  if('chestSave' in d){chestSave();return;}
  if('chestDelete' in d){if(await openSiteDialog({title:'Excluir baú?',message:'Excluir este baú e as recompensas guardadas nele?',confirm:true,danger:true})!==true)return;
     const old=chestList().slice();state.contentLibraries.chests=old.filter(x=>x.id!==chestEditingId);
@@ -578,10 +612,10 @@ function sackOpenPreview(sack){
  if(!sackDialog.open)sackDialog.showModal();
 }
 // Sacos independentes podem entrar em baús ou ser entregues diretamente à carroça.
-function sackEditorOpen(sack){
- sackEditingId=sack?.id||null;
+function sackEditorOpen(sack,copyPreset=false){
+ sackEditingId=copyPreset?null:sack?.id||null;
  const x=sack||{name:'',size:'Pequeno',coins:[0,0,0]};
- sackDialog.innerHTML=`<h2>${sack?'Editar':'Criar'} saco de moedas</h2><form id="sackForm"><div class="sack-editor-layout"><img id="sackArt" src="${esc(CHEST_SIZE_ART[x.size])}" alt="Arte do saco"><div><label>Nome do saco<input name="name" maxlength="120" required value="${esc(x.name)}" placeholder="Ex.: Pagamento dos mercenários"></label><label>Tamanho<select name="size">${options(['Pequeno','Médio','Grande'],x.size)}</select></label><div class="sack-money-fields">${['Ouro','Prata','Bronze'].map((n,i)=>`<label>${n}<input type="number" name="coin${i}" min="0" max="9007199254740991" required step="1" value="${x.coins[i]||0}"></label>`).join('')}</div><small id="sackLimit"></small></div></div><p id="sackError" role="alert"></p><div class="chest-sack-actions"><button type="button" data-sack-random>🎲 Gerar valores</button>${sack?'<button type="button" data-sack-delete>Excluir</button>':''}<button type="button" data-sack-cancel>Cancelar</button><button type="submit" class="lib-primary">Salvar saco</button></div></form>`;
+ sackDialog.innerHTML=`<h2>${sack?'Editar':'Criar'} saco de moedas</h2><form id="sackForm"><div class="sack-editor-layout"><img id="sackArt" src="${esc(CHEST_SIZE_ART[x.size])}" alt="Arte do saco"><div><label>Nome do saco<input name="name" maxlength="120" required value="${esc(x.name)}" placeholder="Ex.: Pagamento dos mercenários"></label><label>Tamanho<select name="size">${options(['Pequeno','Médio','Grande'],x.size)}</select></label><div class="sack-money-fields">${['Ouro','Prata','Bronze'].map((n,i)=>`<label>${n}<input type="number" name="coin${i}" min="0" max="9007199254740991" required step="1" value="${x.coins[i]||0}"></label>`).join('')}</div><small id="sackLimit"></small></div></div><p id="sackError" role="alert"></p><div class="chest-sack-actions"><button type="button" data-sack-random>🎲 Gerar valores</button>${sackEditingId&&!sackDialog.take25?'<button type="button" data-sack-delete>Excluir</button>':''}<button type="button" data-sack-cancel>Cancelar</button><button type="submit" class="lib-primary">Salvar saco</button></div></form>`;
  if(!sackDialog.open)sackDialog.showModal();sackUpdateLimit();
 }
 function sackUpdateLimit(){const f=sackDialog.querySelector('#sackForm');if(!f)return;const size=f.elements.size.value;f.querySelector('#sackArt').src=CHEST_SIZE_ART[size];const n=f.querySelector('#sackLimit');if(n)n.textContent='Limite do sorteio: '+CHEST_SACK_MAX_GOLD[size]+' ouros equivalentes.';}
@@ -601,9 +635,10 @@ sackDialog.addEventListener('submit',async e=>{
  if(!name||name.length>120||!Object.hasOwn(CHEST_SACK_MAX_GOLD,size)||!validMoney(coins)){err.textContent='Nome, tamanho ou quantidade de moedas inválidos.';return;}
  const old=chestSackList().slice(),next=old.slice(),idx=next.findIndex(x=>x.id===sackEditingId);
  const result={id:idx>=0?next[idx].id:itemId(),type:'sack',name,size,coins,image:CHEST_SIZE_ART[size]};
+ if(sackDialog.take25){sackDialog.take25(result);sackDialog.close();return}
  if(idx>=0)next[idx]=result;else next.push(result);
  state.contentLibraries.coinSacks=next;
- try{await Store.flush();sackDialog.close();if(chestDialog.open){chestEditorDraw();const pick=chestDialog.querySelector('#chestSackChoice');if(pick)pick.value=result.id;}else{chestView='sacks';chestLibraryDraw();}}catch{state.contentLibraries.coinSacks=old;err.textContent='Não foi possível salvar o saco de moedas.';}
+ try{await Store.flush();sackDialog.close();if(chestDialog.open){chestEditorDraw();const pick=chestDialog.querySelector('#chestSackChoice');if(pick)pick.value=result.id;}else{chestView='sacks';libSource=false;libQuery='';chestLibraryDraw();}}catch{state.contentLibraries.coinSacks=old;err.textContent='Não foi possível salvar o saco de moedas.';}
 });
 libDialog.addEventListener('input',e=>{
  if(libKind==='chests'&&e.target.id==='chestSearch'){
@@ -618,7 +653,7 @@ libDialog.addEventListener('click',async e=>{
  if('chestView' in d){chestView=d.chestView;libSource=false;libQuery='';chestLibraryDraw();return;}
  if('chestReturn' in d){chestView='chests';libSource=false;libQuery='';chestLibraryDraw();return;}
  if('sackNew' in d){sackEditorOpen(null);return;}
- if('sackOpen' in d){sackOpenPreview(chestSackList().find(x=>x.id===d.sackOpen));return;}
+ if('sackOpen' in d){const preset=SACK_PRESETS25.find(x=>x.id===d.sackOpen);if(preset)sackEditorOpen(chestSack(preset.size),true);else sackOpenPreview(chestSackList().find(x=>x.id===d.sackOpen));return;}
  if('chestNew' in d)return chestOpenEditor(null);
  if('chestPresets' in d){libSource=!libSource;chestLibraryDraw();return;}
  if('chestPendingDeliver' in d){const x=chestPendingList().find(x=>x.id===d.chestPendingDeliver);if(x&&await caravanDeliverChest(x,true))chestLibraryDraw();return;}
@@ -655,4 +690,5 @@ libDialog.addEventListener('change',async e=>{
  }catch(err){const n=libDialog.querySelector('#chestMessage');if(n)n.textContent=err.message||'Erro na importação.';}
  e.target.value='';
 });
+
 

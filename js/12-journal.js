@@ -1,4 +1,5 @@
 
+
 // ==============================================================================
 // DIÁRIO E MISSÕES
 // ==============================================================================
@@ -382,6 +383,7 @@ async function bootBregathyel() {
         render();
         Store.startAutosave();
     } catch (err) {
+        console.error(err);
         if (indicator) { indicator.hidden = false; indicator.textContent = 'Falha na abertura do banco local'; }
         toast('Não foi possível abrir os dados da campanha. Abra Backup completo para recuperar os dados originais.');
         // Não inicializar com uma ficha vazia para evitar sobrescrever informações existentes.
@@ -508,4 +510,6 @@ function roadInit(){
 document.addEventListener('DOMContentLoaded',()=>bootBregathyel().then(()=>{
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',roadInit,{once:true});
  else roadInit();
+ if(document.body.hasAttribute("data-demo25"))demoBattle25();
 }),{once:true});
+

@@ -1,4 +1,5 @@
 
+
 'use strict';
 const minerals815=[
  ['Rubi bruto','Anel de rubi','Colar de rubi'],
@@ -30,16 +31,10 @@ function bonuses815(x){
 function jewelStep23(kind){return ['PV máximos','PM máximos'].includes(kind)?2:1;
 }
 function markArt31(key,preview=false){
- const path=localArt('assets/images/ui31_'+key+'.webp')
+ const path=new URL(localArt('assets/images/ui31_'+key+'.webp'),document.baseURI).href
  return `<i aria-hidden="true" class="${preview?'gemPreview31':'stamp31'}" style="--badge31:url('${path}')"></i>`
 }
-function marks31(x){
- const count=steps815(x).length,metal=forgeLevel(x),spell=x?.forgeSpell
- if(count)return `<span class="marks31 gems31" role="img" aria-label="Elson · Lapidação ${count} de 3">${markArt31('jewel').repeat(count)}</span>`
- if(!metal&&!spell)return ''
- const label=[metal?'Massamune +'+metal:'',spell?'Hyn · '+spell.name:''].filter(Boolean).join(' · ')
- return `<span class="marks31" role="img" aria-label="${esc(label)}">${metal?markArt31('smith'):''}${spell?markArt31('magic'):''}</span>`
-}
+
 function gemRule815(r){
  return r?.service==='jewel'&&minerals815.some(a=>a[0]===r.kind)&&Number.isSafeInteger(r.value)&&r.value>0&&r.value<=9999;
 }
@@ -65,9 +60,23 @@ function forgeButton(n){
     const [type,title] = service;
     return `<button type="button" class="fg-open" data-mk="forge" data-id="${esc(n.id)}" title="${title}" aria-label="${title}">${forgeIcon(type)}</button>`;
 }
-function forgeLevel(x) {
-    return Number.isSafeInteger(x?.forgeLevel) && x.forgeLevel > 0 ? x.forgeLevel : 0;
+function edges25(x){
+ if(Array.isArray(x?.edges25))return x.edges25.filter(m=>m&&Number.isSafeInteger(m.value)&&m.value>0).slice(0,3);
+ if(!Number.isSafeInteger(x?.forgeLevel)||x.forgeLevel<=0)return [];
+ return [{name:'Aprimoramento anterior',value:x.forgeLevel,image:artCatalog['Minério']}];
 }
+function forgeLevel(x){return edges25(x).reduce((sum,m)=>sum+m.value,0)}
+function writeEdges25(x,list){
+ x.edges25=list;
+ x.forgeLevel=forgeLevel(x);
+}
+function edgePic25(m){return localArt(safeArt(m.image)||forgePath84(tier86(m.rarity)))}
+function edgeBar25(x){
+ const all=edges25(x);
+ return '<div class="edgeBar25"><span>Aprimoramentos <b>'+all.length+'/3</b></span>'+all.map((m,i)=>
+ '<button class="remove86" data-edge25="'+i+'" title="'+esc(m.name)+' · Remover aprimoramento" aria-label="Remover '+esc(m.name)+' +'+m.value+'"><img alt="" src="'+esc(edgePic25(m))+'"><b>+'+m.value+'</b><span>×</span></button>').join('')+'</div>';
+}
+
 function itemName813(x){
     const n=x?.category==='Armas'?forgeLevel(x):0;
     return (x?.name||'')+(n?' +'+n:'');
@@ -280,13 +289,19 @@ function aura86(x){
  return Math.max(steps815(x).length,n>=4?3:n>=2?2:n?1:0,x?.forgeRune?tier86(x.forgeRune.rarity)+1:0,x?.forgeSpell?tier86(x.forgeSpellRarity)+1:0);
 }
 function runeMark86(x){
- const r=x?.forgeRune;
- if(!r)return '';
+ const r=x?.forgeRune;if(!r)return '';
  const path=safeArt(r.image)||forgePath84(artIds86.armor[runeKinds86.indexOf(r.kind)]??3);
- return `<span class="rune86" role="img" aria-label="${esc(r.kind+' +'+r.value)}"><img alt="" src="${esc(path)}"></span>`;
+ const p=c(),on=p&&equipment(p).includes(x),best=on&&bestRune212(activeEquipment(p),r.kind,p);
+ const value=on&&best.best===x?best.value:r.value;
+ const suffix=on&&best.best!==x?' · Inativa':'';
+ return '<span class="rune86">'+badge25(0,'Runa · '+r.kind,'+'+value+suffix,localArt(path))+'</span>';
 }
-function remove86(x,type){
- if(type==='smith'){delete x.forgeLevel;return}
+function remove86(x,type,index){
+ if(type==='smith'){
+   const entries=edges25(x);
+   if(!Number.isInteger(index)||!entries[index])throw Error('Selecione a afiação.');
+   entries.splice(index,1);writeEdges25(x,entries);return
+ }
  if(type==='armor'){delete x.forgeRune;return}
  if(type!=='magic'||!x.forgeSpell)return;
  x.preparedSpells=spellSlots(x).map(id=>id===x.forgeSpell.id?null:id);
@@ -299,7 +314,12 @@ function remove86(x,type){
 function forgeApply(x,r,p,win,mat){
  if(r.service==='jewel')return lap815(x,r,win);
  if(r.service==='smith'){
-    x.forgeLevel=win?forgeLevel(x)+(r.value??bonus86('smith',mat?.rarity)):0;
+    const entries=edges25(x);
+    if(entries.length>=3)throw Error('Limite de três aprimoramentos.');
+    const value=r.value??bonus86('smith',mat?.rarity);
+    if(!Number.isSafeInteger(value)||value<1)throw Error('Bônus inválido.');
+    if(win)entries.push({value,name:mat.name,rarity:mat.rarity,image:safeArt(mat.image)||forgePath84(tier86(mat.rarity))});
+    writeEdges25(x,win?entries:[]);
  }else if(win&&r.service==='armor'){
     if(!runeTarget22(x))throw Error('Escolha uma armadura, um escudo, botas, uma capa ou um elmo.');
     if(x.forgeRune)throw Error('Remova a runa atual primeiro.');
@@ -331,7 +351,7 @@ function openForge(merchant,editor=null) {
     if(!editor&&arenaState()) return toast('Encerre a batalha para usar a oficina.');
     const [type,title,action]=forgeServices[merchant.name];
     const player=c(),jewel=type==='jewel', armor=type==='armor', magic=type==='magic', smith=type==='smith';
-    const label=jewel?'Joia':armor?'Equipamento':'Arma', material=jewel?'Mineral':magic?'Pergaminho':armor?'Runa':'Material';
+    const label=magic?'Arma ou material':jewel?'Joia':armor?'Equipamento':'Arma', material=jewel?'Mineral':magic?'Pergaminho':armor?'Runa':'Material';
     let target=null, reagent=null, busy=false, result=null;
     const dlg=forgeDialog;
     function bind(selector,fn){dlg.querySelectorAll(selector).forEach(el=>el.onclick=()=>{if(!busy) fn(el)});}
@@ -343,6 +363,10 @@ function openForge(merchant,editor=null) {
             <div class="fg-heading"><small>${esc(merchant.name)}</small><h2 id="fg-heading">${title}</h2></div>
             <button class="fg-close" aria-label="Fechar">×</button></div>
             <div class="fg-body">${content}<div class="fg-error" role="alert"></div></div>`;
+        if((armor||smith)&&!editor&&dlg.querySelector('.fg-stage')){
+           dlg.querySelector('.fg-body').insertAdjacentHTML('beforeend','<button class="tariff25" type="button">Preços de aplicação</button>');
+           bind('.tariff25',prices25);
+        }
         bind('.fg-close',()=>dlg.close());
         dlg.scrollTop=0;
     }
@@ -352,8 +376,12 @@ function openForge(merchant,editor=null) {
         function add(list,where) {
             list.forEach((x,i)=>{
                 if(!x || (where==='Mochila' && i>=Rules.capacity(player))) return;
-                if(which==='mat' ? forgeRule(x)?.service!==type || !(x.quantity>0)
-                    : jewel?(!mineral815(x)||!first815(x)):(armor?!runeTarget22(x):x.category!=='Armas') || (smith && x.basicAttack===false) || (magic&&!canConjureWith(x)&&!x.forgeSpell)) return;
+                const prep=which==='mat'&&where==='Mochila'&&shopPrep25(type,x.alchemy25)&&x.quantity>0;
+                if(prep&&target&&!prepMatches25(target.x,x.alchemy25))return;
+                if(smith&&which==='mat'&&!prep&&edges25(target?.x).length>=3)return;
+                if(which==='gear'&&reagent?.x.alchemy25&&!prepMatches25(x,reagent.x.alchemy25))return;
+                if(!prep&&!(magic&&which==='gear'&&where==='Mochila'&&alRaw(x)>=0)&&(which==='mat' ? forgeRule(x)?.service!==type || !(x.quantity>0)
+                    : jewel?(!mineral815(x)||!first815(x)):(armor?!runeTarget22(x):x.category!=='Armas') || (smith && x.basicAttack===false&&!canConjureWith(x)) || (magic&&!canConjureWith(x)&&!x.forgeSpell))) return;
                 candidates.push({x,i,where,get list(){
                     return where==='Mochila'?player.bagSlots:where==='Equipado'?player.equipmentSlots:player.preparedWeapons;
                 }});
@@ -367,8 +395,8 @@ function openForge(merchant,editor=null) {
     }
     function tile(entry,which) {
         const x=entry?.x,gear=which==='gear';
-        const caption=gear?label:material;
-        const detail=x&&jewel?('Nível '+steps815(x).length+' / 3'):x?(gear?(forgeInfo(x)||entry.where):x.quantity+' na mochila'):'';
+        const caption=gear?label:x?.alchemy25?'Preparo':smith?'Metal ou preparo':armor?'Runa ou preparo':material;
+        const detail=x?.alchemy25?'×'+x.quantity:x&&jewel?('Nível '+steps815(x).length+' / 3'):x?(gear?(forgeInfo(x)||entry.where):x.quantity+' na mochila'):'';
         return `<button class="fg-slot" data-slot="${which}" aria-label="${caption} · ${esc(x?.name||'Escolher')}">
             <small>${caption}</small>
             <span class="fg-frame ${x?'filled':''}" style="--rar:${RAR_COLORS[RARITIES.indexOf(x?.rarity)]||'var(--trim)'}">
@@ -390,15 +418,15 @@ function openForge(merchant,editor=null) {
         const list=items(which);
         const mat=which==='mat';
         if(mat&&armor)list.sort((a,b)=>tier86(a.x.rarity)-tier86(b.x.rarity));
-        const empty=mat?'Nenhum material compatível na mochila.':jewel?'Nenhum anel ou colar com bônus disponível.':magic?'Nenhuma arma com conjuração disponível.':'Coloque '+(armor?'uma armadura, um escudo, botas, uma capa ou um elmo':'uma arma compatível')+' na mochila ou equipe na ficha.';
-        frame(`<div class="fg-toolbar"><h3>Escolher ${(mat?material:label).toLowerCase()}</h3><button class="fg-back">Voltar</button></div>
+        const empty=mat?'Nenhum material compatível na mochila.':jewel?'Nenhum anel ou colar com bônus disponível.':magic?'Nenhuma arma mágica ou material disponível.':'Coloque '+(armor?'uma armadura, um escudo, botas, uma capa ou um elmo':'uma arma compatível')+' na mochila ou equipe na ficha.';
+        frame(`<div class="fg-toolbar"><h3>Escolher ${(mat?(smith?'metal ou preparo':armor?'runa ou preparo':material):label).toLowerCase()}</h3><button class="fg-back">Voltar</button></div>
             <div class="fg-list">${list.map(({x,where},i)=>{
                 const stats=(jewel||(armor&&x.category==='Acessórios'))?bonuses815(x).filter(b=>b.value>0).map(b=>b.kind+' +'+b.value).join(' · '):armor?'CA '+sign(x.ca||0):x.basicAttack===false?'Conjuração':diceText(x.damage)+' de dano';
-                const line=mat?x.rarity+' · '+summary(x):[magic?forgeBlock811(x,player)||'Permite inscrição':stats,forgeInfo(x)].filter(Boolean).join(' · ');
+                const line=x.alchemy25?alText[x.alchemy25]:alRaw(x)>=0?'Alquimia · ×'+x.quantity:mat?x.rarity+' · '+summary(x):[magic?forgeBlock811(x,player)||'Permite inscrição':stats,forgeInfo(x)].filter(Boolean).join(' · ');
                 return `<button data-pick="${i}">${thumb(x)}<div><strong>${esc(itemName813(x))}</strong><small>${inscription813(line,x.forgeSpell?.name)}</small></div><small>${mat?'×'+x.quantity:where}</small></button>`;
             }).join('')||`<p>${empty}</p>`}</div>`);
 
-        bind('[data-pick]',el=>{result=null;if(which==='mat') reagent=list[+el.dataset.pick];else {target=list[+el.dataset.pick];if(jewel)reagent=null}draw();});
+        bind('[data-pick]',el=>{result=null;if(which==='mat') reagent=list[+el.dataset.pick];else {target=list[+el.dataset.pick];if(jewel||magic)reagent=null}draw();});
         bind('.fg-back',draw);
     }
     function groups815(){
@@ -478,19 +506,59 @@ function openForge(merchant,editor=null) {
         });
         playResult815();
     }
+        function prices25(){
+      const keys=alName.map((_,k)=>k).filter(k=>shopPrep25(type,k));
+      frame('<div class="fg-toolbar"><h3>Aplicação · preços em prata</h3><button class="fg-back">Voltar</button></div><form class="fees25">'+keys.map(k=>'<label>'+esc(alName[k])+'<input required type="number" min="0" step="1" max="99999999" name="k'+k+'" value="'+prepPrice25(merchant,k)+'"></label>').join('')+'<button class="fg-act">Salvar preços</button></form>');
+      bind('.fg-back',draw);
+      dlg.querySelector('form').onsubmit=e=>{
+        e.preventDefault();const nk=marketKey(merchant),fees=Object.fromEntries(keys.map(k=>[k,e.target.elements['k'+k].valueAsNumber]));
+        if(commitMarket(s=>{marketFind(nk,s).prepFees25=fees})){dlg.close();openForge(marketFind(nk))}
+      };
+    }
+    function drawPrep25(k){
+      const g=target?.x,fee=prepPrice25(merchant,k),cost=BigInt(fee)*100n;
+      const reason=!g?'Escolha '+({3:'uma arma',4:'uma armadura',5:'um escudo'})[alSlot(k)]:prepError25(g,k);
+      frame('<div class="fg-stage">'+tile(target,'gear')+'<div class="fg-center"><div class="fg-seal">'+forgeIcon(type)+'</div></div>'+tile(reagent,'mat')+'</div><div class="fg-preview"><div><small>'+esc(alName[k])+'</small><strong>'+alText[k]+'</strong></div><div><small>Saldo</small><strong>'+prepMoney25(coinsOf(player))+'</strong></div></div><button class="fg-act" '+(reason?'disabled':'')+'>'+(reason||'Pagar · '+prepMoney25(coinSplit(cost)))+'</button>');
+      bind('[data-slot]',el=>choose(el.dataset.slot));
+      bind('.fg-act',()=>{
+       if(reason||c()!==player||target.list[target.i]!==g||reagent.list[reagent.i]!==reagent.x||arenaState())return error('Selecione os itens novamente.');
+       if(coinTotal(coinsOf(player))<cost)return error('Saldo insuficiente.');
+       const nk=marketKey(merchant);
+       if(commitMarket(s=>applyPrep25(s,marketKey(player),nk,target,reagent,fee))){
+         playMarketCoins();dlg.close();openForge(marketFind(nk));toast(itemName813(g)+' · '+alText[k]);
+       }
+      });
+    }
+    function alDraw(k){
+      const out=alOut(k),cost=BigInt(alCost[k])*100n;
+      frame('<div class="fg-stage">'+tile(target,'gear')+'<div class="fg-center"><div class="fg-seal">'+forgeIcon(type)+'</div></div><div class="fg-slot"><small>Preparo</small><span class="fg-frame filled" style="--rar:'+RAR_COLORS[RARITIES.indexOf(out.rarity)]+'">'+imageMarkup(out)+'</span><strong>'+esc(out.name)+'</strong><small>×'+out.quantity+'</small></div></div><div class="fg-preview"><div><small>Alquimia</small><strong>'+alText[k]+'</strong></div><div><small>Saldo</small><strong>'+prepMoney25(coinsOf(player))+'</strong></div></div><button class="fg-act">Pagar · '+prepMoney25(coinSplit(cost))+'</button>');
+      dlg.querySelector('#fg-heading').textContent='Alquimia';
+      bind('[data-slot]',()=>choose('gear'));
+      bind('.fg-act',()=>{
+        if(player!==c()||target.list[target.i]!==target.x||arenaState())return error('Selecione novamente.');
+        if(coinTotal(coinsOf(player))<cost)return error('Saldo insuficiente.');
+        const key=marketKey(player),nk=marketKey(merchant);
+        if(commitMarket(s=>alPay(marketFind(key,s),marketFind(nk,s),target.i,k,out))){
+          playMarketCoins();dlg.close();openForge(marketFind(nk));toast(out.name+' ×'+out.quantity+' na mochila.');
+        }else error('Verifique o espaço na mochila.');
+      });
+    }
     function draw(){
+        if(shopPrep25(type,reagent?.x.alchemy25))return drawPrep25(reagent.x.alchemy25);
+        if(magic&&alRaw(target?.x)>=0)return alDraw(alRaw(target.x));
         if(jewel)return drawLap815();
         const x=target?.x,r=forgeRule(reagent?.x);
         const level=forgeLevel(x),locked=armor&&!!x?.forgeRune;
         const current=smith?(level?'+'+level:''):armor?(locked?x.forgeRune.kind+' +'+x.forgeRune.value:''):x?.forgeSpell?.name;
         const text=smith&&r?'+'+level+' → +'+(level+(r.value??bonus86('smith',reagent.x.rarity))):r?effect86(r):'';
-        const blocked=magic&&x?forgeBlock811(x,player):'';
-        const hint=blocked||(!x?'Escolha '+(armor?'uma armadura, um escudo, botas, uma capa ou um elmo':'uma arma'):locked?'Remova a runa atual antes de aplicar outra.':!r?'Escolha '+(armor?'uma runa':magic?'um pergaminho':'um material'):'');
-        const warning=smith?'A falha zera o bônus de dano.':magic?'Uma inscrição por arma.':'Uma runa por peça.';
+        const full=smith&&edges25(x).length>=3;
+        const blocked=full?'Limite de 3 aprimoramentos':magic&&x?forgeBlock811(x,player):'';
+        const hint=blocked||(!x?'Escolha '+(armor?'uma armadura, um escudo, botas, uma capa ou um elmo':magic?'uma arma ou um material':'uma arma'):locked?'Remova a runa atual antes de aplicar outra.':!r?'Escolha '+(armor?'uma runa':magic?'um pergaminho':'um material'):'');
+        const warning=smith?'Falha remove os metais.':magic?'Uma inscrição por arma.':'Uma runa por peça.';
         const ready=!!(x&&r&&!locked&&!blocked);
         frame(`<div class="fg-stage">${tile(target,'gear')}
             <div class="fg-center"><div class="fg-seal">${forgeIcon(type)}</div></div>${tile(reagent,'mat')}</div>
-            ${current?`<div class="current86"><span class="${magic?'inscription813':''}">${smith?'':esc(current)}</span><button class="remove86">Remover ${smith?'reforço':armor?'runa':'inscrição'}</button></div>`:''}
+            ${smith&&x?edgeBar25(x):current?`<div class="current86"><span class="${magic?'inscription813':''}">${smith?'':esc(current)}</span><button class="remove86">Remover ${smith?'reforço':armor?'runa':'inscrição'}</button></div>`:''}
             <div class="fg-preview"><div><small>Próximo efeito</small><strong>${esc(hint||text)}</strong></div>
             <label class="odds86">Chance do mestre (%)<input aria-label="Chance de sucesso em porcentagem" type="number" min="0" max="100" step="any" required placeholder="0 a 100" ${ready?'':'disabled'}></label>
             <div class="fg-track"><i style="width:0%"></i></div>
@@ -504,13 +572,14 @@ function openForge(merchant,editor=null) {
             dlg.querySelector('.fg-track i').style.width=(valid?field.valueAsNumber:0)+'%';
         };
         bind('.fg-act',attempt);
-        bind('.remove86',async()=>{
+        bind('.remove86',async el=>{
+            const index=Number(el.dataset.edge25),entry=smith&&edges25(x)[index];
             busy=true;
             let yes;
-            try{yes=await openSiteDialog({title:'Remover melhoria?',message:itemName813(x)+(smith?'':' · '+current)+'. O material usado não será devolvido.',confirm:true,danger:true})}finally{busy=false}
+            try{yes=await openSiteDialog({title:smith?'Remover aprimoramento?':'Remover melhoria?',message:(smith?entry.name+' · +'+entry.value+' de dano. '+x.name+' +'+level+' → +'+(level-entry.value):itemName813(x)+' · '+current)+'. O material não será devolvido.',confirm:true,danger:true,okText:'Remover'})}finally{busy=false}
             if(yes!==true||!dlg.open)return;
             if(c()!==player||arenaState()||target?.list[target.i]!==x)return error('Selecione o equipamento novamente.');
-            const next=cloneItem(x);remove86(next,type);
+            const next=cloneItem(x);remove86(next,type,index);
             const hp=player.hp,mp=player.mp;
             if(await commit(()=>{
                 target.list[target.i]=next;
@@ -550,6 +619,7 @@ function openForge(merchant,editor=null) {
     async function attempt(){
         if(busy||!target||!reagent) return;
         const x=target.x,y=reagent.x,r=forgeRule(y);
+        if(smith&&edges25(x).length>=3)return error('Limite de 3 aprimoramentos.');
         if(c()!==player||arenaState()||target.list[target.i]!==x||reagent.list[reagent.i]!==y||!r||r.service!==type||!(y.quantity>=1)) return error('Selecione os itens novamente.');
         const odds=dlg.querySelector('.odds86 input'),chance=odds.valueAsNumber;
         if(odds.disabled||!odds.checkValidity()||!Number.isFinite(chance)||chance<0||chance>100)return error('Escolha uma chance entre 0 e 100%.');
@@ -577,7 +647,7 @@ function openForge(merchant,editor=null) {
         if(ok){
             busy=true;
             target.x=next;
-            if(qty===1) reagent=null;
+            if(qty===1||smith&&edges25(next).length===3) reagent=null;
             await chime.finish(win);
             busy=false;
             result=win;
@@ -681,4 +751,5 @@ function openForge(merchant,editor=null) {
     if(editor)edit(editor.model);else draw();
     dlg.showModal();
 }
+
 

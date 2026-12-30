@@ -1,8 +1,9 @@
+
 'use strict';
 // ==============================================================================
 // NÚCLEO — constantes, regras de atributos, estado e armazenamento
 // ==============================================================================
-const APP_VERSION = '2.4.3';
+const APP_VERSION = '2.5';
 const appVersionLabel = document.getElementById('appVersion');
 if (appVersionLabel)
     appVersionLabel.textContent = 'Bregathyel · v' + APP_VERSION;
@@ -156,7 +157,7 @@ function configureInitialAttrs() {
     dlg.showModal();
 }
 
-const Store = createBregathyelStore('bregathiel.rebuild.0.1');
+const Store = createBregathyelStore(document.body.hasAttribute('data-demo25')?'bregathiel.demo25':'bregathiel.preview25.fixed');
 let state = { character: fresh(), dark: true, volume: 70 };
 let tab = 0;
 function adoptLoadedState(loaded) {
@@ -264,7 +265,7 @@ function render() {
     $('name').textContent = p.name;window.sheetTitles31?.();
     $('identity').textContent = [p.race, p.class, p.level >= 3 ? p.subclass : ''].filter(Boolean).join(' · ');
     $('portrait').src = p.photo || racePortrait(p.race, p.sex);
-    renderPortraitConditions(p);
+    renderPortraitConditions(p);alPortrait(p);
     $('levelText').textContent = 'Nível ' + p.level;
     renderLevelAura(p.level);
     $('kills').textContent = p.kills;
@@ -461,6 +462,9 @@ function scheduleBolts(delay) {
         if (!svg || !el.classList.contains('lightning') || document.hidden || !levelFxEnabled) {
             stopBolts();
             return;
+        }
+        if(document.querySelector('dialog[open]')||document.body.classList.contains('travel-open')){
+            scheduleBolts(800);return;
         }
         const w = el.clientWidth + 10, h = el.clientHeight + 10;
         if (w > 18 && h > 12) {
@@ -1027,5 +1031,6 @@ function defenseCA(p) {
     if (armor && armor.armorType !== 'Vestimenta') {
         base = compatible(p, armor) ? 10 + Rules.mod(a[({ Leve: 1, 'Média': 2, Pesada: 0 })[armor.armorType]]) : 10;
     }
-    return Math.max(0, base + playerLevelCABonus(p) + equipmentBonus(p, 'CA') + activeEquipment(p).reduce((n, x) => n + physicalDefense21(p,x), 0));
+    return Math.max(0, base + activeEquipment(p).reduce((n,g)=>n+(g.category==='Escudos'&&g.guard25?.left>0?(g.guard25.k===6?2:4):0),0) + playerLevelCABonus(p) + equipmentBonus(p, 'CA') + activeEquipment(p).reduce((n, x) => n + physicalDefense21(p,x), 0));
 }
+

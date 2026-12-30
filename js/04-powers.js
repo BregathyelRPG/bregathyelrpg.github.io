@@ -1,4 +1,5 @@
 
+
 // ==============================================================================
 // HABILIDADES — catálogo, modelos, painel e formulário
 // ==============================================================================
@@ -518,8 +519,8 @@ const SPELL_STARTERS = [
     ['Luz Sagrada', 'Luz divina', 'Dano independente', 'Ofensiva', 'Raio concentrado de luz.', 1],
     ['Dardo Sombrio', 'Sombras', 'Dano independente', 'Ofensiva', 'Pequeno dardo de energia sombria.', 1],
     ['Míssil Arcano', 'Energia arcana', 'Dano independente', 'Ofensiva', 'Energia arcana disparada contra um alvo.', 1],
-    ['Véu Ilusório', 'Ilusão', 'Efeito narrativo', 'Utilitária', 'Cria uma ilusão breve, a critério do mestre.', 1],
-    ['Chamado Etéreo', 'Invocação', 'Efeito narrativo', 'Utilitária', 'Invocação narrativa breve, definida pelo mestre.', 1],
+    ['Véu Ilusório', 'Ilusão', 'Efeito narrativo', 'Utilitária', 'Cria uma ilusão breve.', 1],
+    ['Chamado Etéreo', 'Invocação', 'Efeito narrativo', 'Utilitária', 'Invocação breve.', 1],
     ['Bênção Espiritual', 'Energia espiritual', 'Bônus de atributo/estatística', 'Suporte', 'Fortalece temporariamente a defesa de um aliado.', 2],
     ['Dominação Mental','Dominação Mental','Aplicar condição','Ofensiva','O alvo luta ao lado do conjurador. Pode resistir com Sabedoria (CD 15) ao ser atingido e no início de cada turno próprio.',6]
 ];
@@ -1057,5 +1058,6 @@ spellDialog.addEventListener('submit', e => {
     toast('Magia salva.');
 });
 // Mercado local: transações atômicas, estoque e ofertas em custódia.
+
 
 

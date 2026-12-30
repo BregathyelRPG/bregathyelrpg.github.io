@@ -1,4 +1,5 @@
 
+
 // ==============================================================================
 // MERCADO — carteira, anúncios, negociação e comércio
 // ==============================================================================
@@ -192,7 +193,7 @@ function marketSlots(p) {
     return p.marketId ? bag(p) : p.stock;
 }
 
-function marketRoom(p, x) {
+function marketRoom(p, x) {if(!p.marketId&&(x.category==='Materiais'||x.alchemy25))return true;
     if (p.marketId) {
         const same = bag(p).find((y, i) => i < Rules.capacity(p) && canMerge(y, x));
         if (same && !Number.isSafeInteger(same.quantity + x.quantity))
@@ -343,32 +344,29 @@ function marketSpeak(n, action = 'entry') {
 }
 
 // Falas no canto superior esquerdo, com leitura possível sobre janelas modais.
-function speechPosition83(area,bag,scene,vw,vh){
- const side=bag&&scene&&scene.left>=bag.right-8&&bag.width>=230;
- const right=side?Math.min(vw-12,bag.right-6):Math.min(vw-12,area.right-14);
- const minX=Math.max(10,area.left+14,side?bag.left+4:0);
- const width=Math.max(1,Math.min(side?370:320,right-minX));
- const bottom=Math.max(12,vh-area.bottom+18,side?vh-bag.bottom+6:0);
- return {left:Math.round(side?right-width:minX),bottom:Math.round(Math.min(bottom,vh*.55)),width:Math.floor(width),tail:side&&scene.bottom>0&&scene.top<vh&&scene.left+50<vw?'right':scene&&!side&&scene.top<vh*.6&&scene.bottom>0?'up':'none'};
-}
 function marketPlaceSpeech(){
- if(!marketSpeechVisible)return;
- const root=document.querySelector('#travelWindow .market-layout:not(.cv-layout)');
- const area=root?travelWindow.getBoundingClientRect():{left:0,right:innerWidth,bottom:innerHeight};
- const bag=root?.querySelector('.bag')?.getBoundingClientRect();
- const scene=root?.querySelector('.merchant-scene[data-market-current]')?.getBoundingClientRect();
- const p=speechPosition83(area,bag,scene,innerWidth,innerHeight);
- for(const el of document.querySelectorAll('#merchantFloatingSpeech,#marketDialog .merchant-dialog-speech')){
-   el.style.left=p.left+'px';el.style.bottom=p.bottom+'px';el.style.width=p.width+'px';
-   el.dataset.tail=p.tail;
+ const floating=$('merchantFloatingSpeech');
+ const scene=document.querySelector('#travelWindow .shop25 .merchant-scene');
+ const bubble=scene?.querySelector('.merchant-speech');
+ const local=marketSpeechVisible&&scene&&marketSpeechOwner===scene.dataset.marketCurrent;
+ if(bubble){
+   bubble.hidden=!local||marketDialog.open;
+   bubble.dataset.tail='right';
+   if(local&&bubble.textContent!==marketSpeech)bubble.textContent=marketSpeech;
+ }
+ const community=document.querySelector('#travelWindow .deal25');
+ if(floating){
+   const farewell=community&&!marketSpeechOwner&&marketSpeechVisible&&!marketDialog.open;
+   floating.hidden=!marketSpeechVisible||!!local||marketDialog.open||!!farewell;
+   let note=community?.querySelector('.farewell25');
+   if(farewell){
+     if(!note){note=document.createElement('div');note.className='merchant-floating-speech farewell25';note.setAttribute('role','status');community.append(note)}
+     note.innerHTML=floating.innerHTML;
+   }else note?.remove();
  }
 }
-function scheduleMarketSpeech(){
- if(marketSpeechVisible)requestAnimationFrame(marketPlaceSpeech);
-}
-travelWindow.addEventListener('scroll',scheduleMarketSpeech,{passive:true});
-window.addEventListener('resize',scheduleMarketSpeech);
-marketDialog.addEventListener('close',scheduleMarketSpeech);
+function scheduleMarketSpeech(){marketPlaceSpeech()}
+marketDialog.addEventListener('close',marketPlaceSpeech);
 function marketShowSpeech(name, line) {
     const host = document.getElementById('merchantFloatingSpeech') || (() => {
         const el = document.createElement('div');
@@ -393,8 +391,9 @@ function marketShowSpeech(name, line) {
     }, 6500);
 }
 function marketSyncModalSpeech() {
+    marketPlaceSpeech();
     let overlay = marketDialog.querySelector('.merchant-dialog-speech');
-    if (!marketDialog.open || !marketSpeechVisible) {
+    if (!marketDialog.open || !marketSpeechVisible || !marketSpeechOwner) {
         if (overlay) overlay.remove();
         return;
     }
@@ -402,7 +401,8 @@ function marketSyncModalSpeech() {
         overlay = document.createElement('div');
         overlay.className = 'merchant-dialog-speech merchant-floating-speech';
         overlay.setAttribute('role', 'status');
-        marketDialog.append(overlay);
+        const head=marketDialog.querySelector('h2');
+        if(head)head.after(overlay);else marketDialog.prepend(overlay);
     }
     overlay.innerHTML = document.getElementById('merchantFloatingSpeech')?.innerHTML || '';
     scheduleMarketSpeech();
@@ -411,7 +411,7 @@ function marketLeaveMerchant() {
     if (marketView !== 'npcs') return;
     const leaving = market().npcs.find(x => x.id === marketNpc);
     if (leaving) marketSpeak(leaving, 'exit');
-    marketSpeechOwner = '';
+    marketSpeechOwner = '';marketPlaceSpeech();
 }
 
 function marketSpeakById(id, action) {
@@ -475,120 +475,128 @@ function marketSeedGuardsV0946(m) {
     m.defaultGuardsV0946 = true;
     if (Store.ready && !Store.blocked) Store.save();
 }
-function marketSeedDefaults() {
-    const m = market();
-    marketSeedGuardsV0946(m);
-    // v1.1.17: recupera o saldo inicial dos quatro comerciantes padrão
-    // quando todos foram gravados novamente com o valor genérico de 1000 ouros.
-    // Migração independente do marcador de estoque antigo; não toca em saldos
-    // personalizados nem em comerciantes cadastrados pelo mestre.
-    if (!m.balancedMerchantCashV1117) {
-        const defaults = FIXED_MERCHANTS.map(name => m.npcs.find(n => n.name === name && (n.region || 'Padrão') === 'Padrão'));
-        if (defaults.every(Boolean)) {
-            if (defaults.every(n => coinTotal(coinsOf(n)) === 10000000n)) {
-                for (const n of defaults) n.coins = MARKET_START_CASH[n.name].slice();
-            }
-            m.balancedMerchantCashV1117 = true;
-            if (Store.ready && !Store.blocked) Store.save();
-        }
-    }
-    // v0.9.45: atualiza somente os quatro mercadores originais, uma única vez.
-    // Não altera mercadores criados/copiados, anúncios, mochilas ou transações.
-    if (!m.defaultEightGoodsV0945) {
-        const models = BAG_BASIC_MODELS;
-        // Faz o plano completo antes de modificar o estado: sem estoques parciais.
-        const prepared = Object.fromEntries(Object.entries(MARKET_SEED).map(([name, goods]) => {
-            const items = goods.map(([label, gold, silver, bronze]) => {
-                const model = models.find(x => x.name === label);
-                if (!model) throw Error('Modelo de mercadoria padrão ausente: ' + label);
-                return {model, sell:marketShelfPrice(model)};
-            });
-            return [name,items];
-        }));
-        for (const n of m.npcs) {
-            if (!fixedMerchant(n)) continue;
-            const newStock = Array(9).fill(null);
-            const newPrices = {};
-            for (const [i,entry] of prepared[n.name].entries()) {
-                const x = libTemplate('equipment', entry.model);
-                x.id = itemId();
-                x.quantity = (x.category === 'Consumíveis' || x.category === 'Utilidades') ? 5 : 1;
-                newStock[i] = x;
-                newPrices[x.id] = {buy:coinSplit(coinTotal(entry.sell)/2n),sell:entry.sell.slice()};
-            }
-            n.stock = newStock;
-            n.prices = newPrices;
-            // Saldo e guardas continuam como estão.
-        }
-        m.defaultEightGoodsV0945 = true;
-        // Evita que as migrações antigas alterem a nova vitrine.
-        m.standardQuiverRemovedV0924 = true;
-        m.elsonOreRestockedV0925 = true;
-        m.defaultStockV0910 = true;
-        if (Store.ready && !Store.blocked) Store.save();
-    }
-    // v0.9.24: a aljava do comércio padrão não possui função na munição do arco.
-    // Migração pontual: retira apenas a oferta antiga de Elson, sem tocar em
-    // itens comprados, anúncios dos jogadores ou inventários personalizados.
-    if (!m.standardQuiverRemovedV0924) {
-        for (const n of m.npcs) {
-            if (!fixedMerchant(n) || n.name !== 'Elson Vespúcio') continue;
-            for (let i = 0; i < n.stock.length; i++) {
-                const item = n.stock[i];
-                if (item?.name !== 'Aljava' || item.category !== 'Utilidades') continue;
-                n.stock[i] = null;
-                if (item.id) delete n.prices[item.id];
-            }
-        }
-        m.standardQuiverRemovedV0924 = true;
-        if (Store.ready && !Store.blocked) Store.save();
-    }
-    // v0.9.25: completa apenas o sexto espaço VAZIO do Elson nos mercados
-    // já inicializados. Os estoques personalizados e os itens dos jogadores
-    // permanecem intactos; não reintroduz a aljava decorativa.
-    if (!m.elsonOreRestockedV0925) {
-        const model = BAG_BASIC_MODELS.find(x => x.category === 'Utilidades' && x.name === 'Minério');
-        if (model) {
-            for (const n of m.npcs) {
-                if (!fixedMerchant(n) || n.name !== 'Elson Vespúcio' || n.stock[5]) continue;
-                const x = libTemplate('equipment', model);
-                x.id = itemId();
-                x.quantity = 5;
-                n.stock[5] = x;
-                n.prices[x.id] = { buy: coinSplit(coinTotal(marketShelfPrice(x))/2n), sell: marketShelfPrice(x) };
-            }
-        }
-        m.elsonOreRestockedV0925 = true;
-        if (Store.ready && !Store.blocked) Store.save();
-    }
-    if (m.defaultStockV0910) {migrateMarket23(m);return;}
-    const models = [...BAG_BASIC_MODELS, ...libList('equipment')].filter(x=>!isHiddenLegendaryTreasure(x));
-    let seeded = 0;
-    for (const n of m.npcs) {
-        if (!fixedMerchant(n)) continue;
-        const goods = MARKET_SEED[n.name];
-        for (let i = 0; i < goods.length; i++) {
-            if (n.stock[i]) continue; // Nunca substitui itens já cadastrados.
-            const [label, gold, silver, bronze] = goods[i];
-            const model = models.find(x => x.name === label);
-            if (!model) continue;
-            const x = libTemplate('equipment', model);
-            x.id = itemId();
-            x.quantity = x.category === 'Consumíveis' || x.category === 'Utilidades' ? 5 : 1;
-            n.stock[i] = x;
-            const price=marketShelfPrice(x);
-            n.prices[x.id] = {buy:coinSplit(coinTotal(price)/2n),sell:price};
-            seeded++;
-        }
-        // Corrige apenas o saldo-padrão antigo de 1000 ouros; preserva saldos personalizados.
-        if (coinTotal(coinsOf(n)) === 10000000n) n.coins = MARKET_START_CASH[n.name].slice();
-    }
-    m.defaultStockV0910 = true;
-    migrateMarket23(m);
-    if (Store.ready && !Store.blocked) Store.save();
+// Estoque semanal. Um catálogo compartilhado apenas durante a geração do lote.
+function shopKind25(x){
+ if(x.forgeRule)return x.forgeRule.service;
+ if(x.perish24)return 'comida';
+ if(x.category==='Acessórios')return x.accessory;
+ if(x.category==='Consumíveis')return 'poção';
+ return x.category;
+}
+const shopPlans25={
+ 'Ferreiro':['Armas','Armas','Armas','Armas','Armas','Armas','smith','armor'],
+ 'Alquimista':['poção','poção','poção','poção','poção','poção','magic','magic'],
+ 'Armeiro':['Armaduras','Armaduras','Armaduras','Armaduras','Escudos','Escudos','Elmo ou chapéu','armor'],
+ 'Mercador arcano':['magic','magic','magic','armor','armor','poção','Anel','Colar'],
+ 'Comerciante geral':['Anel','Anel','Anel','Colar','Colar','Colar','jewel','jewel']
+};
+function weeklyPool25(){
+ const pool=new Map();
+ for(const r of RARITIES){
+  const sources=chestChoices25(r,'mixed');
+  if(r==='Comum')sources.push(...BAG_BASIC_MODELS.filter(x=>x.perish24&&!perishSpoiled24(x)||x.category==='Utilidades'&&['Corda','Tocha','Chave'].includes(x.name)));
+  for(const x of sources){
+   if(x.uniqueArtifact||x.legendaryKey||x.treasureSack||isHiddenLegendaryTreasure(x)||perishSpoiled24(x))continue;
+   const kind=shopKind25(x);
+   if(!pool.has(kind))pool.set(kind,RARITIES.map(()=>[]));
+   pool.get(kind)[RARITIES.indexOf(r)].push(x);
+  }
+ }
+ return pool;
+}
+function shopBatch25(n,pool){
+ const plan=shopPlans25[n.type]||shopPlans25['Comerciante geral'];
+ const rest=[...pool.keys()].filter(k=>!plan.includes(k));
+ const slots=plan.slice();
+ while(slots.length<14&&rest.length)slots.push(rest.splice(chestRand(rest.length),1)[0]);
+ const stock=[],prices={},used=new Set(),names=[];
+ for(let i=0;i<14;i++){
+  const available=k=>pool.has(k)&&pool.get(k).some(row=>row.some(x=>!used.has(modelNameKey(x.name))));
+  let kind=slots[i];
+  if(!available(kind))kind=chestPick([...new Set(plan)].filter(available))||chestPick([...pool.keys()].filter(available));
+  const rows=pool.get(kind).map(row=>row.filter(x=>!used.has(modelNameKey(x.name))));
+  const weights=rows.map((row,j)=>row.length?[40,30,20,9,1][j]:0);
+  let draw=chestRand(weights.reduce((a,b)=>a+b,0));
+  const tier=weights.findIndex(w=>(draw-=w)<0);
+  const source=chestPick(rows[tier]);
+  const x=chestRollItem(RARITIES[tier],names,null,[source]).item;
+  x.quantity=stackable(x)?1+chestRand(Math.max(1,6-tier)):1;
+  delete x.expires24;
+  const sell=marketShelfPrice(x);
+  prices[x.id]={sell,buy:coinSplit(coinTotal(sell)/2n)};
+  used.add(modelNameKey(source.name));names.push(x.name);stock.push(x);
+ }
+ return {stock,prices};
+}
+function shopPolicy25(n){
+ const initial=MARKET_START_CASH[n?.name]||[100,0,0];
+ const cfg=n?.policy25;
+ if(cfg&&Array.isArray(cfg.reserve)&&validMoney(cfg.reserve)&&[cfg.loss,cfg.gain].every(x=>Number.isInteger(x)&&x>=0&&x<=100))return cfg;
+ return {reserve:coinSplit(coinTotal(initial)/4n),loss:15,gain:20};
+}
+function shopCash25(n,weeks){
+ const cfg=shopPolicy25(n),floor=coinTotal(cfg.reserve),max=BigInt(Number.MAX_SAFE_INTEGER)*10000n+9999n;
+ let v=coinTotal(coinsOf(n));
+ for(let i=0;i<weeks;i++){
+  if(v===0n)v=floor||10000n;
+  else if(v<floor){
+   const inc=floor*BigInt(5+chestRand(16))/100n;
+   v+=inc||1n;
+  }else{
+   const pct=chestRand(cfg.loss+cfg.gain+1)-cfg.loss;
+   v+=v*BigInt(pct)/100n;
+   if(v<floor)v=floor;
+  }
+  if(v>max)v=max;
+ }
+ return coinSplit(v);
+}
+function shopCycle25(m,to,from=to){
+ const target=Math.floor(to/7);
+ let pool,changed=false;
+ for(const n of m.npcs){
+  const first=!Number.isSafeInteger(n.week25);
+  if(n.stock?.some(x=>x?.category==='Materiais'||x?.alchemy25)){
+    const fresh=shopBatch25(n,pool??=weeklyPool25());
+    n.stock=n.stock.map(v=>{
+     if(v?.category!=='Materiais'&&!v?.alchemy25)return v;
+     const next=fresh.stock.shift();if(!next)return null;n.prices??={};n.prices[next.id]=fresh.prices[next.id];changed=true;return next
+    })
+  }
+  const previous=first?Math.floor(from/7):n.week25;
+  if(!first&&target<=previous)continue;
+  const weeks=Math.max(0,target-previous);
+  const batch=shopBatch25(n,pool??=weeklyPool25());
+  // Itens únicos entregues por jogadores não somem com o estoque comum.
+  const imported=first&&!weeks&&!fixedMerchant(n)&&n.stock?.some(Boolean);
+  if(imported){
+   const saved=n.stock.filter(v=>v&&v.category!=='Materiais'&&!v.alchemy25),taken=new Set(saved.map(x=>x.name));
+   batch.stock=saved.concat(batch.stock.filter(x=>!taken.has(x.name)).slice(0,Math.max(0,14-saved.length)));
+   batch.prices=Object.fromEntries(batch.stock.map(x=>[x.id,n.prices[x.id]||batch.prices[x.id]||{sell:marketShelfPrice(x),buy:coinSplit(coinTotal(marketShelfPrice(x))/2n)}]));
+  }
+  const keep=imported?[]:(n.stock||[]).filter(x=>x&&(x.legendaryKey||x.uniqueArtifact||isHiddenLegendaryTreasure(x)));
+  for(const x of keep){batch.stock.push(x);batch.prices[x.id]=n.prices[x.id]||{buy:[0,0,0],sell:[0,0,0]}}
+  const coins=weeks?shopCash25(n,weeks):coinsOf(n);
+  Object.assign(n,batch,{coins,week25:target,policy25:shopPolicy25(n)});changed=true;
+ }
+ return changed;
+}
+function marketSeedDefaults(){
+ const m=market();
+ marketSeedGuardsV0946(m);
+ if(shopCycle25(m,perishDay24())&&Store.ready&&!Store.blocked)Store.save();
+}
+function shopFields25(n){
+ const cfg=shopPolicy25(n);
+ return `<fieldset class="weekly25"><legend>Renovação semanal</legend><strong>Reserva mínima</strong>${moneyFields('reserve',cfg.reserve)}<div class="weeklyRates25">${field('Queda máxima (%)','weekLoss',cfg.loss,'number','min="0" max="100" required step="1"')}${field('Alta máxima (%)','weekGain',cfg.gain,'number','min="0" max="100" required step="1"')}</div></fieldset>`;
+}
+function readShopPolicy25(f){
+ const reserve=readMoney(f,'reserve'),loss=+f.elements.weekLoss.value,gain=+f.elements.weekGain.value;
+ if(!validMoney(reserve)||![loss,gain].every(x=>Number.isInteger(x)&&x>=0&&x<=100))throw Error('Confira a reserva e os percentuais.');
+ return {reserve:coinSplit(coinTotal(reserve)),loss,gain};
 }
 function marketShelfLibrary(id, slot, category='Armas') {
-    const tabs = CATEGORIES.map(k=>`<button type="button" data-mk="shelf-category" data-id="${esc(id)}" data-i="${slot}" data-category="${esc(k)}" class="${k===category?'selected':''}">${esc(k)}</button>`).join('');
+    const tabs = CATEGORIES.filter(k=>k!=='Materiais').map(k=>`<button type="button" data-mk="shelf-category" data-id="${esc(id)}" data-i="${slot}" data-category="${esc(k)}" class="${k===category?'selected':''}">${esc(k)}</button>`).join('');
     const models = bagLibEntries(category).filter(({item}) => !(item.category === 'Utilidades' && item.name === 'Aljava'));
     mkOpen(`<h2>Biblioteca de itens · Estoque</h2><div class="baglib-tabs">${tabs}</div><div class="baglib-grid market-shelf-library">${models.map(({item},i)=>`<button type="button" class="baglib-tile" style="--rar:${RAR_COLORS[RARITIES.indexOf(item.rarity)] || RAR_COLORS[0]}" data-mk="shelf-pick" data-id="${esc(id)}" data-i="${slot}" data-category="${esc(category)}" data-model="${i}">${imageMarkup(item)}<span>${esc(item.name)}</span></button>`).join('')}</div>${mkBack}`);
 }
@@ -607,7 +615,10 @@ function oldMarketShelfPrice23(x) {
     return [0,20,0];
 }
 function marketShelfPrice(x) {
+ if(x.alchemy25)return coinSplit(BigInt(alValue[x.alchemy25])*10000n);
+ if(alRaw(x)>=0&&!Number.isSafeInteger(x.price25))return coinSplit(BigInt(alValue[alRaw(x)])*10000n);
  const i=Math.max(0,Math.min(4,RARITIES.indexOf(x.rarity)));
+ if(x.category==='Materiais')return coinSplit(BigInt(Number.isSafeInteger(x.price25)&&x.price25>=0?x.price25:matPrices25[i]));
  const price=(arr)=>arr[i];
  let silver=2;
  const r=x.forgeRule;
@@ -658,82 +669,178 @@ function migrateMarket23(m){
 function marketMoneyEdit(id) {
     const n = market().npcs.find(x => x.id === id);
     if (!n) return;
-    mkOpen(`<h2>Moedas e guardas · ${esc(n.name)}</h2><form id="marketCash" data-id="${esc(id)}">${moneyFields('cash',coinsOf(n))}${guardFields(n)}<button type="submit">Salvar dinheiro e guardas</button></form>${mkBack}`);
+    mkOpen(`<h2>Moedas e guardas · ${esc(n.name)}</h2><form id="marketCash" data-id="${esc(id)}">${moneyFields('cash',coinsOf(n))}${shopFields25(n)}${guardFields(n)}<button type="submit">Salvar dinheiro e guardas</button></form>${mkBack}`);
+}
+
+function fitCounter25(){
+ const line=document.querySelector('#travelWindow .shop25 .merchant-stock');
+ if(!line||!line.clientWidth)return;
+ const count=Math.min(14,Math.max(1,Math.floor((line.clientWidth+5)/44)));
+ line.style.setProperty('--count',count);
+ const more=line.parentElement.querySelector('.reserve25');
+ const slots=Array.from(line.children);
+ slots.forEach((el,i)=>el.style.display=i<count?'':'none');
+ const rest=slots.slice(count).filter(el=>el.hasAttribute('data-market-stock')).length;
+ more.hidden=!rest;more.textContent='+'+rest;
+}
+
+function cash25(p){
+ return '<span class="cash25" aria-label="'+esc(moneyText(coinsOf(p)))+'">'+coinsOf(p).map((v,i)=>'<span><img alt="'+moneyNames[i]+'" src="assets/images/'+['beaceba8a79b8bd64ebc71c3','5a5405fd7fd92c6bf69f9c36','988dba89541f904a9c08271c'][i]+'.webp">'+v+'</span>').join('')+'</span>'
+}
+function saleUnit25(n,x){return n.prices?.[x.id]?.buy||coinSplit(coinTotal(marketShelfPrice(x))/2n)}
+function saleWindow25(n,playerKey=marketKey(c())){
+ const seller=marketFind(playerKey);
+ if(!seller?.marketId||!n||n.id!==marketNpc||!travelAllowed(3))return;
+ const list=bag(seller).map((x,i)=>({x,i})).filter(({x,i})=>x&&i<Rules.capacity(seller));
+ const art=safeArt(n.photo)||seasonalArt241(bregMerchantArt[n.name])||merchantPortraits[n.type];
+ mkOpen(`<h2>Vender a ${esc(n.name)}</h2><div class="sell25">
+ <div class="parties25"><div><select aria-label="Vendedor" id="seller25">${state.characters.map(p=>`<option value="${esc(marketKey(p))}" ${p===seller?'selected':''}>${esc(p.name)}</option>`).join('')}</select>${cash25(seller)}</div><div><strong>${esc(n.name)}</strong>${cash25(n)}</div></div>
+ <div class="goods25">${list.map(({x,i})=>`<button type="button" data-sale25="${i}" style="--rim:${RAR_COLORS[RARITIES.indexOf(x.rarity)]||'#bc9759'}" ${perishSpoiled24(x)?'disabled':''}>${imageMarkup(x)}<span>${esc(itemName813(x))}${x.quantity>1?' ×'+x.quantity:''}</span><small>${perishSpoiled24(x)?'Estragado':esc(moneyText(saleUnit25(n,x)))}</small></button>`).join('')||'<p>Mochila vazia.</p>'}</div>
+ <div class="sellFoot25"><strong id="quote25" role="status">Escolha um item</strong><label hidden>Qtd. <input type="number" min="1" step="1" value="1" required></label><button type="button" disabled id="offer25">Negociar</button></div></div>${mkBack}`);
+ marketDialog.style.setProperty('--sellArt25','url("'+new URL(art,document.baseURI).href.replace(/["\\\n\r]/g,'')+'")');
+ marketDialog.style.setProperty('--sellY25',({'Massamune':'10%','Hyn Paracelso':'8%','Filippa Uffberth':'0%','Elson Vespúcio':'11%'})[n.name]||'12%');
+ const qty=marketDialog.querySelector('.sellFoot25 input'),offer=$('offer25'),quote=$('quote25');
+ $('seller25').onchange=e=>saleWindow25(n,e.target.value);
+ let selected=null;
+ function price(){
+  const x=selected.x;
+  offer.disabled=!qty.checkValidity();
+  if(offer.disabled){quote.textContent='Quantidade inválida.';return}
+  try{const total=coinTotal(saleUnit25(n,x))*BigInt(qty.value);
+   quote.textContent=moneyText(coinSplit(total))+(total>coinTotal(coinsOf(n))?' · Saldo insuficiente':'');
+  }catch{offer.disabled=true;quote.textContent='Valor inválido.'}
+ }
+ qty.oninput=price;
+ for(const btn of marketDialog.querySelectorAll('[data-sale25]'))btn.onclick=()=>{
+   selected=list.find(t=>t.i===Number(btn.dataset.sale25));
+   marketDialog.querySelector('.goods25 .selected')?.classList.remove('selected');btn.classList.add('selected');
+   qty.value=1;qty.max=stackable(selected.x)?selected.x.quantity:1;qty.parentElement.hidden=+qty.max===1;price();
+ };
+ offer.onclick=()=>{
+   if(!selected||!qty.reportValidity()||bag(seller)[selected.i]?.id!==selected.x.id)return;
+   const count=qty.value;
+   tradeForm(marketKey(n),null,-1,selected.i,seller);
+   const q=$('marketTrade')?.elements['aq'+selected.i];
+   if(q){q.value=count;q.dispatchEvent(new Event('input',{bubbles:true}))}
+ };
+}
+
+
+
+let pair25=[];
+const dealCoinArt25=['beaceba8a79b8bd64ebc71c3','5a5405fd7fd92c6bf69f9c36','988dba89541f904a9c08271c'];
+function dealPanel25(){
+ const people=state.characters;
+ const art='<img class="dealArt" src="assets/images/market_deal_25.webp" alt="">';
+ if(people.length<2)return '<div class="deal25 dealCompact">'+art+'<p>São necessários dois personagens para negociar.</p></div>';
+ const a=people.find(x=>marketKey(x)===pair25[0])||people[state.active]||people[0];
+ const b=people.find(x=>x!==a&&marketKey(x)===pair25[1])||people.find(x=>x!==a);
+ pair25=[marketKey(a),marketKey(b)];tradeDraft={a:pair25[0],b:pair25[1]};
+ function side(p,k,index){
+ const choices=people.map(x=>`<option value="${esc(marketKey(x))}" ${x===p?'selected':''}>${esc(x.name)}</option>`).join('');
+ return `<section class="dealSide25" data-side="${k}">
+  <div class="dealIdentity25">
+   <div class="dealPortrait25" title="Escolher personagem"><span class="dealName25">${esc(p.name)} ▾</span><img src="${safeArt(p.photo)||racePortrait(p.race,p.sex)}" alt=""><select aria-label="Personagem ${index+1}" data-party="${index}">${choices}</select></div>
+   <label class="dealAccept"><input type="checkbox" name="accept${k.toUpperCase()}"><span data-accept-label="${k}">Aceitar</span></label>
+  </div>
+  <div class="dealOffer25"><div class="dealSlots25" data-side="${k}" aria-label="Itens oferecidos por ${esc(p.name)}"></div>
+   <div class="coinOffer25">${dealCoinArt25.map((src,i)=>`<label title="${moneyNames[i]} · Saldo: ${coinsOf(p)[i]}"><img src="assets/images/${src}.webp" alt="${moneyNames[i]}"><input type="number" name="${k}Money${i}" value="0" min="0" max="${Number.MAX_SAFE_INTEGER}" step="1" required aria-label="${moneyNames[i]} oferecido por ${esc(p.name)}"></label>`).join('')}</div>
+  </div></section>`;
+ }
+ return `<form class="deal25 dealCompact" id="marketTrade">${art}
+ <div class="dealBottom25">${side(a,'a',0)}<div class="dealCenter25"><button class="dealConfirm25" type="submit" disabled title="Concluir negociação" aria-label="Concluir negociação"><img src="assets/images/deal_confirm_25.webp" alt=""></button><button class="dealDice25" type="button" data-mk="roll-price" title="Sortear valor" aria-label="Sortear valor"><img src="assets/images/menu_dados.png" alt=""></button><small id="tradePriceNote"></small></div>${side(b,'b',1)}</div>
+ <dialog class="dealPicker25"></dialog></form>`;
+}
+function dealTile25(x,q,action){
+ return `<button type="button" class="dealSlot25 ${x?'has-item':''}" ${action} ${x?`style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)]||RAR_COLORS[0]}" title="${esc(itemName813(x)+' · '+itemDetails(x))}" aria-label="${esc(itemName813(x))}"`:'title="Adicionar item" aria-label="Adicionar item"'}>${x?imageMarkup(x)+(q>1?`<span class="dealQty25">${q}</span>`:''):'<span>+</span>'}</button>`;
+}
+function dealOfferGrid25(f,k){
+ const p=marketFind(tradeDraft[k]),list=f.dealOffers[k],items=marketSlots(p);
+ const over=list.length>=10;
+ const tiles=list.slice(0,over?9:10).map(o=>dealTile25(items[o.i],o.q,`data-offer-party="${k}" data-offer-index="${o.i}"`));
+ while(tiles.length<10)tiles.push(over&&tiles.length===9?`<button type="button" class="dealSlot25 dealMore25" data-offer-party="${k}" title="Ver / adicionar itens">+${list.length-9}</button>`:dealTile25(null,0,`data-offer-party="${k}"`));
+ f.querySelector('.dealSlots25[data-side="'+k+'"]').innerHTML=tiles.join('');
+}
+function resetDeal25(f){
+ f.elements.acceptA.checked=f.elements.acceptB.checked=false;
+ f.querySelector('#tradePriceNote').textContent='';
+}
+function updateDealCompact(f){
+ if(!f.dealOffers)return;
+ for(const k of ['a','b']){
+  const checked=f.elements['accept'+k.toUpperCase()].checked;
+  f.querySelector('[data-accept-label="'+k+'"]').textContent=checked?'Aceito':'Aceitar';
+ }
+ const amounts=['a','b'].map(k=>readMoney(f,k+'Money'));
+ const ready=amounts.every(validMoney)&& (f.dealOffers.a.length||f.dealOffers.b.length||amounts.flat().some(Boolean));
+ f.querySelector('.dealConfirm25').disabled=!(ready&&f.elements.acceptA.checked&&f.elements.acceptB.checked);
+}
+function setDealOffer25(f,k,i,q){
+ const p=marketFind(tradeDraft[k]),x=marketSlots(p)[i];
+ if(!x||i>=Rules.capacity(p)||!Number.isSafeInteger(q)||q<0||q>(stackable(x)?x.quantity:1))return false;
+ const list=f.dealOffers[k],j=list.findIndex(o=>o.i===i);
+ if(j>=0){if(q>0)list[j]={i,q,id:x.id};else list.splice(j,1)}
+ else if(q>0)list.push({i,q,id:x.id});
+ resetDeal25(f);dealOfferGrid25(f,k);updateDealCompact(f);return true;
+}
+function openDealPicker25(f,k,index){
+ const p=marketFind(tradeDraft[k]),items=marketSlots(p),dlg=f.querySelector('.dealPicker25');
+ if(!p||!dlg)return;
+ function draw(selected){
+ const x=items[selected],offered=f.dealOffers[k].find(o=>o.i===selected),max=x?(stackable(x)?x.quantity:1):1;
+ dlg.innerHTML=`<div class="dealPickerHead25"><h2>Mochila · ${esc(p.name)}</h2><button type="button" class="dealPickerClose25" aria-label="Fechar">×</button></div>
+ <div class="dealPickGrid25">${items.map((it,i)=>it&&i<Rules.capacity(p)?`<div class="dealPickEntry25 ${selected===i?'selected':''}">${dealTile25(it,it.quantity,`data-pick-index="${i}"`)}<span>${esc(itemName813(it))}</span>${f.dealOffers[k].some(o=>o.i===i)?'<small>Na oferta</small>':''}</div>`:'').join('')||'<p>Mochila vazia.</p>'}</div>
+ <div class="dealPickFooter25">${x?`<strong>${esc(itemName813(x))}</strong><label>Quantidade <input type="number" class="dealPickQty25" min="1" max="${max}" step="1" value="${offered?.q||1}"></label>${offered?'<button type="button" data-pick-remove>Retirar</button>':''}<button type="button" data-pick-apply>${offered?'Alterar':'Adicionar'}</button>`:'<span>Escolha um item.</span>'}</div>`;
+ dlg.querySelector('.dealPickerClose25').onclick=()=>dlg.close();
+ dlg.querySelectorAll('[data-pick-index]').forEach(btn=>btn.onclick=()=>draw(+btn.dataset.pickIndex));
+ const apply=dlg.querySelector('[data-pick-apply]'),remove=dlg.querySelector('[data-pick-remove]');
+ if(apply)apply.onclick=()=>{const q=dlg.querySelector('.dealPickQty25');if(q.reportValidity()&&setDealOffer25(f,k,selected,Number(q.value)))dlg.close()};
+ if(remove)remove.onclick=()=>{if(setDealOffer25(f,k,selected,0))dlg.close()};
+ }
+ draw(index);dlg.onclose=()=>{dlg.innerHTML=''};if(!dlg.open)dlg.showModal();
+}
+function bindDeal25(){
+ const f=document.querySelector('#content .dealCompact#marketTrade');if(!f)return;
+ const draft=tradeDraft;
+ f.dealOffers={a:[],b:[]};
+ for(const k of ['a','b'])dealOfferGrid25(f,k);
+ for(const sel of f.querySelectorAll('[data-party]'))sel.onchange=()=>{
+ const i=Number(sel.dataset.party);if(sel.value===pair25[1-i])pair25.reverse();else pair25[i]=sel.value;renderTab()};
+ f.addEventListener('click',e=>{const btn=e.target.closest('[data-offer-party]');if(btn)openDealPicker25(f,btn.dataset.offerParty,btn.hasAttribute('data-offer-index')?+btn.dataset.offerIndex:-1)});
+ f.oninput=e=>{if(/^[ab]Money[012]$/.test(e.target.name))resetDeal25(f);updateDealCompact(f)};
+ f.onchange=e=>{if(/^[ab]Money[012]$/.test(e.target.name))resetDeal25(f);updateDealCompact(f)};
+ f.onsubmit=e=>{
+ e.preventDefault();if(!f.isConnected||draft!==tradeDraft||!f.elements.acceptA.checked||!f.elements.acceptB.checked||!f.checkValidity()||f.querySelector('.dealConfirm25').disabled)return;
+ const a=marketFind(draft.a),b=marketFind(draft.b);
+ if(a&&b&&exchangeMarket({...draft,itemsA:tradeSelection(f,a,'a'),itemsB:tradeSelection(f,b,'b'),moneyA:readMoney(f,'aMoney'),moneyB:readMoney(f,'bMoney')}))toast('Negociação concluída.');
+ };
+ updateDealCompact(f);
 }
 
 function marketPanel() {
-    // Preservar a visualização escolhida: anúncios e ofertas não podem ficar ocultos.
     marketSeedDefaults();
+    const m=market(),p=c(),has=state.characters.includes(p);
+    if(marketView==='deal')return dealPanel25();
     requestAnimationFrame(marketFitLayout);
-    const m = market(), p = c(), key = marketKey(p), has = state.characters.includes(p), cap = Rules.capacity(p), b = bag(p);
-    const own = m.listings.filter(x => x.owner === key);
-    const offers = m.listings.filter(x => x.owner !== key);
-    const pages = Math.max(1, Math.ceil((marketView === 'mine' ? Math.max(9, ...own.map(x => x.slot + 1)) : offers.length) / 9));
-    marketPage = clamp(marketPage, 0, pages - 1);
     if (!m.regions.includes(marketRegion)) marketRegion = 'Padrão';
     const regionNpcs = m.npcs.filter(x => (x.region || 'Padrão') === marketRegion);
     const n = regionNpcs.find(x => x.id === marketNpc) || regionNpcs[0];
     marketNpc = n?.id || '';
     if (marketView === 'npcs' && n && marketSpeechOwner !== n.id) marketSpeak(n,'entry');
     const tile = (x, attrs, label) => `<button type="button" class="slot ${x ? 'occupied' : ''}" ${attrs} ${x ? `style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" aria-label="${esc(label || itemName813(x))}"` : `aria-label="${esc(label || 'Espaço vazio')}"`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') + `<span class="market-slot-name">${esc(itemName813(x))}</span>` : '<span class="market-empty">+</span>'}</button>`;
-    const ownTiles = Array.from({ length: 9 }, (_, i) => {
-        const j = i + 9 * marketPage, l = own.find(x => x.slot === j);
-        return l ? tile(l.item, `data-mk="listing-open" data-id="${esc(l.id)}" data-market-list="${esc(l.id)}"`, l.item.name) : tile(null, `data-mk="announce" data-market-drop data-list-slot="${j}" ${!has || j >= 9 ? 'disabled' : ''}`, 'Anunciar neste espaço');
-    }).join('');
-    const offerTiles = Array.from({ length: 9 }, (_, i) => {
-        const l = offers[i + 9 * marketPage];
-        return l ? tile(l.item, `data-mk="listing-open" data-id="${esc(l.id)}" data-market-list="${esc(l.id)}"`, l.item.name) : tile(null, 'disabled', 'Sem oferta');
-    }).join('');
-    return `<div class="market-layout"><section><h2 class="bag-heading">Mochila <small>${bagCount(p)} / ${cap}</small></h2><div class="bag">${b.map((x, i) => `<button type="button" class="slot bag-slot ${i >= cap ? 'locked' : ''} ${x ? 'occupied' : ''}" data-bag="${i}" ${x ? `draggable="false" style="--rar:${RAR_COLORS[RARITIES.indexOf(x.rarity)] || RAR_COLORS[0]}" aria-label="${esc(itemName813(x))}"` : `disabled aria-label="${i >= cap ? 'Bloqueado' : 'Vazio'}"`}>${x ? imageMarkup(x) + (stackable(x) ? `<span class="item-qty">${x.quantity}</span>` : '') : i >= cap ? '<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>' : ''}</button>`).join('')}</div><small class="market-caption">Somente itens da mochila podem ser negociados.</small></section><section>${marketView === 'mine'  ? `<div class="merchant-scene market-community-scene"><img class="merchant-shop-art" src="assets/images/market_announcements_v0949.webp" alt="Feira medieval com comerciantes e aventureiros negociando"><div class="market-grid market-community-stock">${ownTiles}</div></div><small class="market-caption">Clique em um espaço vazio para anunciar um item. Clique no item anunciado para cancelar e devolvê-lo à mochila. ${own.length}/9 anúncios.</small>` : marketView === 'offers' ? `<div class="merchant-scene market-community-scene"><img class="merchant-shop-art" src="assets/images/market_offers_v0949.webp" alt="Dois aventureiros se cumprimentam enquanto trocam um pacote"><div class="market-grid market-community-stock">${offerTiles}</div></div><small class="market-caption">${offers.length} oferta(s) de outros personagens. Clique para negociar.</small>` : `<div class="merchant-showcase"><div class="merchant-selector"><span class="merchant-strip-title">Região:</span>${m.regions.map(r => `<button type="button" class="${r === marketRegion ? 'selected' : ''}" data-mk="region-select" data-region="${esc(r)}">${esc(r)}</button>`).join('')}<button type="button" data-mk="region-new" title="Nova região" aria-label="Criar região">+</button></div><div class="merchant-selector merchant-npc-tabs"><span class="merchant-strip-title">Comerciante:</span>${regionNpcs.map(x => `<button type="button" class="${x.id === n?.id ? 'selected' : ''}" data-mk="npc-select" data-id="${esc(x.id)}">${esc(itemName813(x))}</button>`).join('')}${marketRegion !== 'Padrão' ? '<button type="button" data-mk="npc-new" title="Novo comerciante" aria-label="Novo comerciante">+</button>' : ''}</div>${n ? `<div class="merchant-scene" data-market-current="${esc(n.id)}"><img class="merchant-shop-art" loading="lazy" src="${safeArt(n.photo) || seasonalArt241(bregMerchantArt[n.name]) || merchantPortraits[n.type] || merchantPortraits.Ferreiro}" alt="${esc('Loja de ' + n.name)}"><button type="button" class="merchant-scene-name" data-mk="npc-money" data-id="${esc(n.id)}" title="Editar moedas e guardas">${esc(n.name)}</button>${forgeButton(n)}${!fixedMerchant(n) ? `<button type="button" class="merchant-edit-corner" data-mk="npc-edit" data-id="${esc(n.id)}" title="Editar comerciante">✎</button>` : ''}<div class="merchant-speech" aria-live="polite">${esc(marketSpeechOwner === n.id ? marketSpeech : '')}</div><div class="market-grid merchant-stock">${Array.from({ length: 8 }, (_, i) => {
+    const shop=marketView==='npcs';
+    const indices25=shop&&n?Array.from({length:Math.max(14,n.stock.length)},(_,i)=>i).sort((a,b)=>Number(!!n.stock[b])-Number(!!n.stock[a])):[];
+    return `<div class="market-layout shop25"><section><div class="merchant-showcase"><div class="shopNav25"><div class="merchant-selector"><span class="merchant-strip-title">Região:</span><button type="button" class="selected region25" title="${esc(marketRegion)}"><span>${esc(marketRegion)}</span><select aria-label="Região" onchange="marketAction(this.selectedOptions[0])"><option selected disabled hidden>${esc(marketRegion)}</option>${m.regions.map(r=>`<option data-mk="region-select" data-region="${esc(r)}">${esc(r)}</option>`).join('')}</select></button><button type="button" data-mk="region-new" title="Nova região" aria-label="Criar região">+</button></div><div class="merchant-selector merchant-npc-tabs"><span class="merchant-strip-title">Comerciante:</span>${regionNpcs.map(x => `<button type="button" class="${x.id === n?.id ? 'selected' : ''}" data-mk="npc-select" data-id="${esc(x.id)}">${esc(itemName813(x))}</button>`).join('')}${marketRegion !== 'Padrão' ? '<button type="button" data-mk="npc-new" title="Novo comerciante" aria-label="Novo comerciante">+</button>' : ''}</div></div>${n ? `<div class="merchant-scene" data-market-current="${esc(n.id)}"><img class="merchant-shop-art" loading="eager" src="${safeArt(n.photo) || seasonalArt241(bregMerchantArt[n.name]) || merchantPortraits[n.type] || merchantPortraits.Ferreiro}" alt="${esc('Loja de ' + n.name)}"><button type="button" class="merchant-scene-name" data-mk="npc-money" data-id="${esc(n.id)}" title="Editar moedas e guardas">${esc(n.name)}</button>${forgeButton(n)}${!fixedMerchant(n) ? `<button type="button" class="merchant-edit-corner" data-mk="npc-edit" data-id="${esc(n.id)}" title="Editar comerciante">✎</button>` : ''}<div class="merchant-speech" aria-live="polite">${esc(marketSpeechOwner === n.id ? marketSpeech : '')}</div><div class="shelf25"><div class="shopTools25"><div class="wallet25">${has?'<strong>'+esc(p.name)+'</strong>'+cash25(p):''}</div><button data-mk="sell25" type="button" data-id="${esc(n.id)}" ${has?'':'disabled'}>Vender</button><button type="button" hidden class="reserve25" data-id="${esc(n.id)}" data-mk="reserve25" aria-label="Ver demais produtos"></button></div>
+ <div class="market-grid merchant-stock">${indices25.map(i=>{
         const x = n?.stock[i];
         return tile(x, `data-mk="${x ? 'npc-product' : 'npc-item'}" data-id="${esc(n.id)}" data-i="${i}" ${x ? `data-market-stock="${i}"` : ''}`, x?.name || 'Cadastrar produto');
-    }).join('')}</div></div>` : `<div class="merchant-scene-empty">Nenhum comerciante nesta região. Use + para adicionar.</div>`}</div>`}${marketView === 'offers' && pages > 1 ? `<div class="market-offer-pager"><button type="button" data-mk="page-prev" ${marketPage === 0 ? 'disabled' : ''} aria-label="Página anterior" title="Página anterior">‹</button><button type="button" data-mk="page-next" ${marketPage === pages - 1 ? 'disabled' : ''} aria-label="Próxima página" title="Próxima página">›</button></div>` : ''}${m.incidents.some(i => i.status === 'pendente') ? `<button data-act="incidents">Confrontos pendentes (${m.incidents.filter(i => i.status === 'pendente').length})</button>` : ''}</section></div>`;
-}
-
-function announceForm(i = -1, slot = -1) {
-    if(!travelAllowed(3))return toast('Mercado bloqueado pelo mestre.');
-    const p = c(), own = market().listings.filter(x => x.owner === marketKey(p));
-    if (slot < 0)
-        slot = Array.from({ length: 9 }, (_, j) => j).find(j => !own.some(x => x.slot === j)) ?? -1;
-    if (slot < 0 || slot >= 9 || own.some(x => x.slot === slot))
-        return toast('Os nove espaços de anúncios estão ocupados.');
-    const b = bag(), options = b.map((x, j) => x ? `<option value="${j}" ${i === j ? 'selected' : ''}>${esc(itemName813(x))} ×${x.quantity}</option>` : '').join('');
-    if (!options)
-        return toast('Nenhum item disponível na mochila.');
-    mkOpen(`<h2>Anunciar item · espaço ${slot + 1}</h2><form id="marketAnnounce" data-list-slot="${slot}"><label>Item<select name="slot">${options}</select></label>${field('Quantidade', 'quantity', 1, 'number', 'min="1" step="1" required')}<div class="announce-qty-tools"><button type="button" data-qty-step="-1">−</button><button type="button" data-qty-step="1">+</button><button type="button" data-qty-max>Máx.</button><small id="announceAvailable"></small></div><p class="form-error" id="announceError" role="alert"></p>${selectField('Modalidade', 'mode', ['Venda', 'Permuta', 'Mista', 'Doação'], 'Venda')}${moneyFields('price')}${field('Itens desejados / condições', 'wanted', '')}<p>O item ficará reservado até a negociação ou cancelamento.</p><button type="submit">Anunciar</button></form>${mkBack}`);
-    const f = $('marketAnnounce');
-    f.elements.slot.addEventListener('change', () => {
-        f.elements.quantity.value = 1;
-        refreshAnnounce(f);
-    });
-    f.elements.quantity.addEventListener('input', () => refreshAnnounce(f));
-    f.addEventListener('click', e => {
-        const t = e.target.closest('[data-qty-step],[data-qty-max]');
-        if (!t)
-            return;
-        const q = f.elements.quantity, max = Number(q.max);
-        q.value = t.hasAttribute('data-qty-max') ? max : clamp((Number(q.value) || 1) + Number(t.dataset.qtyStep), 1, max);
-        refreshAnnounce(f);
-    });
-    refreshAnnounce(f);
-}
-
-function cancelListing(id) {
-    return commitMarket(s => {
-        const j = s.market.listings.findIndex(x => x.id === id && x.owner === marketKey(c()));
-        if (j < 0)
-            throw Error('Anúncio indisponível.');
-        const l = s.market.listings[j], p = marketFind(l.owner, s);
-        if (!marketRoom(p, l.item))
-            throw Error('Libere espaço para recuperar o item.');
-        s.market.listings.splice(j, 1);
-    });
+    }).join('')}</div></div></div>` : `<div class="merchant-scene-empty">Nenhum comerciante nesta região. Use + para adicionar.</div>`}</div>${m.incidents.some(i => i.status === 'pendente') ? `<button data-act="incidents">Confrontos pendentes (${m.incidents.filter(i => i.status === 'pendente').length})</button>` : ''}</section></div>`;
 }
 
 function merchantForm(n = null) {
     if (fixedMerchant(n)) return marketMoneyEdit(n.id);
     const t = n?.type || merchantTypes[0];
-    mkOpen(`<h2>${n ? 'Editar' : 'Novo'} comerciante</h2><form id="marketMerchant" data-id="${n?.id || ''}">${selectField('Região', 'region', market().regions, n?.region || marketRegion)}${selectField('Aparência padrão', 'type', merchantTypes, t)}${field('Nome', 'name', n?.name || t, 'text', 'required maxlength="120"')}<div class="market-art-select"><img class="market-face" id="marketPortrait" src="${safeArt(n?.photo) || merchantPortraits[t]}" alt="Retrato do comerciante"><div class="market-art-actions"><label>Enviar imagem<input type="file" accept="image/*" name="photo"></label><button type="button" data-mk="choose-photo">Usar arte já existente</button><button type="button" data-mk="reset-photo">Usar retrato padrão</button></div></div></div>${moneyFields('cash', coinsOf(n || {}))}${guardFields(n)}<button type="submit">Salvar comerciante</button>${n && !fixedMerchant(n) ? `<button type="button" class="market-danger" data-mk="npc-delete" data-id="${esc(n.id)}">Excluir comerciante</button>` : ''}</form>${mkBack}`);
+    mkOpen(`<h2>${n ? 'Editar' : 'Novo'} comerciante</h2><form id="marketMerchant" data-id="${n?.id || ''}">${selectField('Região', 'region', market().regions, n?.region || marketRegion)}${selectField('Aparência padrão', 'type', merchantTypes, t)}${field('Nome', 'name', n?.name || t, 'text', 'required maxlength="120"')}<div class="market-art-select"><img class="market-face" id="marketPortrait" src="${safeArt(n?.photo) || merchantPortraits[t]}" alt="Retrato do comerciante"><div class="market-art-actions"><label>Enviar imagem<input type="file" accept="image/*" name="photo"></label><button type="button" data-mk="choose-photo">Usar arte já existente</button><button type="button" data-mk="reset-photo">Usar retrato padrão</button></div></div></div>${moneyFields('cash', coinsOf(n || {}))}${shopFields25(n)}${guardFields(n)}<button type="submit">Salvar comerciante</button>${n && !fixedMerchant(n) ? `<button type="button" class="market-danger" data-mk="npc-delete" data-id="${esc(n.id)}">Excluir comerciante</button>` : ''}</form>${mkBack}`);
     marketDialog.dataset.photo = n?.photo || '';
 }
 
@@ -746,14 +853,6 @@ function merchantOpen(id) {
     tab = 3;
     mkClose();
     renderTab();
-}
-
-function listingOpen(id) {
-    const l = market().listings.find(x => x.id === id);
-    if (!l)
-        return;
-    const mine = l.owner === marketKey(c());
-    mkOpen(`<h2>${mine ? 'Meu anúncio' : 'Oferta'}</h2>${mkItem(l.item)}<p>${esc(marketFind(l.owner)?.name || 'Ficha indisponível')} · ${esc(l.mode)} · ${esc(moneyText(l.price))}</p><p>${esc(l.wanted || '')}</p><button data-mk="${mine ? 'cancel-list' : 'buy-list'}" data-id="${esc(id)}">${mine ? 'Cancelar anúncio' : 'Negociar'}</button>${mkBack}`);
 }
 
 function merchantProduct(id, i) {
@@ -779,6 +878,7 @@ function tradeSide(p, prefix, price, pre = -1, l = null) {
 }
 
 function updateTradeView(f) {
+    if(f.classList.contains("dealCompact"))return updateDealCompact(f);
     for (const prefix of ['a', 'b']) {
         const participant = marketFind(tradeDraft[prefix]);
         if (!participant)
@@ -794,26 +894,22 @@ function updateTradeView(f) {
     f.querySelector('[type=submit]').disabled = !(f.elements.acceptA.checked && f.elements.acceptB.checked);
 }
 
-function tradeForm(key, listing = null, pre = -1, sellSlot = -1) {
-    const p = c(), b = marketFind(key), l = listing && market().listings.find(x => x.id === listing);
+function tradeForm(key, listing = null, pre = -1, sellSlot = -1, p = c()) {
+    const  b = marketFind(key), l = listing && market().listings.find(x => x.id === listing);
     if (!b || p === b)
         return toast('Escolha outro participante.');
     tradeDraft = { a: marketKey(p), b: key, listing };
     const sale = sellSlot >= 0 && !b.marketId ? bag(p)[sellSlot] : null;
     const price = l?.price || (pre >= 0 ? b.prices?.[b.stock[pre]?.id]?.sell : null) || [0, 0, 0];
-    const merchantBuys = sale ? (b.prices?.[sale.id]?.buy || coinSplit(coinTotal(marketShelfPrice(sale)) / 2n)) : [0, 0, 0];
+    const merchantBuys = sale ? saleUnit25(b,sale) : [0, 0, 0];
     mkOpen(`<h2 class="trade-title">${sale ? 'Vender ao mercador' : 'Negociação'}</h2><p class="trade-intro">A troca só acontece quando ambos aceitam.</p><form id="marketTrade"><div class="market-trade">${tradeSide(p, 'a', price, sellSlot)}${tradeSide(b, 'b', merchantBuys, pre, l)}</div><div class="trade-price-tools"><button type="button" data-mk="roll-price">🎲 Sortear valor</button><small id="tradePriceNote">Valor fixo + dados, ou somente dados.</small></div><div class="trade-footer"><small>Alterações na oferta cancelam os aceites.</small><div><button type="button" data-mk="close">Cancelar</button><button type="submit" disabled>Confirmar negociação</button></div></div></form>`);
     tradeDraft.auto23=!b.marketId&&!l&&(pre>=0||sale)?{payer: sale?'b':'a',side:sale?'a':'b',slot:sale?sellSlot:pre,unit:coinTotal(sale?merchantBuys:price)}:null;
     updateTradeView($('marketTrade'));
 }
 
 function tradeSelection(f, p, prefix) {
+    if(f.classList.contains("dealCompact"))return (f.dealOffers?.[prefix]||[]).map(x=>({...x}));
     return marketSlots(p).flatMap((x, i) => f.elements[prefix + 'pick' + i]?.checked ? [{ i, q: Number(f.elements[prefix + 'q' + i].value), id: f.elements[prefix + 'q' + i].dataset.itemId }] : []);
-}
-
-function chooseTrade() {
-    const options = state.characters.filter(p => p !== c());
-    mkOpen(`<h2>Negociar com</h2>${options.map(p => `<button data-mk="trade-start" data-id="${marketKey(p)}">${esc(p.name)}</button>`).join('') || '<p>Nenhum participante disponível.</p>'}${mkBack}`);
 }
 
 function marketRoll(title, attr, callback, die = 20, count = 1) {
@@ -918,22 +1014,7 @@ marketDialog.addEventListener('submit', e => {
     e.preventDefault();
     const v = k => f.elements[k].value;
     let ok = false;
-    if (f.id === 'marketAnnounce') {
-        const p = c(), i = +v('slot'), x = bag(p)[i], price = readMoney(f, 'price');
-        if (!refreshAnnounce(f))
-            return;
-        if (!x || !validMoney(price))
-            return toast('Oferta inválida.');
-        if(perishSpoiled24(x)&&v('mode')!=='Doação')return toast('Alimentos estragados só podem ser doados.');
-        ok = commitMarket(s => {
-            const slot = +f.dataset.listSlot;
-            if (!Number.isInteger(slot) || slot < 0 || slot >= 9 || s.market.listings.some(l => l.owner === marketKey(p) && l.slot === slot))
-                throw Error('Espaço de anúncio indisponível.');
-            const a = marketFind(marketKey(p), s), item = takeMarketItem(a, i, +v('quantity'), x.id);
-            s.market.listings.push({ id: itemId(), owner: marketKey(p), slot, item, mode: v('mode'), price: v('mode') === 'Doação' || v('mode') === 'Permuta' ? [0, 0, 0] : price, wanted: v('wanted') });
-        });
-    }
-    else if (f.id === 'marketRegionForm') {
+    if (f.id === 'marketRegionForm') {
         const name = v('regionName').trim();
         if (!name || name.length > 60 || market().regions.some(x => x.toLowerCase() === name.toLowerCase()))
             return toast('Digite um nome de região novo (até 60 caracteres).');
@@ -947,7 +1028,7 @@ marketDialog.addEventListener('submit', e => {
             const n=marketFind('n:'+f.dataset.id,s);
             if (!n) throw Error('Comerciante não encontrado.');
             const guards=readGuardFields(f);
-            n.coins=coinSplit(coinTotal(cash));
+            n.coins=coinSplit(coinTotal(cash));n.policy25=readShopPolicy25(f);
             n.guards=guards.flatMap(g=>Array(g.count).fill(guardAvailableBeasts().find(b=>b.id===g.id)?.name||'Guarda'));
             n.guardRefs=guards;
         });
@@ -963,7 +1044,7 @@ marketDialog.addEventListener('submit', e => {
                 s.market.npcs.push(n);
             }
             Object.assign(n, {
-                region: v('region'), type: v('type'), name, photo: marketDialog.dataset.photo || '', coins: coinSplit(coinTotal(cash)), guards: readGuardFields(f).flatMap(g => Array(g.count).fill(guardAvailableBeasts().find(b => b.id === g.id)?.name || 'Guarda')), guardRefs: readGuardFields(f)
+                policy25:readShopPolicy25(f),region: v('region'), type: v('type'), name, photo: marketDialog.dataset.photo || '', coins: coinSplit(coinTotal(cash)), guards: readGuardFields(f).flatMap(g => Array(g.count).fill(guardAvailableBeasts().find(b => b.id === g.id)?.name || 'Guarda')), guardRefs: readGuardFields(f)
             });
         });
     }
@@ -1049,12 +1130,6 @@ marketDialog.addEventListener('submit', e => {
         return;
     }
     if (ok) {
-        if (f.id === 'marketAnnounce') {
-            tab = 3;
-            marketView = 'mine';
-            marketPage = 0;
-            renderTab();
-        }
         if (f.id === 'marketRegionForm') {marketView = 'npcs'; renderTab();}
         if (f.id === 'marketMerchant') {
             marketView = 'npcs';
@@ -1065,26 +1140,29 @@ marketDialog.addEventListener('submit', e => {
             renderTab();
         }
         mkClose();
-        toast(f.id === 'marketAnnounce' ? 'Item reservado em Meus anúncios. Você pode cancelar para recuperá-lo.' : 'Mercado atualizado.');
+        toast('Mercado atualizado.');
     }
 });
 function marketAction(b) {
     const { mk: a, id, i } = b.dataset, n = id && marketFind('n:' + id);
+    if(a==='sell25')return saleWindow25(n);
+    if(a==='reserve25'){
+ const rest=Array.from(document.querySelectorAll('.shop25 .merchant-stock [data-market-stock]')).filter(el=>el.style.display==='none');
+ mkOpen('<h2>'+esc(n.name)+'</h2><div class="market-layout extra25"><div class="market-grid merchant-stock"></div></div>'+mkBack);
+ for(const el of rest){const copy=el.cloneNode(true);copy.style.display='';marketDialog.querySelector('.extra25 .merchant-stock').append(copy)}
+ return;
+}
     if (a === 'forge') return openForge(n);
     if (a === 'close')
         return mkClose();
     if (a === 'roll-price')
         return openTradePrice();
-    if (a === 'announce')
-        return announceForm(-1, Number(b.dataset.listSlot ?? -1));
     if (a === 'sell-item') {
         const item=bag(c())[Number(i)];
         if (!n || !item || item.id !== b.dataset.itemId)
             return toast('Selecione o item e o comerciante novamente.');
         return tradeForm('n:' + n.id, null, -1, Number(i));
     }
-    if (a === 'listing-open')
-        return listingOpen(id);
     if (a === 'npc-product') {marketSpeakById(id, 'product'); return merchantProduct(id, +i);}
     if (a === 'haggle-result-yes' || a === 'haggle-result-no') {
         // A decisão do mestre encerra a pechincha: não voltar à tela do dado.
@@ -1099,27 +1177,13 @@ function marketAction(b) {
     }
     if (a === 'history')
         return mkOpen(`<h2>Histórico</h2>${market().history.map(h => `<div class="market-card"><small>${esc(new Date(h.at).toLocaleString('pt-BR'))}</small>${esc(h.text)}</div>`).join('') || '<p>Nenhuma negociação registrada.</p>'}${mkBack}`);
-    if (a === 'cancel-list') {
-        if (cancelListing(id))
-            mkClose();
-        return;
-    }
-    if (a === 'direct')
-        return chooseTrade();
-    if (a === 'trade-start')
-        return tradeForm(id);
-    if (a === 'buy-list') {
-        const l = market().listings.find(x => x.id === id);
-        if (l)
-            return tradeForm(l.owner, id);
-        return;
-    }
     if (a === 'region-select') {
+        if(b.parentElement?.tagName==='SELECT')b.parentElement.selectedIndex=0;
         if (b.dataset.region === marketRegion) {
             if (marketRegion !== 'Padrão') mkOpen(`<h2>Região: ${esc(marketRegion)}</h2><p>Excluir esta região e todos os comerciantes dela?</p><button type="button" class="market-danger" data-mk="region-delete" data-region="${esc(marketRegion)}">Excluir região</button>${mkBack}`);
             return;
         }
-        marketRegion = b.dataset.region; marketNpc = ''; marketSpeechOwner = '';
+        marketRegion = b.dataset.region; marketNpc = ''; marketSpeechOwner = ''; marketSpeechVisible=false;
         renderTab(); return;
     }
     if (a === 'npc-select') {
@@ -1153,13 +1217,13 @@ function marketAction(b) {
     if (a === 'shelf-category') return marketShelfLibrary(id,+i,b.dataset.category);
     if (a === 'shelf-pick') {
         const selected = bagLibEntries(b.dataset.category)[Number(b.dataset.model)];
-        if (!selected) return;
+        if (!selected||selected.item.category==='Materiais'||selected.item.alchemy25)return;
         const item=libTemplate('equipment', selected.item);item.id=itemId();item.quantity=1;
         const price=marketShelfPrice(item);
         if (commitMarket(s=>{
             const npc=marketFind('n:'+id,s);
             if (!npc || npc.stock[+i]) throw Error('Espaço de produto indisponível.');
-            npc.stock[+i]=item;npc.prices ||= {};
+            while(npc.stock.length<=+i)npc.stock.push(null);npc.stock[+i]=item;npc.prices ||= {};
             npc.prices[item.id]={buy:coinSplit(coinTotal(price)/2n),sell:price};
         })) {mkClose();renderTab();}
         return;
@@ -1217,7 +1281,7 @@ for (const target of [$('content'), $('tabs'), marketDialog])
         if (!b)
             return;
         if (b.dataset.mkView) {
-            if (marketView === 'npcs' && b.dataset.mkView !== 'npcs') marketLeaveMerchant();
+            if(marketView==='npcs'&&b.dataset.mkView==='deal'){pair25=[];marketLeaveMerchant()}
             if (marketView !== 'npcs' && b.dataset.mkView === 'npcs') marketSpeechOwner = '';
             marketView = b.dataset.mkView;
             marketPage = 0;
@@ -1265,7 +1329,7 @@ priceDialog.addEventListener('submit', e => {
 });
 $('diceApplyPrice').onclick = () => {
     const r = tradePriceRoll;
-    if (!r || diceBusy || !tableDice.length || tableDice.some(x => !x.done) || !marketDialog.open || $('marketTrade') !== r.trade)
+    if (!r || diceBusy || !tableDice.length || tableDice.some(x => !x.done) || !r.trade.isConnected || $('marketTrade') !== r.trade)
         return;
     const total = tableDice.reduce((a, x) => a + x.n, 0), value = r.base + total;
     if (!Number.isSafeInteger(value) || value < 0)
@@ -1398,7 +1462,7 @@ document.addEventListener('keydown', e => {
 function marketFitLayout() {
     scheduleMarketSpeech();
     const root=document.querySelector('#content .market-layout');
-    if (!root) return;
+    if(!root)return;if(root.classList.contains('shop25'))return fitCounter25();
     const left=root.children[0], scene=root.querySelector('.merchant-scene');
     if (!left || !scene) return;
     const target=left.getBoundingClientRect().bottom;
@@ -1407,4 +1471,5 @@ function marketFitLayout() {
     if (fit>=230) scene.style.height=fit+'px';
 }
 window.addEventListener('resize',()=>{if (document.querySelector('#content .market-layout')) requestAnimationFrame(marketFitLayout);});
+
 

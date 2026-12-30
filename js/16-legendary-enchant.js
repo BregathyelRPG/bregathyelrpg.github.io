@@ -1,4 +1,5 @@
 
+
 // Bregathyel 1.0.7: Enchant exclusivo animado nas 12 armas lendárias únicas.
 // A galeria, o catálogo, o baú e a mochila usam imageMarkup(x): SEM aura.
 // Densidade 160% e velocidade 180%: parâmetros aprovados na demonstração.
@@ -41,12 +42,21 @@ function equippedLegendaryMarkup(item){
   if(!UNIQUE_ENCHANT_PROFILES[slug])return imageMarkup(item);
   const src=itemArt(item);
   if(!src)return imageMarkup(item);
-  return `<span class="unique-enchant" data-unique-enchant="${slug}" aria-label="Arma lendária única equipada com aura mágica animada"><canvas class="unique-mist-behind" aria-hidden="true"></canvas><img class="item-art" data-aura="${aura86(item)}" data-forge-tint="${forgeTint22(item)}" src="${src}" alt=""><canvas class="unique-mist-front" aria-hidden="true"></canvas>${marks31(item)}</span>`;
+  return `<span class="unique-enchant" data-unique-enchant="${slug}" aria-label="Arma lendária única equipada com aura mágica animada"><canvas class="unique-mist-behind" aria-hidden="true"></canvas><img class="item-art" data-aura="${aura86(item)}" data-forge-tint="${forgeTint22(item)}"${metalLight25(item)} src="${src}" alt=""><canvas class="unique-mist-front" aria-hidden="true"></canvas>${marks31(item)}</span>`;
 }
 (function startLegendaryEnchants(){
   const SIZE=240, TAU=Math.PI*2, DENSITY=1.60, SPEED=1.80;
   const all=new Map();
   let running=false, previous=0, time=0;
+  let visibleCount=0,sweepQueued=false;
+  const visible=new Set();
+  const io=new IntersectionObserver(entries=>{
+    for(const e of entries){
+      if(e.isIntersecting&&all.has(e.target))visible.add(e.target);else visible.delete(e.target);
+    }
+    visibleCount=visible.size;
+    if(visibleCount&&!running&&!document.hidden){running=true;previous=0;requestAnimationFrame(frame)}
+  });
   const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
   const rgba=(rgb,a)=>`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${Math.max(0,Math.min(1,a))})`;
   function rand(n){const s=Math.sin(n*127.1+78.233)*43758.5453;return s-Math.floor(s)}
@@ -128,20 +138,26 @@ function equippedLegendaryMarkup(item){
     if(!back||!front||!image)return;
     for(const canvas of [back,front]){canvas.width=SIZE;canvas.height=SIZE}
     const B=back.getContext('2d'),F=front.getContext('2d');if(!B||!F)return;
-    const inst={el,image,key,profile,B,F,initialized:false};all.set(el,inst);
+    const inst={el,image,key,profile,B,F,initialized:false};all.set(el,inst);io.observe(el);
     const load=()=>{if(el.isConnected)scan(inst)};
     if(image.complete)load();else image.addEventListener('load',load,{once:true});
   }
   function reconcile(){
-    for(const [el] of all)if(!el.isConnected)all.delete(el);
+    for(const [el] of all)if(!el.isConnected){io.unobserve(el);visible.delete(el);all.delete(el)}
     document.querySelectorAll('.unique-enchant[data-unique-enchant]').forEach(setup);
-    if(all.size&&!running){running=true;previous=0;requestAnimationFrame(frame)}
+    if(visible.size&&!running&&!document.hidden){running=true;previous=0;requestAnimationFrame(frame)}
   }
   function frame(now){
-    if(!all.size||document.hidden){running=false;return}
-    if(previous)time+=Math.min((now-previous)/1000,.06);previous=now;
-    for(const inst of all.values())if(inst.el.isConnected&&inst.initialized)paint(inst);
-    if(all.size)requestAnimationFrame(frame);else running=false;
+    if(!visible.size||document.hidden){running=false;return}
+    if(!previous||now-previous>=32){
+      if(previous)time+=Math.min((now-previous)/1000,.10);previous=now;
+      const modal=document.querySelector('dialog[open]');
+      for(const el of visible){
+        const inst=all.get(el);
+        if(inst?.initialized&&el.isConnected&&(!modal||el.closest('dialog[open]')))paint(inst);
+      }
+    }
+    if(visible.size)requestAnimationFrame(frame);else running=false;
   }
   function paint(i){
     const {B,F,start,end,bounds,key}=i;
@@ -201,10 +217,19 @@ function equippedLegendaryMarkup(item){
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',begin,{once:true});else begin();
   function begin(){
-    const observer=new MutationObserver(reconcile);
+    const selector='.unique-enchant[data-unique-enchant]';
+    const observer=new MutationObserver(records=>{
+      if(sweepQueued)return;
+      for(const m of records){
+        if([...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector)))){
+          sweepQueued=true;requestAnimationFrame(()=>{sweepQueued=false;reconcile()});break;
+        }
+      }
+    });
     observer.observe(document.body,{subtree:true,childList:true});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)reconcile()});
     reconcile();
   }
 })();
+
 

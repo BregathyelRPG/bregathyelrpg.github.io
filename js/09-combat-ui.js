@@ -1,4 +1,5 @@
 
+
 // ==============================================================================
 // CARTAS DE COMBATE E EFEITOS VISUAIS
 // ==============================================================================
@@ -348,7 +349,7 @@ function tcgConsumptionInfo(c) {
     ].filter(Boolean).join(' · ');
 }
 
-function tcgItemInfo(w) {
+function tcgItemInfo(w) {if(w.alchemy25)return itemDetails(w);
     return [
         itemDetails(w), w.attribute ? 'Atributo: ' + w.attribute : '', w.ammo?.enabled ? `Munição: ${w.ammo.current}/${w.ammo.max} · ${w.ammo.cost || 1} por ataque` : '', w.charges?.enabled ? `Cargas: ${w.charges.current}/${w.charges.max} · ${w.charges.trigger || ''} · ${w.charges.activation || ''}` : '', ...(w.effects || []).map(tcgEffectInfo), w.category === 'Consumíveis' && w.consumption ? tcgConsumptionInfo(w.consumption) : ''
     ].filter(Boolean).join('\n');
@@ -730,4 +731,5 @@ arenaDialog.addEventListener('click',e=>{
         e.preventDefault();e.stopImmediatePropagation();
     }
 },true);
+
 

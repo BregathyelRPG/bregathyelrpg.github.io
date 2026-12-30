@@ -1,4 +1,5 @@
 
+
 // ==============================================================================
 // ARENA — encontros, iniciativa, ataques e condições
 // ==============================================================================
@@ -909,7 +910,7 @@ function arenaAttackOptions(x) {
         return [];
     const wi = names.indexOf(w.attribute), i = w.attack === 'Físico' ? 2 : w.attack === 'Distância' ? 3 : wi >= 3 ? wi + 1 : 4, stat = combatStat(p, i), charged = chargeReady(w);
     return [{
-            key: 'weapon', name: itemName813(w), dice: w.damage, hit: stat.mod + stat.level + powerBonus(x, 'Acerto') + powerModDelta(x, stat.attribute), target: 'Inimigos', requiresHit: true, cost: 0, weapon: w, blocked: stat.blocked, charged, extraDamage: charged ? w.charges.damage : null, fixed: forgeLevel(w) + equipmentBonus(p, 'Dano') + powerBonus(x, 'Dano')
+            key: 'weapon', name: itemName813(w), dice: w.damage, hit: stat.mod + stat.level + powerBonus(x, 'Acerto') + powerModDelta(x, stat.attribute), target: 'Inimigos', requiresHit: true, cost: 0, weapon: w, blocked: stat.blocked, charged, extraDamage: charged ? w.charges.damage : null, fixed: forgeLevel(w) + (w.drake25===17?5:0) + equipmentBonus(p, 'Dano') + powerBonus(x, 'Dano')
         }];
 }
 
@@ -972,13 +973,13 @@ function arenaAttackOpen(preselected = null) {
 }
 
 function arenaDamageDice(o, crit) {
-    const dice = [];
+    const dice = [];if(o.oil25===13)dice.push(8,8);
     for (const d of DICE_KINDS) {
         let n = Math.max(0, Math.trunc(number(o.dice?.[d]))) + Math.max(0, Math.trunc(number(o.extraDamage?.[d])));
         for (let j = 0; j < Math.min(161, n * (crit ? 2 : 1)) && dice.length < 161; j++)
             dice.push(d);
     }
-    return { dice, fixed: number(o.dice?.fixed) + number(o.extraDamage?.fixed) + number(o.fixed) };
+    return { dice, fixed: number(o.dice?.fixed) + number(o.extraDamage?.fixed) + number(o.fixed)+(o.oil25===8?4:o.oil25===9?6:0) };
 }
 
 function maxTargets213(o){
@@ -992,7 +993,7 @@ function arenaAttackStart(a, x, t, o, others=[]) {
     if(!attackSelection213(a,x,o,[t,...others]))return;
     if ($('diceDialog').open || arenaAttackPending || !conditionCanAct(a, x) || !arenaAttackTargets(a, x, o).includes(t) || o.blocked || arenaData(x).mp < number(o.cost) || number(x.cooldowns?.[o.key]) > 0)
         return;
-    const d = arenaDamageDice(o, true);
+    const d = arenaDamageDice({...o,oil25:o.weapon?.oil25}, true);
     if (d.dice.length > 160)
         return toast('Ataque com dados demais. Ajuste o cadastro.');
     openRoll();
@@ -1002,6 +1003,7 @@ function arenaAttackStart(a, x, t, o, others=[]) {
     o = { ...o, hit: o.hit + (o.requiresHit ? number(focus?.focus) : 0) };
     if (focus && o.requiresHit)
         conditionRemove(a, x, 'Concentrando', 'consumido pelo ataque');
+    if(o.weapon?.oil25){o.oil25=o.weapon.oil25;delete o.weapon.oil25;}
     const r = arenaAttackPending = { a, x, t, o, others:[...others], phase: 'hit', sum: 0, maxDie: false, effectArmed: !!o.weapon?.chargeArmed };
     $('diceTitle').textContent = 'Ataque — ' + arenaData(x).name + ' → ' + arenaData(t).name;
     $('dicePick').hidden = true;
@@ -1131,7 +1133,7 @@ function arenaAttackFinishDamage(r) {
     else if (before > after)
         playResourceSound('damage');
     arenaAttackSummary(`Dados: ${r.sum} ${sign(r.fixed)} fixo${conditionHas(r.x, 'Exausto') ? ' −5 exaustão' : ''} · ${d.name}: ${before} → ${after} PV`, damage);
-    beastHit213(r,before-after);
+    beastHit213(r,before-after);if(after>0&&r.o.oil25)alStrike(r);
     effectDispatch(r, true, before - after);
     finishTarget213(r);
 }
@@ -1206,6 +1208,12 @@ function clockRound(a) {
     const completed = number(a.round) - 1;
     for (const x of a.participants) {
         clockTickCooldown(x, 'Rodadas');
+        if(x.kind==='player'&&arenaPlayer(x)){
+          const shield=equipment(arenaPlayer(x))[5];
+          if(shield?.guard25&&activeEquipment(arenaPlayer(x)).includes(shield)&&--shield.guard25.left<=0){
+           delete shield.guard25;arenaLog(a,shield.name+' · proteção encerrada.');
+          }
+        }
         for (const v of [...conditionList(x)]) {
             if (clockUnit(v.durationUnit) === 'Rodadas' && v.remaining != null && number(v.roundApplied) < completed) {
                 v.remaining--;
@@ -1807,6 +1815,32 @@ function powerWeaponOpen(a) {
     powerDialog.showModal();
 }
 
+function casting25(u,s,kind){
+ if(kind!=='spell'||u?.kind!=='player'||!powerList(u,'spell').some(v=>v.id===s?.id))return null;
+ return activeWeapon(arenaPlayer(u));
+}
+function arcane25(w){return w?forgeLevel(w)+(w.drake25===17?5:0):0}
+function offensive25(e){return ['Dano independente','Dano adicional à arma'].includes(e.kind)}
+// One bonus per recipient, even for compound spells. Oils stay on the original target.
+function cast25(w,s,primary){
+ const seen=new Set(),bonus=arcane25(w);
+ let oil=primary&&s?.type==='Ofensiva'?w?.oil25:0;
+ if(oil)delete w.oil25;
+ return (target,e,armed=false)=>{
+   const damage=offensive25(e),heal=e.kind==='Restaurar PV';
+   let add=0,used=0;
+   if(w&&(damage||heal)){
+     if(!seen.has(target.id))add=bonus;
+     seen.add(target.id);
+     if(armed)add-=bonus;
+     if(oil&&damage&&target===primary){
+        used=oil;oil=0;
+        add+=used===8?4:used===9?6:0;
+     }
+   }
+   return {add,used};
+ }
+}
 function powerList(x, kind) {
     if (!x)
         return [];
@@ -1830,7 +1864,7 @@ function powerBuffs(x) {
 }
 
 function powerBonus(x, k) {
-    return gearBonus81(x,k)+powerBuffs(x).reduce((n, b) => n + (b.kind === k ? number(b.amount) : 0), 0);
+    return gearBonus81(x,k)+powerBuffs(x).filter(b=>!b.shield25||x.kind==='player'&&activeEquipment(arenaPlayer(x)).some(g=>g.id===b.shield25)).reduce((n, b) => n + (b.kind === k ? number(b.amount) : 0), 0);
 }
 
 function powerAttr(x, k) {
@@ -1903,11 +1937,28 @@ function powerOpen(kind, preselected = null) {
         f.querySelector('.power-tiles').hidden = true;
     function draw() {
         const q = powerProfile(x, s), effects = powerEffects(q), err = powerBlocked(x, s, kind);
+        const staff=casting25(x,s,kind),damage=effects.some(offensive25),heal=effects.some(e=>e.kind==='Restaurar PV');
+        const oils=damage&&s.type==='Ofensiva'&&staff?.oil25;
+        const buffs=[(damage||heal)&&arcane25(staff)?'Aprimoramento +'+arcane25(staff):'',oils?alName[oils]:''].filter(Boolean).join(' · ');
         f.querySelectorAll('[data-power-select]').forEach((b, i) => b.classList.toggle('selected', list[i] === s));
-        $('powerFields').innerHTML = `<h3>${esc(s.name)}</h3><p>${esc(s.description || '')}</p>${kind === 'skill' && passiveIsOn(x, s) ? '<button type="button" data-passive-off>Desativar habilidade</button>' : ''}<small>${esc(q.costType === 'Nenhum' ? 'Sem custo' : q.cost + ' ' + q.costType)}${q.cooldown?' · Recarga: '+clockText(q.cooldown,q.cooldownUnit):''}${kind === 'spell' ? '' : ' · ' + esc(q.durationMode || 'Instantânea')}</small>${kind === 'skill' && q.attackCount > 1 ? multiTargetMarkup(a, x, s, q, effects) : effects.map((e, i) => {
+        $('powerFields').innerHTML = `<h3>${esc(s.name)}</h3>${buffs?'<small style="color:#ffd891">'+esc(buffs)+'</small>':''}<p>${esc(s.description || '')}</p>${kind === 'skill' && passiveIsOn(x, s) ? '<button type="button" data-passive-off>Desativar habilidade</button>' : ''}<small>${esc(q.costType === 'Nenhum' ? 'Sem custo' : q.cost + ' ' + q.costType)}${q.cooldown?' · Recarga: '+clockText(q.cooldown,q.cooldownUnit):''}${kind === 'spell' ? '' : ' · ' + esc(q.durationMode || 'Instantânea')}</small>${kind === 'skill' && q.attackCount > 1 ? multiTargetMarkup(a, x, s, q, effects) : effects.map((e, i) => {
             const ts = powerTargets(a, x, s, kind, e), all = kind === 'skill' && e.target.startsWith('Todos') || kind === 'spell' && s.targetMode === 'Todos os permitidos', multi = kind === 'spell' && s.multiple && s.targetMode !== 'Todos os permitidos' && powerTargetRule(e, s, kind) !== 'self';
             return `<fieldset data-power-effect="${i}"><legend>${esc(kind === 'spell' ? spellEffectText(e) : skillEffectText(e))}</legend>${ts.map((t, j) => `<label class="power-target"><input type="${multi || all ? 'checkbox' : 'radio'}" name="power${i}" value="${esc(t.id)}" ${all || j === 0 ? 'checked' : ''} ${all ? 'disabled' : ''}>${esc(arenaData(t).name)} · PV ${arenaData(t).hp}/${arenaData(t).maxHP}</label>`).join('') || '<small>Nenhum alvo disponível.</small>'}${multi ? `<small>Até ${Math.max(1, number(s.maxTargets))} alvos.</small>` : ''}</fieldset>`;
         }).join('')}`;
+        if(oils){
+          for(const box of f.querySelectorAll('[data-power-effect]')){
+            if(!offensive25(effects[+box.dataset.powerEffect]))continue;
+            const inputs=[...box.querySelectorAll('input')];
+            let seq=1;
+            const mark=()=>{
+              box.querySelector('.main25')?.remove();
+              const first=inputs.filter(v=>v.checked).sort((a,b)=>+a.dataset.order25-+b.dataset.order25)[0];
+              if(first&&inputs.length>1)first.parentElement.insertAdjacentHTML('beforeend','<b class="main25" style="color:#ffd17b"> · Principal</b>');
+            };
+            inputs.forEach(v=>{v.dataset.order25=0;v.onchange=()=>{v.dataset.order25=seq++;mark()}});
+            mark();break;
+          }
+        }
         $('powerError').textContent = err;
         f.querySelector('[type=submit]').disabled = !!err;
     }
@@ -1939,7 +1990,7 @@ function powerOpen(kind, preselected = null) {
             powerExecute(a, x, s, kind, groups[0], groups);
             return;
         }
-        const jobs = effects.map((effect, i) => ({ effect, targets: [...f.querySelectorAll(`[name="power${i}"]:checked`)].map(v => a.participants.find(t => t.id === v.value)).filter(t => powerTargets(a, x, s, kind, effect).includes(t)) }));
+        const jobs = effects.map((effect, i) => ({ effect, targets: [...f.querySelectorAll(`[name="power${i}"]:checked`)].sort((a,b)=>number(a.dataset.order25)-number(b.dataset.order25)).map(v => a.participants.find(t => t.id === v.value)).filter(t => powerTargets(a, x, s, kind, effect).includes(t)) }));
         if (jobs.some(j => !j.targets.length || kind === 'spell' && s.multiple && s.targetMode !== 'Todos os permitidos' && j.targets.length > Math.max(1, number(s.maxTargets)))) {
             $('powerError').textContent = 'Selecione os alvos dentro do limite.';
             return;
@@ -2057,6 +2108,10 @@ async function powerExecute(a, x, s, kind, jobs, attackGroups = null) {
             clockCooldown(x, k, q.cooldown, q.cooldownUnit);
         arenaLog(a, `${d.name} usou ${s.name}${q.cost ? ' · custo ' + q.cost + ' ' + q.costType : ''}.`);
         persist();
+        const castingWeapon=casting25(x,s,kind);
+        const primary=jobs.find(j=>offensive25(j.effect))?.targets[0];
+        const applyCast=cast25(castingWeapon,s,primary);
+        if(castingWeapon)persist();
         const groups = attackGroups || [jobs];
         for (let shot = 0; shot < groups.length; shot++) {
             if (!arenaAlive(x) || conditionHas(x, 'Caído'))
@@ -2143,13 +2198,17 @@ async function powerExecute(a, x, s, kind, jobs, attackGroups = null) {
                     const stageLabel=offensive?'Dano':'Recuperação';
                     await powerPause(ds.length?`${stageLabel} · ${base} ${sign(fixed)}`:(offensive?'Dano fixo':'Recuperação fixa'),base+fixed);
                     for (const { t, crit } of targets) {
-                        const extra = crit && offensive ? await powerDice(`${s.name} — crítico em ${arenaData(t).name}`, ds) : [], sum = base + fixed + extra.reduce((n, v) => n + v.n, 0);
+                        const {add,used}=applyCast(t,e,!!opt&&e.kind==='Dano adicional à arma');
+                        const fire=used===13?(await powerDice('Fogo · '+arenaData(t).name,[8,8])).reduce((n,v)=>n+v.n,0):0;
+                        const extra = crit && offensive ? await powerDice(`${s.name} — crítico em ${arenaData(t).name}`, ds) : [], sum = base + fixed + extra.reduce((n, v) => n + v.n, 0)+add+fire;
+                        if(add||used)arenaLog(a,arenaData(t).name+' · '+[add?'Bônus '+sign(add):'',used===13?'Fogo +'+fire:used?alName[used]:''].filter(Boolean).join(' · '));
                         if (offensive) {
                             const damage = Math.max(0, sum - (conditionHas(x, 'Exausto') ? 5 : 0)), { before, after } = conditionDamage(a, t, damage, [...rolls, ...extra].some(v => v.n === v.d), crit, { source: x.id, style: fxPowerStyle(s, e, opt), reaction: false });
                             arenaLog(a, `${arenaData(t).name}: ${before - after} de dano (${before} → ${after} PV).`);
                             effectCredit(a, x, t, before, after);
                             if (before > after && after > 0)
                                 playResourceSound('damage');
+                            if(after>0&&used)alStrike({a,x,t,o:{oil25:used}});
                             if (e.kind === 'Dano adicional à arma' && !weaponTargets.has(t.id)) {
                                 weaponTargets.add(t.id);
                                 effectDispatch({ a, x, t, o: opt, effectArmed: armed, critical: crit }, true, before - after);
@@ -2173,7 +2232,7 @@ async function powerExecute(a, x, s, kind, jobs, attackGroups = null) {
                         else if (e.kind === 'Bônus de atributo/estatística')
                             powerPutBuff(a, x, t, s, kind, q, e);
                         else if (e.kind === 'Efeito narrativo')
-                            arenaLog(a, `${s.name}: ${e.details || 'efeito narrativo a critério do mestre'}.`);
+                            arenaLog(a, `${s.name}: ${e.details || 'efeito narrativo'}.`);
                     }
                 persist();
             }
@@ -2475,7 +2534,7 @@ async function autoExecute(a, x, s, q, trigger, eventTarget, eventCritical, jobs
                     else if (e.kind === 'Bônus de atributo/estatística')
                         powerPutBuff(a, x, t, s, 'skill', q, e);
                     else if (e.kind === 'Efeito narrativo')
-                        arenaLog(a, `${s.name}: ${e.details || 'efeito narrativo a critério do mestre'}.`);
+                        arenaLog(a, `${s.name}: ${e.details || 'efeito narrativo'}.`);
                 }
             persist();
         }
@@ -2581,7 +2640,7 @@ document.addEventListener('close', autoPromptLater, true);
 // ==============================================================================
 // ARENA — consumíveis e desfecho da batalha
 // ==============================================================================
-function combatConsumable212(item){
+function combatConsumable212(item){if(item?.alchemy25)return item.alchemy25>4&&alSlot(item.alchemy25)<0;
     return usableConsumableItem(item)&&!food212(item);
 }
 function arenaConsumableItems(p){
@@ -2604,7 +2663,7 @@ function arenaConsumablesOpen(a, preselected = null) {
     function draw() {
         const c = usableConsumableEffect(selected.item)||{}, type = c.type || 'Narrativo';
         f.querySelectorAll('[data-consumable]').forEach((b, i) => b.classList.toggle('selected', items[i] === selected));
-        $('consumableFields').innerHTML = `<h3>${esc(selected.item.name)}</h3><p>${esc(itemDetails(selected.item))}</p><label>Quem recebe?<select name="target">${a.participants.filter(t => t.side === x.side && (arenaAlive(t) || type === 'Restaurar PV')).map(t => `<option value="${esc(t.id)}" ${t === x ? 'selected' : ''}>${esc(arenaData(t).name)} · PV ${arenaData(t).hp}/${arenaData(t).maxHP} · PM ${arenaData(t).mp}/${arenaData(t).maxMP}</option>`).join('')}</select></label><div id="arenaCleanseChoices"></div>`;
+        $('consumableFields').innerHTML = `<h3>${esc(selected.item.name)}</h3><p>${esc(itemDetails(selected.item))}</p><label>Quem recebe?<select name="target">${a.participants.filter(t => (!selected.item.alchemy25||t===x)&&t.side === x.side && (arenaAlive(t) || type === 'Restaurar PV')).map(t => `<option value="${esc(t.id)}" ${t === x ? 'selected' : ''}>${esc(arenaData(t).name)} · PV ${arenaData(t).hp}/${arenaData(t).maxHP} · PM ${arenaData(t).mp}/${arenaData(t).maxMP}</option>`).join('')}</select></label><div id="arenaCleanseChoices"></div>`;
         function drawCleanse() {
             const box = $('arenaCleanseChoices');
             if (!box || type !== 'Remover condições') return;
@@ -2650,6 +2709,7 @@ async function arenaConsume(a, x, t, index, id) {
     const item = bag(p)[index];
     if (!combatConsumable212(item) || item.id !== id || powerRun || $('diceDialog').open || !conditionCanAct(a, x) || t.side !== x.side)
         return;
+    if(item.alchemy25)return t===x?alUse(p,index,a,x):toast('Uso pessoal.');
     const cons = usableConsumableEffect(item)||{}, type = cons.type || 'Narrativo';
     if (!arenaAlive(t) && type !== 'Restaurar PV')
         return;
@@ -2705,7 +2765,7 @@ async function arenaConsume(a, x, t, index, id) {
         else if (type === 'Bônus temporário')
             powerPutBuff(a, x, t, item, 'consumível', { durationMode: clockUnit(cons.durationUnit), duration: Math.max(1, number(cons.duration)) }, { bonusKind: cons.bonusKind, amount: number(cons.bonusAmount) });
         else if (type === 'Narrativo')
-            arenaLog(a, `${item.description || 'Efeito narrativo a critério do mestre'}.`);
+            arenaLog(a, `${item.description || 'Efeito narrativo'}.`);
         // Uma poção combina seu efeito principal com os efeitos extras de
         // raridade, sem mudar os efeitos das poções tradicionais.
         for(const e of (Array.isArray(cons.extraEffects)?cons.extraEffects:[])){
@@ -3112,5 +3172,6 @@ function restShowSummary(results) {
 }
 
 // Revisão de estabilidade e documentação — 0.7.0.
+
 
 

@@ -1,3 +1,4 @@
+
 // Bregathyel 0.9.2: somente apresentação. Não altera regras de jogo.
 (() => {
   'use strict';
@@ -31,17 +32,16 @@
     }
     x.onclick = () => { if (original.isConnected) original.click(); };
   };
-  const updateDialogs = () => document.querySelectorAll('dialog').forEach(decorateDialog);
-  let pending = false;
-  const observer = new MutationObserver(() => {
-    if (!pending) {
-      pending = true;
-      queueMicrotask(() => { pending = false; updateDialogs(); });
+  const observer = new MutationObserver(records=>{
+    const dirty=new Set();
+    for(const m of records){
+     const d=m.target.closest?.('dialog');
+     if(d?.open&&!m.target.closest?.('.tiles25,.lib-content-grid,.bag,.unique-enchant')&&(m.type==='attributes'||m.target===d||[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&!n.matches('.v092-dialog-close')&&(n.matches('button')&&isClose(n)||[...n.querySelectorAll('button')].some(isClose)))))dirty.add(d);
     }
+    dirty.forEach(decorateDialog)
   });
-  updateDialogs();
-  observer.observe(document.body, { childList: true, subtree: true });
-
+  document.querySelectorAll('dialog[open]').forEach(decorateDialog);
+  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
   // A faixa de atributos permite rolagem horizontal; tooltip precisa sair dela
   // para não ser recortado. Os valores vêm do mesmo HTML já calculado por heroStats.
   const stats = document.getElementById('stats');
@@ -93,3 +93,4 @@
     if (active && !stats.contains(e.target)) hide();
   });
 })();
+

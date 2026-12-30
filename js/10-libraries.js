@@ -1,4 +1,5 @@
 
+
 // ==============================================================================
 // BIBLIOTECAS DE CONTEÚDO
 // ==============================================================================
@@ -285,7 +286,7 @@ function libMarketValidate(doc) {
             if (!n || typeof n !== 'object' || Array.isArray(n) || typeof n.name !== 'string' || !n.name.trim() || n.name.length > 120 || !merchantTypes.includes(n.type))
                 throw Error('Comerciante inválido.');
             if (n.photo && (typeof n.photo !== 'string' || !safeArt(n.photo))) throw Error('Imagem de comerciante inválida.');
-            if (!Array.isArray(n.stock) || n.stock.length > 20 || !n.stock.every(x => x === null || x && typeof x === 'object' && !Array.isArray(x)))
+            if (!Array.isArray(n.stock) || n.stock.length > 10000 || !n.stock.every(x => x === null || x && typeof x === 'object' && !Array.isArray(x)))
                 throw Error('Estoque inválido.');
             if (!Array.isArray(n.coins) || n.coins.length !== 3 || !n.coins.every(v => Number.isSafeInteger(v) && v >= 0))
                 throw Error('Moedas inválidas.');
@@ -300,7 +301,7 @@ function libMarketValidate(doc) {
             }
             check(plain);
             return { id: itemId(), name: n.name.trim(), type: n.type, region: name,
-                photo: n.photo || '', stock: plain.stock, prices: plain.prices && typeof plain.prices === 'object' && !Array.isArray(plain.prices) ? plain.prices : {},
+                policy25:shopPolicy25(plain),photo: n.photo || '', stock: plain.stock, prices: plain.prices && typeof plain.prices === 'object' && !Array.isArray(plain.prices) ? plain.prices : {},
                 coins: n.coins, guards: Array.isArray(n.guards) ? n.guards : [], guardRefs: Array.isArray(n.guardRefs) ? n.guardRefs : [] };
         });
         return {name, merchants};
@@ -369,7 +370,7 @@ libMarketDialog.addEventListener('click', async e => {
         let name=old+' (cópia)', i=2;
         while(taken.has(name.toLocaleLowerCase('pt-BR'))){name=old+' ('+(i++)+')';}
         if(name.length>60)return libMarketDialog.querySelector('#libMarketError').textContent='Nome muito longo para duplicar.';
-        if(commitMarket(s=>{s.market.regions.push(name);s.market.npcs.push(...r.merchants.map(n=>({...cloneItem(n),id:itemId(),region:name})));})){libMarketRegionOpen(name);libDraw();}
+        if(commitMarket(s=>{s.market.regions.push(name);s.market.npcs.push(...r.merchants.map(n=>({...cloneItem(n),id:itemId(),region:name,week25:undefined,stock:[],prices:{}})));})){libMarketRegionOpen(name);libDraw();}
     } else if (b.hasAttribute('data-lib-merchant-new') || b.hasAttribute('data-lib-merchant')) {
         marketRegion=old;
         const n=b.dataset.libMerchant ? market().npcs.find(x=>x.id===b.dataset.libMerchant) : null;
@@ -888,7 +889,9 @@ function libGive(k, x) {
 libDialog.addEventListener('input', e => {
     if (e.target.id === 'libSearch') {
         libQuery = e.target.value;
-        libRows();
+        clearTimeout(libDialog.filterTimer25);
+        const kind=libKind,source=libSource;
+        libDialog.filterTimer25=setTimeout(()=>{if(libDialog.open&&kind===libKind&&source===libSource)libRows()},90);
     }
 });
 libDialog.addEventListener('change', async (e) => {
@@ -1025,4 +1028,5 @@ document.addEventListener('click', e => {
 
 // Ao fechar o editor de comerciante, a aba Mercado reflete o estado salvo.
 marketDialog.addEventListener('close', () => { if (libDialog.open && libKind === 'market') libDraw(); });
+
 

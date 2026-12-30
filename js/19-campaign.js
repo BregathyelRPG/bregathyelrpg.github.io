@@ -1,4 +1,5 @@
 
+
 'use strict';
 // v1.1.14 — Cada campanha tem seu nome e uma linha de progresso independente.
 // Bibliotecas do mestre são mantidas; recompensas físicas, aventureiros e registros
@@ -52,6 +53,7 @@ function campaignNewState(newName,previous=state){
  const oldMarket=previous.market||{};
  const npcs=Array.isArray(oldMarket.npcs)?cloneItem(oldMarket.npcs):[];
  for(const n of npcs){
+   delete n.week25;
    if(Array.isArray(n.stock))n.stock=n.stock.map(x=>x&&isHiddenLegendaryTreasure(x)?null:x);
  }
  const m={...oldMarket,npcs,regions:cloneItem(oldMarket.regions||['Padrão']),
@@ -107,7 +109,7 @@ async function campaignStartNew(newName){
  try{await Store.flush();}
  catch(err){adoptLoadedState(before);throw Error('Falha ao salvar a nova campanha. Os dados anteriores foram restaurados.');}
  tab=0;
- marketView='mine';marketNpc='';marketPage=0;caravanPage=0;
+ marketView='npcs';marketNpc='';marketPage=0;caravanPage=0;
  if(typeof chestReservedLegendKeys!=='undefined')chestReservedLegendKeys.clear();
  marketInit();render();
  return true;
@@ -135,4 +137,5 @@ function campaignNewOpen(){
  };
  if(!dlg.open)dlg.showModal();
 }
+
 

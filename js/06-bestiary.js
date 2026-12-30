@@ -1,4 +1,5 @@
 
+
 // ==============================================================================
 // BESTIÁRIO
 // ==============================================================================
@@ -261,7 +262,7 @@ function beastStandardModels() {
         beast.learnedSkills = abilities.map(n => SKILL_LIBRARY.find(x => x.name === n)).filter(Boolean).map(x => beastTuneSkill(x, level));
         const neededPM = beastRequiredPM(beast);
         if (neededPM > 0) beast.mp = Math.max(beast.mp, neededPM * 2, level * 3);
-        return tunePreset213(beast,idx);
+        beast.loot25=rules25(beast);return tunePreset213(beast,idx);
     });
 }
 
@@ -300,6 +301,7 @@ function beastForm() {
     beastDialog.innerHTML = `<form id="beastForm"><h2>${bestiary().some(b => b.id === x.id) ? 'Editar' : 'Cadastrar'} criatura</h2><div class="beast-heading"><img id="beastPreview" src="${beastImage(x)}" alt="Retrato"><div>${field('Nome', 'name', x.name, 'text', 'required maxlength="120"')}<button type="button" data-beast-art>Usar arte já existente</button><label>Enviar imagem<input id="beastUpload" type="file" accept="image/*"></label></div></div><div class="beast-fields">${[['Nível', 'level', 1], ['PV máximo', 'hp', 1], ['PM máximo', 'mp', 0], ['CA', 'ca', 0], ['Iniciativa (bônus)', 'initiative', null], ['Deslocamento (m)', 'movement', 0]].map(([l, k, m]) => field(l, k, x[k], 'number', `required step="1" ${m === null ? '' : 'min="' + m + '"'}`)).join('')}</div><div class="beast-balance-tools"><button type="button" data-beast-balance>Balancear para este nível</button><small>Ajusta os atributos e poderes desta ficha ao nível escolhido.</small></div><h3>Atributos</h3><div class="beast-fields">${names.map((n, i) => field(n, 'a' + i, x.attrs[i], 'number', 'required min="1" step="1"')).join('')}</div><label>Descrição<textarea name="description" rows="2">${esc(x.description)}</textarea></label>${`<section class="beast-section"><div class="beast-top"><h3>Equipamentos e consumíveis (${(x.equipment || []).length})</h3><button type="button" data-beast-equipment-add>+ Adicionar modelo</button></div>${(x.equipment || []).map((a,i) => `<div class="beast-entry"><span>${esc(a.name)} · ${esc(a.category)}${a.arenaGear?' · <b>Arena</b>':''}${a.category==='Armas'&&a.basicAttack!==false?' · '+esc(diceText(a.damage)):['Armaduras','Escudos'].includes(a.category)?' · CA '+sign(number(a.ca)):''}</span><button type="button" data-beast-gear-edit="${i}">Editar</button><button type="button" data-beast-equipment-remove="${i}">Remover</button></div>`).join('') || '<small>Nenhum cadastrado.</small>'}</section>`}${[['Ataques', 'attacks', 'attack'], ['Habilidades', 'learnedSkills', 'skill'], ['Magias', 'learnedSpells', 'spell']].map(([label, key, kind]) => `<section class="beast-section"><div class="beast-top"><h3>${label} (${x[key].length})</h3><button type="button" data-beast-add="${kind}">+ Adicionar</button></div>${x[key].map((a, i) => `<div class="beast-entry ${kind !== 'attack' ? 'beast-power-entry' : ''}" ${kind !== 'attack' ? `data-beast-preview-kind="${kind}" data-index="${i}"` : ''}><span>${esc(a.name)}${kind === 'attack' ? ` · ${sign(a.hitBonus)} acerto · ${esc(diceText(a.dice))} dano` : ''}</span><button type="button" data-beast-action="${kind}" data-index="${i}">Editar</button><button type="button" data-beast-remove="${kind}" data-index="${i}">Remover</button></div>`).join('') || '<small>Nenhum cadastrado.</small>'}</section>`).join('')}<p id="beastError" role="alert"></p><div class="beast-bottom"><button type="submit">Salvar criatura</button>${bestiary().some(b => b.id === x.id) ? '<button type="button" data-beast-duplicate>Duplicar</button><button type="button" data-beast-delete>Excluir</button>' : ''}<button type="button" data-beast-back>Cancelar</button></div></form>`;
     if(beastDialog.dataset.npcEditor)npcEditorSetup(x);
     else {
+      lootEditor25(x);
       const group=$('beastForm').querySelector('.beast-heading>div')
       const field=document.createElement('label')
       field.innerHTML='Categoria<select name="family32"><option value="">Automática pela arte</option>'+families32.map(v=>'<option '+(x.family32===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'
@@ -723,5 +725,6 @@ beastDialog.addEventListener('submit', e => {
     toast('Criatura salva.');
 });
 // Arena — estrutura de encontros e turnos (v0.8.2).
+
 
 

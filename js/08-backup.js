@@ -1,4 +1,5 @@
 
+
 // ==============================================================================
 // PERSISTÊNCIA — backup, campanha e tutorial
 // ==============================================================================
@@ -163,7 +164,7 @@ function validateCampaign(doc) {
         bad('Mercado.');
     const npcs = new Set();
     for (const n of m.npcs) {
-        if (!n || !id(n.id) || npcs.has(n.id) || typeof n.name !== 'string' || !Array.isArray(n.stock) || n.stock.length > 9 || !validMoney(n.coins))
+        if (!n || !id(n.id) || npcs.has(n.id) || typeof n.name !== 'string' || !Array.isArray(n.stock) || n.stock.length > 10000 || !validMoney(n.coins))
             bad('comerciante.');
         npcs.add(n.id);
     }
@@ -351,7 +352,7 @@ async function restoreCampaign(doc) {
         throw new Error('Falha ao restaurar no armazenamento. A campanha anterior foi mantida.');
     }
     tab = 0;
-    marketView = 'mine';
+    marketView = 'npcs';
     marketNpc = '';
     marketPage = 0;
     marketInit();
@@ -427,22 +428,6 @@ function tutorialOpen() {
     d.showModal();
 }
 
-function refreshAnnounce(f) {
-    const x = bag(c())[Number(f.elements.slot.value)], q = f.elements.quantity, max = x ? (stackable(x) ? number(x.quantity) : 1) : 0;
-    q.max = String(max);
-    q.readOnly = max === 1;
-    if (max === 1)
-        q.value = '1';
-    const v = Number(q.value), ok = !!x && Number.isSafeInteger(v) && v >= 1 && v <= max;
-    q.setCustomValidity(ok ? '' : `Informe uma quantidade entre 1 e ${max}.`);
-    f.querySelector('#announceAvailable').textContent = `Disponíveis: ${max}`;
-    f.querySelector('#announceError').textContent = ok ? '' : `Informe uma quantidade entre 1 e ${max}.`;
-    f.querySelector('[type=submit]').disabled = !ok;
-    f.querySelector('[data-qty-step="-1"]').disabled = v <= 1;
-    f.querySelector('[data-qty-step="1"]').disabled = v >= max;
-    f.querySelector('[data-qty-max]').disabled = max <= 1;
-    return ok;
-}
 $('attributes').addEventListener('click', e => {
     const b = e.target.closest('[data-attribute-test]');
     if (!b || $('diceDialog').open)
@@ -619,10 +604,11 @@ itemDialog.addEventListener('change', () => {
     if (f)
         refreshItemFields(f);
 });
-const formObserver = new MutationObserver(() => {
+const formObserver = new MutationObserver(records => {
+    const edited=new Set(records.map(m=>m.target.closest?.('dialog')).filter(Boolean));
     for (const id of ['itemForm', 'spellForm', 'skillForm', 'beastForm']) {
         const f = $(id);
-        if (f) {
+        if (f&&edited.has(f.closest('dialog'))) {
             refreshHelp(f);
             if (id === 'itemForm')
                 refreshItemFields(f);
@@ -664,5 +650,6 @@ function multiReadTargets(f, a, x, s, q, effects) {
 Object.assign(fieldHints, {
     basicAttack: 'Desmarque para armas destinadas somente à conjuração, como grimórios.', attackCount: 'Número de ataques independentes por uso. Cada ataque tem seu próprio acerto, dano e crítico.', attackDistribution: 'Define se os ataques podem repetir o alvo.', ammoPerAttack: 'Se marcado, gasta a munição exigida pela arma em cada ataque; caso contrário, gasta uma vez por ação.'
 });
+
 
 

@@ -1,10 +1,11 @@
 
+
 function isClassicSheet(){return document.documentElement.classList.contains('classic-sheet')}
 (()=>{
  const key='bregathyel.sheetLayout.v1', choice=document.getElementById('sheetLayout');
  function apply(){
    document.documentElement.classList.toggle('classic-sheet',choice.value==='classic');
-   document.querySelectorAll('link[data-lateral-css]').forEach(el=>el.media=isClassicSheet()?'not all':'all');
+   document.querySelectorAll('[data-lateral-css]').forEach(el=>el.media=isClassicSheet()?'not all':'all');
  }
  try{if(localStorage.getItem(key)==='classic')choice.value='classic'}catch{}
  apply();
@@ -16,3 +17,4 @@ function isClassicSheet(){return document.documentElement.classList.contains('cl
    renderTab();
  });
 })();
+

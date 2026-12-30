@@ -1,3 +1,4 @@
+
 (()=>{
 document.addEventListener('cancel',e=>{if(e.target.matches?.('#forgeDialog.fg-working'))e.preventDefault()},true)
 const dlg=document.createElement('dialog');dlg.id='realm';document.body.append(dlg)
@@ -531,6 +532,7 @@ function settle38(to){
 }
 // Fechar os meses anteriores à entrega sem cobrar manutenção de tropas em treino.
 function month28(from,to){
+ if(to>from&&Math.floor(to/7)>Math.floor(from/7))shopCycle25(market(),to,from);
  if(to<=from)return payroll38(from,to)
  const deadlines=new Set([to])
  for(const o of W().orgs)if(!mourning39(o))for(const lot of o.warehouse39?.slots||[])if(scheduled39(lot)&&lot.due>from&&lot.due<to)deadlines.add(lot.due)
@@ -1534,6 +1536,7 @@ function heroAction42(w,x,i,selected,reaction=false){
  x.mp-=a.mana;x.hp-=a.blood||0
  if(a.charge)activeWeapon(p).charges.current-=a.charge
  x.cd[i]=a.cooldown;w.used=true
+ const applyCast=cast25(casting25(u,a.s,a.kind),a.s,effects.some(offensive25)?targets[0]:null)
  for(let shot=0;shot<shots;shot++){
   if(!targets.some(field41))break
   if(weapon?.ammo?.enabled&&(shot===0||a.q?.ammoPerAttack!==false))weapon.ammo.current-=Math.max(1,number(weapon.ammo.cost))
@@ -1568,7 +1571,11 @@ function heroAction42(w,x,i,selected,reaction=false){
     }
     if((e.chance??100)<100&&die41(100)>e.chance)continue
     if(damage){
-     let amount=rollSet42(e.dice,crit)+bonus42(x,'Dano')
+     const {add,used}=applyCast(t,e,armed)
+     let amount=rollSet42(e.dice,crit)+bonus42(x,'Dano')+add
+     if(used===13)amount+=die41(8)+die41(8)
+     if(add)line.push('Bônus '+signs41(add))
+     if(used)line.push(alName[used])
      if(armed){
       amount+=rollSet42(o.dice,crit)+number(o.fixed)
       if(charged){
@@ -1578,9 +1585,13 @@ function heroAction42(w,x,i,selected,reaction=false){
      }else amount+=powerBonus(u,'Dano')
      if(crit)line.push('Crítico')
      hit41(w,t,Math.max(0,amount-(condition42(x,'Exausto')?5:0)),a.targets>1,line)
+     if(field41(t)&&(used===7||used===13)){
+       const condition=used===7?'Envenenado':'Queimando';
+       if(!condition42(t,condition))afflict42(w,x,t,{condition,turns:2,dice:used===7?{4:2}:{6:1}},line)
+     }
     }else if(e.kind==='Restaurar PV'||e.kind==='Restaurar PM'){
      const hp=e.kind==='Restaurar PV',key=hp?'hp':'mp',max=hp?t.m.pv*t.initial:t.m.pm*living41(t)
-     const gain=Math.max(0,Math.min(rollSet42(e.dice,false),max-t[key]));t[key]+=gain
+     const gain=Math.max(0,Math.min(rollSet42(e.dice,false)+applyCast(t,e).add,max-t[key]));t[key]+=gain
      line.push('+'+gain+(hp?' PV':' PM'))
     }else if(e.kind==='Aplicar condição')afflict42(w,x,t,e,line)
     else if(e.kind==='Remover condição'){
@@ -2762,3 +2773,4 @@ window.sheetTitles31=()=>{
 window.sheetTitles31()
 if(typeof state!=='undefined')showCampaignLabel()
 })();
+
