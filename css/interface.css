@@ -344,7 +344,7 @@ body #contentLibraryDialog .lib-content-tile[data-copy-notice]::after{
  padding:4px 1px;font:600 12px/1.25 system-ui,sans-serif;pointer-events:none
 }
 
-#travelFan #travelLinks button:disabled{cursor:not-allowed}
+#travelFan #travelLinks button:disabled{cursor:default}
 #travelFan #travelLinks button:disabled img{filter:grayscale(1) brightness(.62);scale:1}
 #gmTravel{width:min(94vw,450px);background:var(--ui-card);color:var(--ui-ink)}
 #gmTravel h2{font:23px Georgia,serif;color:var(--foil);margin:0 0 5px}

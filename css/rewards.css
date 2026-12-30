@@ -1,0 +1,49 @@
+#battleSummaryDialog,#catalog25{box-sizing:border-box;width:min(1040px,96vw);max-width:96vw;max-height:93dvh;padding:clamp(14px,2vw,25px);color:#eedbb4;border:4px double #c99d5e;border-radius:12px;background:radial-gradient(ellipse at top left,#45291e,transparent 65%),linear-gradient(120deg,#201711,#110f0e);box-shadow:0 20px 90px #000c,inset 0 0 0 4px #23140e,inset 0 0 0 5px #977347;overflow:auto}
+#catalog25{width:min(820px,96vw)}
+#catalog25::backdrop{background:#080503bc}
+.loot25{font:15px Georgia,serif;display:block;margin:0}
+dialog.loot25:not([open]){display:none}
+.loot25 :is(.bar25,.head25,.foot25){display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.loot25 :is(.head25,.foot25){padding:6px 0 12px;border-bottom:1px solid #9d7549}
+.loot25 .head25 small{letter-spacing:2px;text-transform:uppercase;color:#e5ba73;font-size:11px}
+#battleSummaryDialog .loot25 h2,#catalog25 h2{font: bold clamp(21px,3vw,29px) Georgia,serif;text-align:left;margin:4px 0 0;color:#ffda94}
+#battleSummaryDialog .loot25 h3{font: bold 18px Georgia,serif;color:#efce94;margin:7px 0}
+.loot25 .foot25{border:0;border-top:1px solid #916a42;margin-top:12px;padding:12px 0 0}
+.loot25 summary,.drop25 summary{cursor:pointer;color:#d2b791;padding:10px 0}
+.loot25 .columns25{display:grid;position:static;width:auto;height:auto;grid-template-columns:1fr 1.05fr;gap:12px;padding:0;margin:0}
+.loot25 .columns25>section,.loot25 article{background:#100b087a;border:1px solid #89633c;border-radius:8px;padding:12px;min-width:0}
+.loot25 article{margin-top:9px;background:linear-gradient(115deg,#49332399,#1f1914);padding:9px}
+.loot25 .moving25 article, .loot25.moving25 article{border:1px dashed #ebb660}
+.loot25 .bar25 strong{flex:1;overflow-wrap:anywhere}
+.loot25 .face25{width:42px;height:42px;border-radius:50%;border:2px ridge #d6a259;object-fit:cover}
+.loot25 button,.loot25 select,.loot25 input{font:14px Georgia,serif;border-radius:6px;border:1px solid #956e44;padding:7px 10px;color:#f8dfb5;background:linear-gradient(#4c3524,#241911);width:auto;min-width:0;height:auto;cursor:pointer}
+.loot25 input,.loot25 select,.loot25 option{background:#15100e;cursor:auto}
+.loot25 input[type=number]{width:82px}
+.loot25 input[type=checkbox],.drop25 input[type=checkbox]{width:18px;height:18px;accent-color:#aa562b}
+.loot25 .red25,.loot25 .x25{background:linear-gradient(#a03e2d,#5e1913);border-color:#ce925c;font-weight:bold}
+.loot25 .x25{font-size:21px;line-height:1;padding:6px 9px}
+.loot25 button:hover,.loot25 button.chosen25{border-color:#ffda83;box-shadow:0 0 7px #d79d4f75}
+.loot25 button:disabled{opacity:.55}
+.amount25{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}
+.amount25 label{display:flex;align-items:center;gap:3px;color:#efbf74;font-size:13px}
+.amount25 img{width:23px;height:23px;object-fit:contain}
+.loot25 .amount25 input[type=number]{width:100%;min-width:0;padding:7px 3px;text-align:center;appearance:textfield}
+.amount25 input::-webkit-inner-spin-button{appearance:none}
+.amount25 input:read-only{background:none;border-color:transparent;color:#ffdf9c;font-size:16px}
+.loot25 article .amount25{margin:4px 0 0}
+.tiles25{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:7px;margin:10px 0}
+.tiles25 small{grid-column:1/-1;padding:26px 5px;text-align:center;color:#c4a985;border:1px dashed #84613c}
+.loot25 .tiles25 button{position:relative;display:flex;flex-direction:column;align-items:center;border-color:var(--rim);background:radial-gradient(circle at 50% 30%,#432e1e,#120f0c);padding:5px;font-size:12px;overflow-wrap:anywhere}
+.tiles25 button img{width:100%;height:56px;object-fit:contain}
+.tiles25 button b{position:absolute;right:2px;top:2px;background:#120c08cf;padding:2px;border-radius:3px}
+.tiles25 button span{max-width:100%}
+.mini25{grid-template-columns:repeat(auto-fill,52px);margin:0}
+.mini25 button span{display:none}
+.mini25 button img{height:40px}
+#choice25 button{margin:3px}
+#catalog25 .tiles25{max-height:48dvh;overflow:auto;padding:6px}
+#catalog25 .bar25{margin-top:10px}
+#error25{color:#ff9e82}
+.drop25>div{display:grid;grid-template-columns:24px 2fr repeat(3,1fr) 1.5fr 36px;gap:6px;align-items:center;margin:6px 0}
+.drop25>div :is(input,select,label){min-width:0;width:100%}
+@media(max-width:800px){.loot25 .columns25{grid-template-columns:100%}.drop25>div{grid-template-columns:26px 1fr 1fr 1fr}.amount25{grid-template-columns:repeat(2,minmax(0,1fr))}.loot25 .columns25>section{padding:7px}}
